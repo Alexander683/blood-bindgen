@@ -1648,3 +1648,16 @@ def test_a_static_alias_does_not_compete_for_its_symbol(tmp_path):
     (tmp_path / "x.h").write_text('int a(int) __asm__("f");\nstatic long b(long) __asm__("f");\n')
     _, out = check(tmp_path, one("fn f(a: i32) -> i32"), tmp_path / "x.h")
     assert names(out["correct"]) == ["S.f"], out
+
+
+def test_blood_enum_reports_enum_not_missing_declaration(tmp_path):
+    (tmp_path / "x.h").write_text("enum color { RED, GREEN };\nint paint(enum color c);\nint draw(int m);\n")
+    bindings = (
+        "@repr(i32) @derive(Copy)\npub enum Color { Red, Green }\n"
+        "extern service L {\n    fn paint(c: Color) -> i32\n    fn draw(m: Missing) -> i32\n}\n"
+    )
+    code, out = check(tmp_path, bindings, tmp_path / "x.h")
+    assert (code, out["correct"], out["incorrect"]) == (0, [], []), out
+    reasons = {e["function"]: e["why"] for e in out["unchecked"]}
+    assert reasons["L.paint"] == "c: Color is an enum in Blood, which is not compared yet", out
+    assert reasons["L.draw"] == "m: Missing is not declared in the files given", out

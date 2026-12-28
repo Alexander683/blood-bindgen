@@ -309,20 +309,20 @@ def struct(t: Tokens, name: str, layout: str) -> Struct:
     return s
 
 
-def read(texts: list[str]) -> tuple[list[Function], dict[str, Struct]]:
-    functions, structs = [], {}
+def read(texts: list[str]) -> tuple[list[Function], dict[str, Struct], set[str]]:
+    functions, structs, enums = [], {}, set()
     names = labels(texts)
     for i, text in enumerate(texts):
         t = Tokens(text, names, i)
         try:
-            declarations(t, functions, structs)
+            declarations(t, functions, structs, enums)
         except Unreadable as e:
             e.at = t.place()
             raise
-    return functions, structs
+    return functions, structs, enums
 
 
-def declarations(t: Tokens, functions: list[Function], structs: dict[str, Struct]):
+def declarations(t: Tokens, functions: list[Function], structs: dict[str, Struct], enums: set[str]):
     layout, seen = "", set()  # the attributes of the declaration that follows them
     while t.peek():
         token = t.take()
@@ -359,6 +359,10 @@ def declarations(t: Tokens, functions: list[Function], structs: dict[str, Struct
                 if structs.get(s.name, s) != s:
                     s.problem = "declared more than once, with differences"
                 structs[s.name] = s
+        elif token == "enum" and re.fullmatch(r"[A-Za-z_r][\w.#]*", t.peek()):
+            name = f"{t.space}.{t.take()}".replace("r#", "")
+            if "off" not in seen:
+                enums.add(t.labels.get(name, name))
         layout, seen = "", set()
 
 
