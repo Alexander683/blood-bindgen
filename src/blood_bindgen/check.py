@@ -387,12 +387,13 @@ class Checker:
         chosen: dict,
         tokens: list[str],
         strict: bool = False,
-        enums: set[str] | None = None,
+        enums: dict[str, source.Enum] | None = None,
     ):
-        self.reader, self.structs, self.enums = reader, structs, enums or set()
+        self.reader, self.structs, self.enums = reader, structs, enums or {}
         self.strict = strict  # for a file that `generate` wrote
         self.tokens = "\0".join(["", *tokens, ""])
         self.functions, typedefs, tags = {}, {}, {}  # symbol -> cursor; C name -> type
+        enum_typedefs, enum_tags = {}, {}
         self.parameters: dict[str, list] = {}  # symbol -> names, from the last declaration that has them all
         # The last `__asm__` renames the declarations before it too.
         symbols = {c.get_usr(): target.symbol(c.mangled_name) for c in functions(reader.tu.cursor)}
@@ -420,21 +421,33 @@ class Checker:
         self.variables: set[str] = set()
         self.macros: set[str] = set()
         for c in reader.top:
-            if c.kind == K.TYPEDEF_DECL and c.underlying_typedef_type.get_canonical().kind == T.RECORD:
-                add(typedefs, c.spelling, unqualified(c.underlying_typedef_type))
+            if c.kind == K.TYPEDEF_DECL:
+                canon = c.underlying_typedef_type.get_canonical()
+                if canon.kind == T.RECORD:
+                    add(typedefs, c.spelling, unqualified(c.underlying_typedef_type))
+                elif canon.kind == T.ENUM:
+                    add(enum_typedefs, c.spelling, canon)
             elif c.kind == K.VAR_DECL:
                 self.variables.update(filter(None, (c.spelling, target.symbol(c.mangled_name))))
             elif c.kind == K.MACRO_DEFINITION and c.location.file:
                 self.macros.add(c.spelling)
-        self.scan_tags(reader.top, tags)
+        self.scan_tags(reader.top, tags, enum_tags)
         # Names that several C++ records have, in two namespaces or classes.
         self.homonyms = homonyms(reader.tu.cursor) if "++" in reader.language else set()
         typedefs, tags = ({n: t for n, t in names.items() if t} for names in (typedefs, tags))
+        enum_typedefs, enum_tags = ({n: t for n, t in names.items() if t} for names in (enum_typedefs, enum_tags))
         self.records = [*typedefs.items(), *tags.items()]
         self.spelled = {t.spelling: t for _, t in self.records}
         self.chosen = {}
+        self.chosen_enums = {}
         for name, c in chosen.items():
             short = c.split()[-1]
+            if name in self.enums:
+                first, second = (enum_tags, enum_typedefs) if " " in c else (enum_typedefs, enum_tags)
+                found = first.get(short, None if strict else second.get(short))
+                if found is not None:
+                    self.chosen_enums[name] = found
+                    continue
             first, second = (tags, typedefs) if " " in c else (typedefs, tags)
             found = first.get(short, None if strict else second.get(short))
             if name in structs and found is not None:
@@ -447,14 +460,17 @@ class Checker:
         self.ours: set = set()  # Blood structs that C only sees as `void *`
         self.notes: list = []  # what a declaration does not state, so nothing could be compared
 
-    def scan_tags(self, cursors, tags: dict):
-        """Also the structs and unions declared inside others, which are global in C."""
+    def scan_tags(self, cursors, tags: dict, enum_tags: dict | None = None):
+        """Also the structs, unions and enums declared inside others, which are global in C."""
         for c in cursors:
-            if comments.kind(c) in (K.STRUCT_DECL, K.UNION_DECL, K.CLASS_DECL):
+            kind = comments.kind(c)
+            if kind in (K.STRUCT_DECL, K.UNION_DECL, K.CLASS_DECL):
                 # A struct that only a typedef names has no tag, but newer libclang spells it like one.
                 if "++" in self.reader.language or c.type.spelling.startswith(("struct ", "union ")):
                     add(tags, c.spelling, c.type.get_canonical())
-                self.scan_tags(c.get_children(), tags)
+                self.scan_tags(c.get_children(), tags, enum_tags)
+            elif kind == K.ENUM_DECL and enum_tags is not None and c.spelling:
+                add(enum_tags, c.spelling, c.type.get_canonical())
 
     def named(self, name: str) -> list:
         """The records that the name points to: any similar one by hand, and only the chosen one if `strict`."""
@@ -469,10 +485,75 @@ class Checker:
 
     def declared(self, t: Type):
         """A type that the files do not declare can be anything."""
-        if t.name in self.enums:
-            raise Unknown(f"{text(t)} is an enum in Blood, which is not compared yet")
-        if t.name not in (*SCALARS, *POINTERS, *self.structs, "()", "[]", "CStr", "Option", "fn"):
+        if t.name not in (*SCALARS, *POINTERS, *self.structs, *self.enums, "()", "[]", "CStr", "Option", "fn"):
             raise Unknown(f"{text(t)} is not declared in the files given")
+
+    def compare_enum(self, e: source.Enum, c):
+        """Compare a C-like Blood @repr(<int>) enum against a C enum type."""
+        if e.problem:
+            raise Unknown(f"{e.name}: {e.problem}")
+        if e.repr not in SCALARS or SCALARS[e.repr][0] != "int":
+            raise Unknown(f"{e.name} is an enum in Blood without an integer @repr")
+        if c.kind != T.ENUM:
+            raise Wrong(f"Blood has enum {e.name}, C has {c.spelling}")
+        if c.get_size() < 0:
+            raise Unknown(f"{c.spelling} is declared without its values")
+        decl = c.get_declaration()
+        number = INTS.get(decl.enum_type.get_canonical().kind)
+        if not number:
+            raise Unknown(f"C type {c.spelling}")
+        c_variants = [
+            (ch.spelling, ch.enum_value) for ch in decl.get_children() if comments.kind(ch) == K.ENUM_CONSTANT_DECL
+        ]
+        if not C_SCALARS[number][2]:
+            mask = 1 << (8 * c.get_size())
+            c_variants = [(n, v % mask) for n, v in c_variants]
+        _, size, signed = SCALARS[e.repr]
+        low = -(1 << (8 * size - 1)) if signed else 0
+        high = low + (1 << (8 * size))
+        if size != c.get_size():
+            raise Wrong(f"enum {e.name} is @repr({e.repr}) ({size} bytes), {c.spelling} is {c.get_size()} bytes")
+        if c_variants:
+            if not all(low <= v < high for _, v in c_variants):
+                raise Wrong(f"enum {e.name} is @repr({e.repr}), which cannot hold all values of {c.spelling}")
+        else:
+            if signed != C_SCALARS[number][2]:
+                if (e.repr, number) == ("i32", "u32") and not decl.is_scoped_enum():
+                    raise Unknown(f"{c.spelling} has no values")
+                raise Wrong(f"enum {e.name} is @repr({e.repr}), {c.spelling} is {number}")
+            raise Unknown(f"{c.spelling} has no values")
+        if not e.variants:
+            raise Unknown(f"enum {e.name} has no variants")
+        if not all(low <= v < high for _, v in e.variants):
+            raise Wrong(f"enum {e.name} has a variant value outside @repr({e.repr})")
+        c_by_norm: dict[str, list[tuple[str, int]]] = {}
+        for cn, cv in c_variants:
+            c_by_norm.setdefault(norm(cn), []).append((cn, cv))
+        prefix = os.path.commonprefix([cn for cn, _ in c_variants]) if len(c_variants) > 1 else ""
+        prefix = prefix[: prefix.rfind("_") + 1] if "_" in prefix else ""
+        c_by_short: dict[str, list[tuple[str, int]]] = {}
+        if prefix:
+            for cn, cv in c_variants:
+                c_by_short.setdefault(norm(cn[len(prefix) :]), []).append((cn, cv))
+        c_values = {cv for _, cv in c_variants}
+        b_values = {bv for _, bv in e.variants}
+        for bn, bv in e.variants:
+            key = norm(bn)
+            matches = c_by_norm.get(key) or c_by_short.get(key)
+            if not matches:
+                matches = [(cn, cv) for cn, cv in c_variants if "_" in cn and norm(cn.split("_", 1)[1]) == key]
+            if matches and len(matches) == 1:
+                cn, cv = matches[0]
+                if bv != cv:
+                    raise Wrong(f"enum {e.name}: {bn} is {bv} in Blood, {cn} is {cv} in C")
+            elif bv not in c_values:
+                raise Wrong(f"enum {e.name}: {bn} = {bv} does not match any value in {c.spelling}")
+            else:
+                raise Unknown(f"enum {e.name}: variant {bn} could not be matched to a C enumerator in {c.spelling}")
+        missing = [(cn, cv) for cn, cv in c_variants if cv not in b_values]
+        if missing:
+            cn, cv = missing[0]
+            raise Wrong(f"enum {e.name} is missing {cn} = {cv} from {c.spelling}")
 
     def handle(self, name: str) -> bool:
         s = self.structs.get(name)
@@ -584,6 +665,9 @@ class Checker:
                 raise differ if pointer or c.kind == T.RECORD else Unknown(f"C type {c.spelling}")
             if (kind, size, signed) != theirs and not (bytes_ok and c.kind in CHARS and b.name in ("i8", "u8")):
                 raise differ
+        elif b.name in self.enums:
+            self.compare_enum(self.enums[b.name], c)
+            return
         else:
             self.declared(b)
             raise Unknown(f"type {text(b)}")
@@ -758,6 +842,12 @@ class Checker:
             return size * t.extra, align, inside
         if t.name in SCALARS:
             return SCALARS[t.name][1], SCALARS[t.name][1], [(0, t, ())]
+        if t.name in self.enums:
+            e = self.enums[t.name]
+            if not e.problem and e.repr in SCALARS and SCALARS[e.repr][0] == "int":
+                size = SCALARS[e.repr][1]
+                return size, size, [(0, t, ())]
+            raise Unknown(f"layout of {text(t)}" + (f": {e.problem}" if e.problem else ""))
         if t.name in (*POINTERS, "CStr") or self.handle(t.name):
             return 16 if t.name == "CStr" else 8, 8, [(0, t, ())]
         if t.name == "Option" and len(t.args) == 1:
@@ -1196,6 +1286,20 @@ class Checker:
         how, found = next((way for way in ways if way[1]), ways[-1])
         return [t for i, t in enumerate(found) if t not in found[:i]], how
 
+    def enum(self, e: source.Enum) -> tuple[str, dict]:
+        entry = {"enum": e.name}
+        c = self.chosen_enums.get(e.name)
+        if c is None:
+            return "unchecked", {**entry, "why": f"no C enum chosen: pass --struct {e.name}=NAME"}
+        entry |= {"c": c.spelling, "matched_by": "--struct"}
+        try:
+            self.compare_enum(e, c)
+        except (Unknown, ValueError) as exc:
+            return "unchecked", {**entry, "why": str(exc)}
+        except Wrong as exc:
+            return "incorrect", {**entry, "differences": [str(exc)]}
+        return "correct", entry
+
     def struct(self, s: source.Struct) -> tuple[str, dict]:
         entry = {"struct": s.name}
         if self.placeholder(s.name):
@@ -1365,7 +1469,7 @@ def check(header: str, files: list[str], include, define, before, pairs: list[st
             raise Failure("bindings not found", "pass the path of an existing Blood file", [str(e)]) from e
         except UnicodeDecodeError as e:
             raise Failure("bindings are not UTF-8", "save the Blood file as UTF-8", [f"{name}: {e}"]) from e
-    chosen = dict(p.split("=", 1) for p in pairs if re.fullmatch(r"[\w.]+=((struct|union) )?\w+", p))
+    chosen = dict(p.split("=", 1) for p in pairs if re.fullmatch(r"[\w.]+=((struct|union|enum) )?\w+", p))
     if len(chosen) != len(pairs):
         raise Failure("invalid --struct", "pass --struct BloodStruct=CStruct", pairs)
     try:
@@ -1430,6 +1534,10 @@ def check(header: str, files: list[str], include, define, before, pairs: list[st
             report[kind].append(
                 {"struct": name, **place(structs[name].at), **entry}
             )  # else: compared as part of the structs that hold it
+    for name, e in enums.items():
+        if name in checker.chosen_enums:
+            kind, entry = checker.enum(e)
+            report[kind].append({"enum": name, **place(e.at), **entry})
     for c, kind, more in constants(reader, ours):
         report[kind].append({"constant": c.name, **place(c.at), **more})
     if not any(report[k] for k in ("correct", "incorrect", "unchecked")):

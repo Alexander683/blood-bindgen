@@ -1667,11 +1667,62 @@ def test_a_static_alias_does_not_compete_for_its_symbol(tmp_path):
 def test_blood_enum_reports_enum_not_missing_declaration(tmp_path):
     (tmp_path / "x.h").write_text("enum color { RED, GREEN };\nint paint(enum color c);\nint draw(int m);\n")
     bindings = (
-        "@repr(i32) @derive(Copy)\npub enum Color { Red, Green }\n"
+        "pub enum Color { Red, Green }\n"
         "extern service L {\n    fn paint(c: Color) -> i32\n    fn draw(m: Missing) -> i32\n}\n"
     )
     code, out = check(tmp_path, bindings, tmp_path / "x.h")
     assert (code, out["correct"], out["incorrect"]) == (0, [], []), out
     reasons = {e["function"]: e["why"] for e in out["unchecked"]}
-    assert reasons["L.paint"] == "c: Color is an enum in Blood, which is not compared yet", out
+    assert "without an integer @repr" in reasons["L.paint"], out
     assert reasons["L.draw"] == "m: Missing is not declared in the files given", out
+
+
+def test_blood_enum_compared_in_signature_and_with_struct_flag(tmp_path):
+    (tmp_path / "x.h").write_text(
+        "enum color { RED = 0, GREEN = 2 };\n"
+        "typedef enum { FLAG_A = 1, FLAG_B = 4 } flag_t;\n"
+        "int paint(enum color c);\n"
+        "int apply(flag_t f);\n"
+    )
+    ok_bindings = (
+        "@repr(i32) @derive(Copy)\npub enum Color { Red = 0, Green = 2 }\n"
+        "@repr(i32) @derive(Copy)\npub enum Flag { A = 1, B = 4 }\n"
+        "extern service L {\n    fn paint(c: Color) -> i32\n    fn apply(f: Flag) -> i32\n}\n"
+    )
+    code, out = check(tmp_path, ok_bindings, tmp_path / "x.h")
+    assert (code, names(out["correct"]), out["incorrect"], out["unchecked"]) == (0, ["L.paint", "L.apply"], [], []), out
+
+    # Wrong variant discriminant
+    bad_val = (
+        "@repr(i32) @derive(Copy)\npub enum Color { Red = 0, Green = 1 }\n"
+        "extern service L { fn paint(c: Color) -> i32 }\n"
+    )
+    code, out = check(tmp_path, bad_val, tmp_path / "x.h")
+    assert code == 1 and names(out["incorrect"]) == ["L.paint"], out
+    assert "Green is 1 in Blood, GREEN is 2 in C" in out["incorrect"][0]["differences"][0], out
+
+    # Wrong @repr width
+    bad_width = (
+        "@repr(u8) @derive(Copy)\npub enum Color { Red = 0, Green = 2 }\n"
+        "extern service L { fn paint(c: Color) -> i32 }\n"
+    )
+    code, out = check(tmp_path, bad_width, tmp_path / "x.h")
+    assert code == 1 and names(out["incorrect"]) == ["L.paint"], out
+    assert "@repr(u8)" in out["incorrect"][0]["differences"][0], out
+
+    # Uncomparable enums (payload variant and non-literal discriminant) stay unchecked
+    uncomparable = (
+        "@repr(i32)\npub enum Payload { One(i32), Two }\n"
+        "@repr(i32)\npub enum Expr { Red = 1 + 1, Green = 2 }\n"
+        "extern service L {\n    fn paint(c: Payload) -> i32\n    fn apply(f: Expr) -> i32\n}\n"
+    )
+    code, out = check(tmp_path, uncomparable, tmp_path / "x.h")
+    assert (code, out["correct"], out["incorrect"], names(out["unchecked"])) == (0, [], [], ["L.paint", "L.apply"]), out
+
+    # Standalone --struct BloodEnum=CEnum
+    (tmp_path / "only_enum.blood").write_text("@repr(i32)\npub enum Color { Red = 0, Green = 2 }\n")
+    code, out, _ = cli("check", "x.h", "only_enum.blood", "--struct", "Color=enum color", cwd=tmp_path)
+    assert code == 0 and [e["enum"] for e in out["correct"]] == ["Color"], out
+    (tmp_path / "bad_enum.blood").write_text("@repr(i32)\npub enum Color { Red = 0, Green = 1 }\n")
+    code, out, _ = cli("check", "x.h", "bad_enum.blood", "--struct", "Color=color", cwd=tmp_path)
+    assert code == 1 and [e["enum"] for e in out["incorrect"]] == ["Color"], out

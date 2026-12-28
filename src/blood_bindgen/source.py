@@ -62,6 +62,15 @@ class Struct:
 
 
 @dataclass
+class Enum:
+    name: str
+    repr: str  # e.g. "i32", "u8", "C", or ""
+    variants: list[tuple[str, int]]
+    problem: str = ""
+    at: tuple = field(default=(), compare=False)
+
+
+@dataclass
 class Constant:
     name: str
     type: str  # "" if Blood infers it
@@ -309,8 +318,53 @@ def struct(t: Tokens, name: str, layout: str) -> Struct:
     return s
 
 
-def read(texts: list[str]) -> tuple[list[Function], dict[str, Struct], set[str]]:
-    functions, structs, enums = [], {}, set()
+def enum(t: Tokens, name: str, layout: str) -> Enum:
+    e = Enum(name, layout, [])
+    if t.accept("<"):
+        e.problem = "generic enum"
+        while t.take() != ">":
+            pass
+    if not t.accept("{"):
+        e.problem = "not an enum with variants"
+        return e
+    body = Tokens("", t.labels, space=t.space)
+    body.items = [*t.block(), "}"]
+    next_value = 0
+    try:
+        while not body.accept("}"):
+            while body.peek().startswith("@"):
+                body.take()
+                if body.accept("("):
+                    body.block()
+            variant = body.take().removeprefix("r#")
+            if body.peek() in ("(", "{"):
+                e.problem = "enum has payload variants"
+                return e
+            if body.accept("="):
+                expr = []
+                while body.peek() not in (",", "}", ""):
+                    tok = body.take()
+                    expr.append(tok)
+                    if tok in ("(", "[", "{"):
+                        expr.extend(body.block())
+                        expr.append({"(": ")", "[": "]", "{": "}"}[tok])
+                val = literal(expr)
+                if val is None or not isinstance(val, int) or "".join(expr) in ("true", "false"):
+                    e.problem = f"variant {variant} has a non-literal discriminant"
+                    return e
+                value = val
+            else:
+                value = next_value
+            e.variants.append((variant, value))
+            next_value = value + 1
+            body.accept(",")
+    except Unreadable as exc:
+        e.problem = f"could not read the variants: {exc}"
+    return e
+
+
+def read(texts: list[str]) -> tuple[list[Function], dict[str, Struct], dict[str, Enum]]:
+    functions, structs, enums = [], {}, {}
     names = labels(texts)
     for i, text in enumerate(texts):
         t = Tokens(text, names, i)
@@ -322,7 +376,7 @@ def read(texts: list[str]) -> tuple[list[Function], dict[str, Struct], set[str]]
     return functions, structs, enums
 
 
-def declarations(t: Tokens, functions: list[Function], structs: dict[str, Struct], enums: set[str]):
+def declarations(t: Tokens, functions: list[Function], structs: dict[str, Struct], enums: dict[str, Enum]):
     layout, seen = "", set()  # the attributes of the declaration that follows them
     while t.peek():
         token = t.take()
@@ -360,9 +414,14 @@ def declarations(t: Tokens, functions: list[Function], structs: dict[str, Struct
                     s.problem = "declared more than once, with differences"
                 structs[s.name] = s
         elif token == "enum" and re.fullmatch(r"[A-Za-z_r][\w.#]*", t.peek()):
+            at = t.place()
             name = f"{t.space}.{t.take()}".replace("r#", "")
+            e = enum(t, t.labels.get(name, name), layout)
+            e.at = at
             if "off" not in seen:
-                enums.add(t.labels.get(name, name))
+                if enums.get(e.name, e) != e:
+                    e.problem = "declared more than once, with differences"
+                enums[e.name] = e
         layout, seen = "", set()
 
 
