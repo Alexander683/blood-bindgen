@@ -409,9 +409,15 @@ class Checker:
             if all(names):
                 self.parameters[symbol] = names
         self.clashing = {key for key, found in types.items() if len(set(found.values())) > 1}
+        self.variables: set[str] = set()
+        self.macros: set[str] = set()
         for c in reader.top:
             if c.kind == K.TYPEDEF_DECL and c.underlying_typedef_type.get_canonical().kind == T.RECORD:
                 add(typedefs, c.spelling, unqualified(c.underlying_typedef_type))
+            elif c.kind == K.VAR_DECL:
+                self.variables.update(filter(None, (c.spelling, target.symbol(c.mangled_name))))
+            elif c.kind == K.MACRO_DEFINITION and c.location.file:
+                self.macros.add(c.spelling)
         self.scan_tags(reader.top, tags)
         # Names that several C++ records have, in two namespaces or classes.
         self.homonyms = homonyms(reader.tu.cursor) if "++" in reader.language else set()
@@ -1075,6 +1081,10 @@ class Checker:
             known = [x for x in self.functions if x]  # on macOS, a symbol without the `_` has no name in Blood
             if other := self.renamed.get(f.symbol):
                 why += f"; C calls {' and '.join(sorted(map(str, other)))} instead"
+            elif f.symbol in self.variables:
+                why += ": it is a variable"
+            elif f.symbol in self.macros:
+                why += ": it is a macro"
             elif matches := difflib.get_close_matches(f.symbol, known, n=1, cutoff=0.75):
                 why += f"; did you mean {matches[0]}?"
         elif not why and key in self.clashing and not self.strict:

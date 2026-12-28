@@ -1386,6 +1386,20 @@ def test_unknown_symbol_suggests_close_match(tmp_path):
     assert any("windw_open" in r and "did you mean window_open?" in r for r in reasons), out
 
 
+def test_unknown_symbol_names_variable_or_macro(tmp_path):
+    (tmp_path / "x.h").write_text(
+        "extern int counter;\nint add_impl(int a, int b);\n#define add(a, b) add_impl(a, b)\n"
+    )
+    (tmp_path / "x.blood").write_text(
+        "extern service L {\n    fn counter() -> i32\n    fn add(a: i32, b: i32) -> i32\n}\n"
+    )
+    code, out, _ = cli("check", "x.h", "x.blood", cwd=tmp_path)
+    assert (code, out["correct"], out["incorrect"]) == (0, [], []), out
+    reasons = {e["function"]: e["why"] for e in out["unchecked"]}
+    assert reasons["L.counter"] == "the header declares no function with the symbol counter: it is a variable", out
+    assert reasons["L.add"] == "the header declares no function with the symbol add: it is a macro", out
+
+
 @pytest.mark.parametrize("file", ["x.h", "x.cpp"])
 @pytest.mark.parametrize(
     "header",
