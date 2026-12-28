@@ -41,7 +41,12 @@ BANNER = re.compile(r"[-=*#~_+/]{5}")
 TITLED = {
     "return": "Returns:",
     "returns": "Returns:",
+    "result": "Returns:",
+    "details": "Details:",
     "note": "Note:",
+    "remark": "Note:",
+    "remarks": "Note:",
+    "attention": "Attention:",
     "warning": "Warning:",
     "deprecated": "Deprecated:",
     "since": "Since:",
@@ -296,7 +301,7 @@ def translated(lines: list[str]) -> list[str]:
                 if before.strip() in ("*", "-"):
                     start = m.end()
                 continue
-            if m[1] in ("return", "returns") and not (
+            if m[1] in ("return", "returns", "result") and not (
                 before.rstrip()[-1:] in ".!?;" or re.search(r"[@\\]t?param\b", before)
             ):
                 # `if @return == 0` talks about the value, not a Returns line.

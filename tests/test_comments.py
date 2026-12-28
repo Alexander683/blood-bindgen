@@ -124,6 +124,19 @@ CASES = {
         "/* Reads it. @since 0.9.15 */\nint f(void);\n",
         {"f": "Reads it.\nSince: 0.9.15"},
     ),
+    "extra_titled_tags": (
+        "/** Connects to the server.\n * @details More information.\n * @remark Keep it open.\n"
+        " * @remarks Both forms appear.\n * @attention Do not free.\n * @result Zero on success.\n */\n"
+        "int connect(void);\n",
+        {
+            "connect": "Connects to the server.\nDetails: More information.\nNote: Keep it open.\n"
+            "Note: Both forms appear.\nAttention: Do not free.\nReturns: Zero on success."
+        },
+    ),
+    "midline_extra_titled_tags": (
+        "/** Connects. @details More info. \\remark Keep open. @attention Care. @result Zero. */\nint connect(void);\n",
+        {"connect": "Connects.\nDetails: More info.\nNote: Keep open.\nAttention: Care.\nReturns: Zero."},
+    ),
     "return_inside_a_sentence": (
         "/** Checks it. if @return == 0, it is not conformant. */\nint f(void);\n",
         {"f": "Checks it. if @return == 0, it is not conformant."},
