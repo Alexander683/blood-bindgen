@@ -60,9 +60,12 @@ TITLED = {
     "sa": "See also:",
 }
 FENCE = re.compile(r"(?<!\w)[@\\](?:(code)(?:\{\.?([\w+-]*)[^}\n]*\})?|(verbatim|endcode|endverbatim))(?!\w)")
-# `@ref name "text"`, and Markdown's `[text](@ref name)`. A text may go on in the next line.
+# `@ref name "text"`, `[text](@ref name)`, and `@link target [label] @endlink`. A text may go on in the next line.
 REF = r"""[@\\]ref\s+((?:::|\#)?\w+(?:(?:::|\#|\.|->)\w+)*(?:\(\))?)(?:[ \t]+"([^"\n]+(?:\n[^"\n]+)?)")?"""
 LINK = re.compile(rf"\[([^\[\]]+)\]\({REF}\)")
+DOXY_LINK = re.compile(
+    r"(?<![\w`])[@\\]link\s+((?:(?![@\\]endlink\b)\S)+)\s+((?:(?![@\\](?:end)?link\b)[\s\S])*?)[@\\]endlink(?!\w)"
+)
 REF = re.compile(rf"(?<![\w`]){REF}")
 
 
@@ -388,6 +391,7 @@ def translated(lines: list[str]) -> list[str]:
         line = re.sub(r"(?<!\w)[@\\](?:em|e) (\w+(?:-\w+)*)", r"*\1*", line)
         out.append(line)
     text = LINK.sub(r"\1", "\n".join(out))
+    text = DOXY_LINK.sub(lambda m: m[2].strip() or f"`{m[1].lstrip(':#')}`", text)
     return REF.sub(lambda m: m[2] or f"`{m[1].lstrip(':#')}`", text).split("\n") if out else []
 
 

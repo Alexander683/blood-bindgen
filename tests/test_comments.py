@@ -289,6 +289,15 @@ CASES = {
         "/** Needs a [current\n * context](@ref context_current), see @ref draw.\n */\nint f(void);\n",
         {"f": "Needs a current\ncontext, see `draw`."},
     ),
+    "doxygen_link": (
+        "/** See @link foo() the foo function @endlink or \\link bar \\endlink, "
+        "also @link #BAZ @endlink and a@link x y @endlink.\n */\nint run(void);\n",
+        {"run": "See the foo function or `bar`, also `BAZ` and a@link x y @endlink."},
+    ),
+    "doxygen_link_multiline": (
+        "/** See @link ns::foo() the foo\n * function @endlink.\n */\nint run(void);\n",
+        {"run": "See the foo\nfunction."},
+    ),
     "ingroup": (
         "/** Opens a window.\n *\n * @ingroup window\n */\nvoid f(void);\n/** \\ingroup window */\nvoid g(void);\n"
         "/** @ingroup window\n *\n * Closes it. */\nvoid h(void);\n",
