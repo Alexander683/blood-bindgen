@@ -1158,7 +1158,7 @@ class Checker:
                     raise Unknown("Option of a slice without @ptr")
                 length = args[1].get_canonical() if len(args) > 1 else None
                 if not length or INTS.get(length.kind) not in ("ulong", "u64"):
-                    raise Wrong(f"{p.name}: {text(b)} passes a pointer and a size_t, and C has no size_t after it")
+                    raise Wrong(f"{text(b)} passes a pointer and a size_t, and C has no size_t after it; add @ptr")
             if p.mode != "mut" and not const:
                 raise read_only_loan(c)
             return
@@ -1273,11 +1273,21 @@ class Checker:
 
         theirs, at, fixed = [norm(n) for n in self.parameters.get(f.symbol, [])], 0, None
         floats = False
+        fixed_end = len(f.params) if f.fixed is None else f.fixed
+
+        def is_slice(param: source.Param) -> bool:
+            inner = option(param.type)
+            return inner.name == "[]" and inner.extra is None
+
+        def is_size(c_type) -> bool:
+            return INTS.get(c_type.get_canonical().kind) in ("ulong", "u64")
+
         for i, p in enumerate(f.params):
             fixed = at if i == f.fixed else fixed
             # On arm64, a double is in the same register with and without `...`, but not a float.
             lost = ("f32",) if target.arm() else ("f32", "f64")
             floats = floats or at >= len(args) and p.mode != "mut" and p.type.name in lost
+            wrong_before = len(wrong)
             if at < len(args) and p.name not in closures:
                 self.attempt(p.name, lambda p=p, rest=args[at:]: self.parameter(p, rest), wrong, unknown)
             elif fixed is not None and p.name not in closures:
@@ -1286,8 +1296,26 @@ class Checker:
             if at < len(theirs) and name != theirs[at] and theirs.count(name) == 1 and theirs.index(name) < len(args):
                 unknown.append(f"{p.name}: C gives this name to another parameter, are they swapped?")
             # A slice without @ptr is two C arguments, read from the declaration so that one error shifts no other.
-            t = option(p.type)
-            at += 2 if t.name == "[]" and t.extra is None and not p.flat else 1
+            slice_param = is_slice(p)
+            step = 2 if slice_param and not p.flat else 1
+            if slice_param and i < fixed_end and at < len(args) and p.type.name != "Option":
+                rem_blood = sum(2 if is_slice(q) and not q.flat else 1 for q in f.params[i:fixed_end])
+                rem_c = len(args) - at
+                has_len = at + 1 < len(args) and is_size(args[at + 1])
+                if not p.flat and not has_len and rem_blood > rem_c:
+                    step = 1
+                elif p.flat and has_len and rem_blood < rem_c and len(wrong) == wrong_before:
+                    nxt = f.params[i + 1] if i + 1 < fixed_end else None
+                    nxt_takes_len = (
+                        nxt is not None
+                        and nxt.mode != "mut"
+                        and nxt.type.name in ("usize", "u64")
+                        and not (at + 2 < len(args) and is_size(args[at + 2]))
+                    )
+                    if not nxt_takes_len:
+                        wrong.append(f"{p.name}: @ptr omits the slice length, and C takes size_t after it; remove @ptr")
+                        step = 2
+            at += step
         variadic = c.type.is_function_variadic()
         if fixed is not None and not variadic:
             wrong.append("Blood has `...`, C does not")

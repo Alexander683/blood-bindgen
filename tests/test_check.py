@@ -640,6 +640,31 @@ def test_a_chosen_struct_is_reported(tmp_path):
 
 
 @pytest.mark.parametrize(
+    "blood_expr, expected",
+    [
+        ("!false", 1),
+        ("!true", 0),
+        ("!!true", 1),
+        ("true && false", 0),
+        ("true && true", 1),
+        ("false || true", 1),
+        ("false || false", 0),
+        ("!(true && false)", 1),
+        ("(false || true) && !false", 1),
+        ("true || false && false", 1),
+    ],
+)
+def test_boolean_const_expressions(blood_expr, expected):
+    from blood_bindgen.source import Tokens, typed
+
+    t = Tokens(blood_expr)
+    tokens = []
+    while t.peek():
+        tokens.append(t.take())
+    assert typed(tokens, "bool") == expected
+
+
+@pytest.mark.parametrize(
     "c",
     [
         "struct a { int x; }; struct b { float x; }; void f(const struct a *p); void g(const struct b *p);",
@@ -2024,6 +2049,39 @@ def test_non_decimal_array_lengths(tmp_path):
         code, out = check(tmp_path, bindings, tmp_path / "x.h", "--struct", "Buf=struct Buf")
         assert code == 0 and out["correct"] == [] and out["incorrect"] == [], (bad, out)
         assert f"array length {bad}" in out["unchecked"][0]["why"], (bad, out)
+
+
+def test_slice_length_mismatch_diagnostics(tmp_path):
+    (tmp_path / "x.h").write_text(
+        "#include <stddef.h>\n"
+        "int run(const float *flat, size_t len, int ch, int n);\n"
+        "int size_of(const char *s, size_t n, float *out);\n"
+        "int fill(float *out, int n);\n"
+        "int short_call(const float *flat, size_t len, int ch);\n"
+    )
+    bindings = (
+        "extern service C {\n"
+        "    fn run(@ptr flat: [f32], ch: i32, n: i32) -> i32\n"
+        "    fn size_of(s: [u8], mut out: [f32]) -> i32\n"
+        "    fn fill(mut out: [f32], n: i32) -> i32\n"
+        "    fn short_call(@ptr flat: [f32], len: usize) -> i32\n"
+        "}\n"
+    )
+    code, out = check(tmp_path, bindings, tmp_path / "x.h")
+    assert code == 1 and not out["correct"] and not out["unchecked"], out
+    diffs = {e["function"]: e["differences"] for e in out["incorrect"]}
+
+    assert diffs["C.run"] == [
+        "flat: @ptr omits the slice length, and C takes size_t after it; remove @ptr",
+    ], diffs["C.run"]
+    assert diffs["C.size_of"] == [
+        "out: [f32] passes a pointer and a size_t, and C has no size_t after it; add @ptr",
+    ], diffs["C.size_of"]
+    assert diffs["C.fill"] == [
+        "out: [f32] passes a pointer and a size_t, and C has no size_t after it; add @ptr",
+    ], diffs["C.fill"]
+    # Explicit usize length after @ptr is kept; only the missing trailing argument is reported.
+    assert diffs["C.short_call"] == ["Blood passes 2 arguments, C takes 3"], diffs["C.short_call"]
 
 
 def test_parenthesized_float_constants(tmp_path):

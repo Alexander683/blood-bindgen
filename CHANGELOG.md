@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `check` evaluates boolean constant expressions like `!false`, `true && false`, and `false || true` (by
+  @nikhiljangid120).
+- `check` adds `--allow-unchecked GLOB` (repeatable) so `--fail-on-unchecked` can ignore expected unchecked entries
+  without emitting Action error annotations for them (by @j-w-i).
 - `check` accepts deliberately oversized `@repr(C)` opaque integer-array buffers passed to C behind a single-object
   pointer (by @j-w-i).
 - `check` parses hexadecimal, octal, and binary fixed array lengths like `[u8; 0x10]` (by @Alexander683).
