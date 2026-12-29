@@ -142,11 +142,19 @@ def test_usage_errors(tmp_path):
         ("fn f() {}", [], "nothing to check"),
         (BINDINGS, ["--struct", "Nothing=vec"], "unknown name in --struct"),
         (BINDINGS, ["--struct", "Vector"], "invalid --struct"),
+        (BINDINGS, ["--struct", "Vector=vec", "--struct", "Vector=struct rect"], "duplicate --struct"),
         (BINDINGS, [tmp_path / "missing.blood"], "bindings not found"),
         ("extern service S {\n    @c_symbol(f) fn f()\n}\n", [], "could not read the Blood file"),
     ]:
         code, out = check(tmp_path, bindings, HEADER, *args)
         assert (code, out["error"]) == (2, error), out
+    code, out = check(tmp_path, BINDINGS, HEADER, "--struct", "Vector=vec", "--struct", "Vector=struct rect")
+    assert (code, out["error"], out["fix"], out["details"]) == (
+        2,
+        "duplicate --struct",
+        "pair each Blood type with one C type",
+        ["Vector"],
+    ), out
 
 
 @pytest.mark.parametrize("header", sorted(HEADERS.glob("*.h")), ids=lambda p: p.stem)

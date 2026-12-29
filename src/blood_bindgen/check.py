@@ -1479,9 +1479,18 @@ def check(header: str, files: list[str], include, define, before, pairs: list[st
             raise Failure("bindings not found", "pass the path of an existing Blood file", [str(e)]) from e
         except UnicodeDecodeError as e:
             raise Failure("bindings are not UTF-8", "save the Blood file as UTF-8", [f"{name}: {e}"]) from e
-    chosen = dict(p.split("=", 1) for p in pairs if re.fullmatch(r"[\w.]+=((struct|union|enum) )?\w+", p))
-    if len(chosen) != len(pairs):
-        raise Failure("invalid --struct", "pass --struct BloodStruct=CStruct", pairs)
+    invalid = [p for p in pairs if not re.fullmatch(r"[\w.]+=((struct|union|enum) )?\w+", p)]
+    if invalid:
+        raise Failure("invalid --struct", "pass --struct BloodStruct=CStruct", invalid)
+    chosen: dict[str, str] = {}
+    duplicates: list[str] = []
+    for p in pairs:
+        blood_name, c_name = p.split("=", 1)
+        if blood_name in chosen and blood_name not in duplicates:
+            duplicates.append(blood_name)
+        chosen[blood_name] = c_name
+    if duplicates:
+        raise Failure("duplicate --struct", "pair each Blood type with one C type", duplicates)
     try:
         functions, structs, enums = source.read(texts)
         ours = source.constants(texts)
