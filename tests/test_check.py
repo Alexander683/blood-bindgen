@@ -1068,6 +1068,10 @@ CONSTANTS = """#include <stdio.h>
 #define SUM (LIMIT + 1)
 #define FLAG_RW ((1 << 0) | (1 << 2))
 #define FLAG_ALL (~0u)
+#define BUF_SIZE (4 * 1024)
+#define HALF_BUF (BUF_SIZE / 2)
+#define NEG_DIV (-7 / 2)
+#define NEG_REM (-7 % 2)
 enum { FIRST = -1, SECOND, BIG = 1 << 20 };
 struct s { enum { INSIDE = 7 } kind; };
 int f(void);
@@ -1083,6 +1087,15 @@ int f(void);
         ("LIMIT: u8 = 0x5u8  // five", "correct"),
         ("LIMIT: i32 = 0b101", "correct"),
         ("LIMIT: i32 = 2 + 3", "correct"),
+        ("BUF_SIZE: u32 = 4 * 1024", "correct"),
+        ("BUF_SIZE: u32 = 4 * 1023", "incorrect"),
+        ("HALF_BUF: u32 = 4096 / 2", "correct"),
+        ("NEG_DIV: i32 = -7 / 2", "correct"),
+        ("NEG_REM: i32 = -7 % 2", "correct"),
+        ("LIMIT: i32 = 1 + 2 * 2", "correct"),
+        ("LIMIT: i32 = 10 % 3 + 4", "correct"),
+        ("LIMIT: i32 = 5 / 0", "unchecked"),
+        ("LIMIT: i32 = 5 % 0", "unchecked"),
         ("LIMIT: i32 = OTHER", "unchecked"),
         ("MASK: i32 = -1", "correct"),
         ("MASK: i64 = -1", "incorrect"),

@@ -448,7 +448,7 @@ _INT_TYPES: dict[str, tuple[int, bool]] = {
 }
 
 _INT_TOKEN = re.compile(
-    r"\s*(<<|>>|[|&^+\-~()]|\bas\b|\b(?:[iu](?:8|16|32|64|size))\b"
+    r"\s*(<<|>>|[|&^+\-*/%~()]|\bas\b|\b(?:[iu](?:8|16|32|64|size))\b"
     r"|(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*)(?:([iu])(8|16|32|64|size))?)"
 )
 
@@ -461,7 +461,7 @@ def _wrap_int(val: int, bits: int, signed: bool) -> int:
 
 
 def _eval_int_expr(text: str) -> int | None:
-    """Safely evaluate constant integer expressions with bitwise, shift, add/sub, unary ~/-, and `as` casts."""
+    """Safely evaluate constant integer expressions with bitwise, shift, arithmetic, unary ~/-, and `as` casts."""
     pos, n = 0, len(text)
     toks: list[tuple[str, int | str | None, int | None]] = []
     while pos < n:
@@ -472,7 +472,7 @@ def _eval_int_expr(text: str) -> int | None:
             return None
         raw = m.group(1)
         pos = m.end()
-        if raw in ("<<", ">>", "|", "&", "^", "+", "-", "~", "(", ")", "as"):
+        if raw in ("<<", ">>", "|", "&", "^", "+", "-", "*", "/", "%", "~", "(", ")", "as"):
             toks.append((raw, None, None))
         elif raw in _INT_TYPES:
             toks.append(("TYPE", raw, None))
@@ -532,13 +532,33 @@ def _eval_int_expr(text: str) -> int | None:
         return val, ub
 
     def parse_add() -> tuple[int, int | None]:
-        val, ub = parse_cast()
+        val, ub = parse_mul()
         while peek() in ("+", "-"):
             nonlocal idx
             op = toks[idx][0]
             idx += 1
-            rv, rub = parse_cast()
+            rv, rub = parse_mul()
             val = (val + rv) if op == "+" else (val - rv)
+            ub = ub or rub
+        return val, ub
+
+    def parse_mul() -> tuple[int, int | None]:
+        val, ub = parse_cast()
+        while peek() in ("*", "/", "%"):
+            nonlocal idx
+            op = toks[idx][0]
+            idx += 1
+            rv, rub = parse_cast()
+            if op == "*":
+                val *= rv
+            elif rv == 0:
+                raise ValueError  # division or remainder by zero
+            elif op == "/":
+                q = abs(val) // abs(rv)
+                val = -q if (val < 0) ^ (rv < 0) else q
+            else:
+                r = abs(val) % abs(rv)
+                val = -r if val < 0 else r
             ub = ub or rub
         return val, ub
 
