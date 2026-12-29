@@ -449,7 +449,7 @@ _INT_TYPES: dict[str, tuple[int, bool]] = {
 }
 
 _INT_TOKEN = re.compile(
-    r"\s*(<<|>>|[|&^+\-*/%~()]|\bas\b|\b(?:[iu](?:8|16|32|64|size))\b"
+    r"\s*(<<|>>|[|&^+\-*/%~()]|\b(?:as|true|false)\b|\b(?:[iu](?:8|16|32|64|size))\b"
     r"|(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|\d[\d_]*)(?:([iu])(8|16|32|64|size))?)"
 )
 
@@ -475,6 +475,8 @@ def _eval_int_expr(text: str) -> int | None:
         pos = m.end()
         if raw in ("<<", ">>", "|", "&", "^", "+", "-", "*", "/", "%", "~", "(", ")", "as"):
             toks.append((raw, None, None))
+        elif raw in ("true", "false"):
+            toks.append(("BOOL", int(raw == "true"), None))
         elif raw in _INT_TYPES:
             toks.append(("TYPE", raw, None))
         else:
@@ -566,9 +568,16 @@ def _eval_int_expr(text: str) -> int | None:
         return val, ub
 
     def parse_cast() -> tuple[int, int | None]:
-        val, ub = parse_unary()
+        nonlocal idx
+        if peek() == "BOOL":
+            val: int = toks[idx][1]  # type: ignore[assignment]
+            ub: int | None = None
+            idx += 1
+            if peek() != "as":
+                raise ValueError  # bool requires `as <int>`
+        else:
+            val, ub = parse_unary()
         while peek() == "as":
-            nonlocal idx
             idx += 1
             if peek() != "TYPE":
                 raise ValueError  # expected integer type after `as`

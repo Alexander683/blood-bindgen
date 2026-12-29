@@ -1069,6 +1069,7 @@ CONSTANTS = """#include <stdio.h>
 #define FLAG_RW ((1 << 0) | (1 << 2))
 #define FLAG_ALL (~0u)
 #define MODE_DIR 0755
+#define ONE 1
 enum { FIRST = -1, SECOND, BIG = 1 << 20 };
 struct s { enum { INSIDE = 7 } kind; };
 int f(void);
@@ -1147,6 +1148,14 @@ int f(void);
         ("SECOND: usize = 0 as usize", "correct"),
         ("FIRST: i32 = 0xFFFFFFFF as i32", "correct"),
         ("FIRST: i8 = 255 as i8", "correct"),
+        ("ONE: i32 = true as i32", "correct"),
+        ("ONE: i32 = false as i32", "incorrect"),
+        ("SECOND: u8 = false as u8", "correct"),
+        ("SECOND: u8 = true as u8", "incorrect"),
+        ("FLAG_RW: u32 = (true as u32) | (1 << 2)", "correct"),
+        ("FIRST: i32 = -(true as i32)", "correct"),
+        ("ONE: i32 = true + 0", "unchecked"),
+        ("FIRST: i32 = -true as i32", "unchecked"),
         ("FLAG_ALL: u8 = -1 as u8", "incorrect"),
         ("LIMIT: i32 = -1 as u32", "unchecked"),
         ("FLAG_ALL: u8 = ~0u32", "unchecked"),
