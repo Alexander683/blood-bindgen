@@ -92,7 +92,7 @@ def test_wrong_bindings(good, bad, broken, tmp_path):
         ('= "ticks"', '= "tocks"', "Hand.ticks", "no function with the symbol tocks"),
         ("mut r: Rect", "r: Rect", "Hand.grow", "not const"),
         ("fn area(r: Rect)", "fn area(r: other.Thing)", "Hand.area", "not declared in the files given"),
-        ("by: i32", "by: str", "Hand.grow", "not declared in the files given"),
+        ("by: i32", "by: str", "Hand.grow", "cannot cross the C ABI"),
         ("fn grow(mut r: Rect, by: i32)", "fn grow(mut r: Rect, by: (i32) -> i32)", "Hand.grow", "closure"),
         ("@repr(C) @derive(Copy)\npub struct Vector", "pub struct Vector", "Vector", "not @repr(C)"),
     ],
