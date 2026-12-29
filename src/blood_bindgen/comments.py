@@ -296,7 +296,7 @@ def blocks(lines: list[str]):
 
 
 def line_breaks(lines: list[str]) -> list[str]:
-    """Doxygen `\\n` as a line break, except in quotes: `"\\n"` and `'\\n'` are C literals, not commands.
+    """Doxygen `\\n` and `@n` as line breaks, except in quotes: `"\\n"` and `'\\n'` are C literals, not commands.
 
     Fenced blocks never reach here: `blocks` keeps them apart.
     """
@@ -313,9 +313,10 @@ def line_breaks(lines: list[str]) -> list[str]:
                 else:
                     quote, i = None if ch == quote else quote, i + 1
                 continue
-            # `\note` and its kin are commands of their own, not a break and `ote`.
+            # `\note`, `@note` and their kin are commands of their own; `user@name` is not `@n`.
             if (
-                ch == "\\"
+                ch in ("\\", "@")
+                and not (ch == "@" and i and (line[i - 1].isalnum() or line[i - 1] == "_"))
                 and line[i + 1 : i + 2] == "n"
                 and not re.match(r"(?:ote|ame|amespace|ewpage|osubgrouping)\b", line[i + 2 :])
             ):
@@ -323,6 +324,9 @@ def line_breaks(lines: list[str]) -> list[str]:
                 continue
             if ch == "\\" and i + 1 < len(line):  # `\\n` is a literal, and `\"` opens no quote
                 part, i = part + line[i : i + 2], i + 2
+                continue
+            if ch == "@" and line[i + 1 : i + 2] == "@":  # `@@n` is an escaped `@`
+                part, i = part + "@@", i + 2
                 continue
             # A quote with no closing one after it, and the `'` of `don't`, quote nothing.
             if ch in "\"'`" and not (ch == "'" and i and line[i - 1].isalnum()) and ch in joined[offset + i + 1 :]:

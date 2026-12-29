@@ -332,6 +332,14 @@ CASES = {
         "/** First.\\n\n * Second. */\nint f(void);\n",
         {"f": "First.\nSecond."},
     ),
+    "doxygen_at_n_line_break": (
+        "/** First sentence.@nSecond sentence. */\nint f(void);\n",
+        {"f": "First sentence.\nSecond sentence."},
+    ),
+    "doxygen_at_n_preserves_commands_email_and_quotes": (
+        "/** Contact foo@net.org.@nKeep \"@n\" and '@n'. @note Care. */\nint f(void);\n",
+        {"f": "Contact foo@net.org.\nKeep \"@n\" and '@n'.\nNote: Care."},
+    ),
 }
 
 
