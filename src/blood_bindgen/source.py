@@ -426,7 +426,8 @@ def declarations(t: Tokens, functions: list[Function], structs: dict[str, Struct
 
 
 NUMBER = re.compile(
-    r"(-?)(0x[\da-f_]+|0b[01_]+|\d[\d_]*(\.\d[\d_]*)?(e[-+]?\d+)?)(?:[iu](?:8|16|32|64)|f32|f64)?", re.I
+    r"(-?)(0x[\da-f_]+|0o[0-7_]+|0b[01_]+|\d[\d_]*(\.\d[\d_]*)?(e[-+]?\d+)?)(?:[iu](?:8|16|32|64|size)|f32|f64)?",
+    re.I,
 )
 
 
@@ -449,7 +450,7 @@ _INT_TYPES: dict[str, tuple[int, bool]] = {
 
 _INT_TOKEN = re.compile(
     r"\s*(<<|>>|[|&^+\-~()]|\bas\b|\b(?:[iu](?:8|16|32|64|size))\b"
-    r"|(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*)(?:([iu])(8|16|32|64|size))?)"
+    r"|(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|\d[\d_]*)(?:([iu])(8|16|32|64|size))?)"
 )
 
 
@@ -479,8 +480,11 @@ def _eval_int_expr(text: str) -> int | None:
         else:
             signed_ch, width_s = m.group(2), m.group(3)
             digits = re.sub(r"[iu](?:8|16|32|64|size)$", "", raw, flags=re.I).replace("_", "")
-            base = {"0x": 16, "0b": 2}.get(digits[:2].lower(), 10)
-            val = int(digits, base)
+            base = {"0x": 16, "0o": 8, "0b": 2}.get(digits[:2].lower(), 10)
+            try:
+                val = int(digits, base)
+            except ValueError:
+                return None
             unsigned_bits: int | None = None
             if signed_ch and signed_ch.lower() == "u":
                 unsigned_bits = _INT_TYPES["usize"][0] if width_s == "size" else int(width_s)
@@ -599,7 +603,7 @@ def literal(tokens: list[str]) -> int | float | str | None:
         return int(text == "true")
     if number := NUMBER.fullmatch(text):
         digits = number[2].replace("_", "")
-        base = {"0x": 16, "0b": 2}.get(digits[:2].lower(), 10)  # `010` is ten
+        base = {"0x": 16, "0o": 8, "0b": 2}.get(digits[:2].lower(), 10)  # `010` is ten
         decimal = base == 10 and (number[3] or number[4])
         return (-1 if number[1] else 1) * (float(digits) if decimal else int(digits, base))
     expr_text = " ".join(tokens).replace("< <", "<<").replace("> >", ">>")

@@ -1068,6 +1068,7 @@ CONSTANTS = """#include <stdio.h>
 #define SUM (LIMIT + 1)
 #define FLAG_RW ((1 << 0) | (1 << 2))
 #define FLAG_ALL (~0u)
+#define MODE_DIR 0755
 enum { FIRST = -1, SECOND, BIG = 1 << 20 };
 struct s { enum { INSIDE = 7 } kind; };
 int f(void);
@@ -1082,6 +1083,11 @@ int f(void);
         ("LIMIT = 5", "correct"),
         ("LIMIT: u8 = 0x5u8  // five", "correct"),
         ("LIMIT: i32 = 0b101", "correct"),
+        ("MODE_DIR: u32 = 0o755", "correct"),
+        ("MODE_DIR: u32 = 0O7_55u32", "correct"),
+        ("MODE_DIR: u32 = 0o777", "incorrect"),
+        ("MODE_DIR: u32 = 0o700 | 0o055", "correct"),
+        ("MODE_DIR: u32 = 0o788", "unchecked"),
         ("LIMIT: i32 = 2 + 3", "correct"),
         ("LIMIT: i32 = OTHER", "unchecked"),
         ("MASK: i32 = -1", "correct"),
