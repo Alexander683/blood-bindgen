@@ -1270,9 +1270,7 @@ class Checker:
                         and not (at + 2 < len(args) and is_size(args[at + 2]))
                     )
                     if not nxt_takes_len:
-                        wrong.append(
-                            f"{p.name}: @ptr omits the slice length, and C takes size_t after it; remove @ptr"
-                        )
+                        wrong.append(f"{p.name}: @ptr omits the slice length, and C takes size_t after it; remove @ptr")
                         step = 2
             at += step
         variadic = c.type.is_function_variadic()
