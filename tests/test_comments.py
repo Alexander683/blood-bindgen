@@ -175,6 +175,19 @@ CASES = {
         "/** Opens it. \\pre a > 0 @post b > 0 \\throws EIO @bug Slow. @todo Cache. */\nint f(int a);\n",
         {"f": "Opens it.\nPrecondition: a > 0\nPostcondition: b > 0\nThrows: EIO\nBug: Slow.\nTodo: Cache."},
     ),
+    "metadata_and_invariant_tags": (
+        "/** Runs the engine.\n * @version 2.0\n * \\author Alice\n * @date 2026-01-01\n"
+        " * \\copyright MIT\n * @invariant x > 0\n */\nint run(int x);\n",
+        {"run": "Runs the engine.\nVersion: 2.0\nAuthor: Alice\nDate: 2026-01-01\nCopyright: MIT\nInvariant: x > 0"},
+    ),
+    "midline_metadata_and_email_preservation": (
+        "/** Checks version, author, date, copyright, invariant; mail foo@author.org."
+        " \\version 2.0 @author Bob \\date 2026-01-01 @copyright MIT \\invariant x > 0 */\nint check_meta(int x);\n",
+        {
+            "check_meta": "Checks version, author, date, copyright, invariant; mail foo@author.org.\n"
+            "Version: 2.0\nAuthor: Bob\nDate: 2026-01-01\nCopyright: MIT\nInvariant: x > 0"
+        },
+    ),
     "return_inside_a_sentence": (
         "/** Checks it. if @return == 0, it is not conformant. */\nint f(void);\n",
         {"f": "Checks it. if @return == 0, it is not conformant."},
