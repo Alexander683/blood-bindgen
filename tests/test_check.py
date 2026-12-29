@@ -1817,6 +1817,163 @@ def test_blood_enum_compared_in_signature_and_with_struct_flag(tmp_path):
     assert code == 1 and [e["enum"] for e in out["incorrect"]] == ["Color"], out
 
 
+def test_oversized_opaque_buffer_behind_pointer(tmp_path):
+    c = (
+        "typedef struct { char opaque[80]; } actions_t;\n"
+        "typedef union { char __size[40]; long __align; } mutex_t;\n"
+        "int actions_init(actions_t *a);\n"
+        "int actions_use(const actions_t *a);\n"
+        "int mutex_init(mutex_t *m);\n"
+    )
+    blood = (
+        struct("Actions", "words: [u64; 12]")
+        + "pub struct Wrapper { raw: Actions }\n"
+        + struct("Mutex", "words: [u64; 8]")
+        + one(
+            "fn actions_init(mut a: Actions) -> i32\n"
+            "    fn actions_use(a: Option<Actions>) -> i32\n"
+            "    fn mutex_init(m: std.ffi.MutPtr<Mutex>) -> i32"
+        )
+    )
+    (tmp_path / "case.h").write_text(c)
+    code, out = check(tmp_path, blood, tmp_path / "case.h")
+    assert (code, out["ok"], out["incorrect"], out["unchecked"]) == (0, True, [], []), out
+    notes = {e.get("function") or e["struct"]: e.get("not_stated", []) for e in out["correct"]}
+    assert set(notes) == {"S.actions_init", "S.actions_use", "S.mutex_init", "Actions", "Mutex"}
+    assert any("opaque buffer" in note for note in notes["S.actions_init"]), notes
+    assert any("opaque buffer" in note for note in notes["Actions"]), notes
+    assert any("opaque buffer" in note for note in notes["S.mutex_init"]), notes
+
+    # Passing read-only to a non-const pointer still reports unchecked.
+    readonly = struct("Actions", "words: [u64; 12]") + one("fn actions_init(a: Actions) -> i32")
+    report = judge(tmp_path, c, readonly)
+    assert report["S.actions_init"][0] == "unchecked", report
+
+
+@pytest.mark.parametrize(
+    "c, blood, entry",
+    [
+        (
+            "typedef struct { char opaque[80]; } actions_t; int actions_init(actions_t *a);",
+            struct("Actions", "words: [u64; 8]") + one("fn actions_init(mut a: Actions) -> i32"),
+            "S.actions_init",
+        ),
+        (
+            "typedef struct { long words_c[10]; } actions_t; int actions_init(actions_t *a);",
+            struct("Actions", "bytes: [u8; 96]") + one("fn actions_init(mut a: Actions) -> i32"),
+            "S.actions_init",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; int actions_take(actions_t a);",
+            struct("Actions", "words: [u64; 12]") + one("fn actions_take(move a: Actions) -> i32"),
+            "S.actions_take",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; "
+            "int actions_init(actions_t *a); int actions_take(actions_t a);",
+            struct("Actions", "words: [u64; 12]")
+            + one("fn actions_init(mut a: Actions) -> i32\n    fn actions_take(move a: Actions) -> i32"),
+            "S.actions_init",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; actions_t *actions_get(void);",
+            struct("Actions", "words: [u64; 12]") + one("fn actions_get() -> std.ffi.Ptr<Actions>"),
+            "S.actions_get",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; "
+            "int actions_init(actions_t *a); actions_t *actions_get(void);",
+            struct("Actions", "words: [u64; 12]")
+            + one("fn actions_init(mut a: Actions) -> i32\n    fn actions_get() -> std.ffi.Ptr<Actions>"),
+            "S.actions_init",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; void actions_each(void (*cb)(actions_t *a));",
+            struct("Actions", "words: [u64; 12]") + one("fn actions_each(cb: std.ffi.CFn<fn(mut Actions)>)"),
+            "S.actions_each",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; "
+            "void actions_each(const actions_t *a, void (*cb)(const actions_t *a));",
+            struct("Actions", "words: [u64; 12]")
+            + one("fn actions_each(a: Actions, cb: std.ffi.CFn<fn(std.ffi.Ptr<Actions>)>)"),
+            "S.actions_each",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; int actions_out(actions_t **out);",
+            struct("Actions", "words: [u64; 12]") + one("fn actions_out(mut out: std.ffi.Ptr<Actions>) -> i32"),
+            "S.actions_out",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; int actions_out(actions_t **out);",
+            struct("Actions", "words: [u64; 12]")
+            + one("fn actions_out(out: std.ffi.MutPtr<std.ffi.Ptr<Actions>>) -> i32"),
+            "S.actions_out",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; int actions_many(actions_t *a, size_t n);",
+            struct("Actions", "words: [u64; 12]") + one("fn actions_many(mut a: [Actions]) -> i32"),
+            "S.actions_many",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; int actions_many(actions_t *a);",
+            struct("Actions", "words: [u64; 12]") + one("fn actions_many(@ptr mut a: [Actions]) -> i32"),
+            "S.actions_many",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; int actions_arr(actions_t (*a)[2]);",
+            struct("Actions", "words: [u64; 12]") + one("fn actions_arr(a: std.ffi.MutPtr<[Actions; 2]>) -> i32"),
+            "S.actions_arr",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; int actions_arr(actions_t a[]);",
+            struct("Actions", "words: [u64; 12]") + one("fn actions_arr(mut a: Actions) -> i32"),
+            "S.actions_arr",
+        ),
+        (
+            "typedef struct { char opaque[80]; } actions_t; "
+            "typedef struct { actions_t a; int x; } wrap_t; int wrap_init(wrap_t *w);",
+            struct("Actions", "words: [u64; 12]")
+            + struct("Wrap", "a: Actions, x: i32")
+            + one("fn wrap_init(mut w: Wrap) -> i32"),
+            "S.wrap_init",
+        ),
+        (
+            "typedef struct { char data[80]; } buf_t; int buf_init(buf_t *b);",
+            struct("Buf", "data: [u8; 96]") + one("fn buf_init(mut b: Buf) -> i32"),
+            "S.buf_init",
+        ),
+        (
+            "typedef struct { int a; } small_t; int small_init(small_t *s);",
+            struct("Small", "x: u64, y: u64") + one("fn small_init(mut s: Small) -> i32"),
+            "S.small_init",
+        ),
+    ],
+    ids=[
+        "smaller",
+        "under-aligned",
+        "by-value",
+        "mixed-pointer-and-by-value",
+        "returned-pointer",
+        "mixed-input-and-returned-pointer",
+        "callback-mut-struct",
+        "callback-pointer",
+        "out-param-mut-ptr",
+        "out-param-double-ptr",
+        "slice",
+        "ptr-slice",
+        "pointer-to-array",
+        "incomplete-array-param",
+        "embedded-in-repr-c-struct",
+        "names-c-member",
+        "scalar-fields",
+    ],
+)
+def test_oversized_opaque_buffer_rejects_unsafe_cases(c, blood, entry, tmp_path):
+    report = judge(tmp_path, c, blood)
+    assert report[entry][0] == "incorrect", report
+
+
 def test_option_str_return_and_bare_str_reason(tmp_path):
     (tmp_path / "x.h").write_text(
         "const char *get_const(const char *s);\n"
@@ -1849,6 +2006,24 @@ def test_option_str_return_and_bare_str_reason(tmp_path):
     assert "std.ffi.CStr" in reasons["C.take_str"] and "[u8]" in reasons["C.take_str"], out
     assert "not declared" not in reasons["C.take_str"], out
     assert "std.ffi.CStr" in reasons["C.bare_return"] and "[u8]" in reasons["C.bare_return"], out
+
+
+def test_non_decimal_array_lengths(tmp_path):
+    (tmp_path / "x.h").write_text("struct Buf { unsigned char data[16]; };\n")
+    for literal in ("0x10", "0X10", "0x1_0", "0o20", "0O20", "0b10000", "0B1_0000"):
+        bindings = f"@repr(C)\nstruct Buf {{ data: [u8; {literal}] }}\n"
+        code, out = check(tmp_path, bindings, tmp_path / "x.h", "--struct", "Buf=struct Buf")
+        assert (code, names(out["correct"]), out["incorrect"], out["unchecked"]) == (0, ["Buf"], [], []), (literal, out)
+
+    mismatch = "@repr(C)\nstruct Buf { data: [u8; 0x11] }\n"
+    code, out = check(tmp_path, mismatch, tmp_path / "x.h", "--struct", "Buf=struct Buf")
+    assert code == 1 and names(out["incorrect"]) == ["Buf"] and out["unchecked"] == [], out
+
+    for bad in ("16usize", "0x10usize", "0x_", "0_x10", "0o8", "0b2"):
+        bindings = f"@repr(C)\nstruct Buf {{ data: [u8; {bad}] }}\n"
+        code, out = check(tmp_path, bindings, tmp_path / "x.h", "--struct", "Buf=struct Buf")
+        assert code == 0 and out["correct"] == [] and out["incorrect"] == [], (bad, out)
+        assert f"array length {bad}" in out["unchecked"][0]["why"], (bad, out)
 
 
 def test_slice_length_mismatch_diagnostics(tmp_path):

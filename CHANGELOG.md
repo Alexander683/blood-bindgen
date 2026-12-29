@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `check` accepts deliberately oversized `@repr(C)` opaque integer-array buffers passed to C behind a single-object
+  pointer (by @j-w-i).
+- `check` parses hexadecimal, octal, and binary fixed array lengths like `[u8; 0x10]` (by @Alexander683).
 - `check` compares an `-> Option<str>` result with C's `char *`, and says why a bare `str` cannot cross the C ABI (by
   @Alexander683).
 - The GitHub Action no longer fails a passing check when `args` has `--format text` (by @Alexander683).
