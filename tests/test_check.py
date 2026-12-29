@@ -2024,3 +2024,56 @@ def test_non_decimal_array_lengths(tmp_path):
         code, out = check(tmp_path, bindings, tmp_path / "x.h", "--struct", "Buf=struct Buf")
         assert code == 0 and out["correct"] == [] and out["incorrect"] == [], (bad, out)
         assert f"array length {bad}" in out["unchecked"][0]["why"], (bad, out)
+
+
+def test_parenthesized_float_constants(tmp_path):
+    (tmp_path / "x.h").write_text(
+        "#define POS (1.5)\n"
+        "#define NEG (-1.5)\n"
+        "#define POS_F (1.5f)\n"
+        "#define NEG_F (-1.5f)\n"
+        "#define SCI (-1.5e-2)\n"
+        "#define HEX (-0x1.8p+1)\n"
+    )
+    bindings = (
+        "const POS: f64 = (1.5)\n"
+        "const NEG: f64 = -(1.5)\n"
+        "const POS_F: f32 = +(1.5)\n"
+        "const NEG_F: f32 = -((1.5f32))\n"
+        "const SCI: f64 = -(1.5e-2)\n"
+        "const HEX: f64 = -(0x1.8p+1)\n"
+    )
+    code, out = check(tmp_path, bindings, tmp_path / "x.h")
+    assert (code, [e["constant"] for e in out["correct"]], out["incorrect"], out["unchecked"]) == (
+        0,
+        ["POS", "NEG", "POS_F", "NEG_F", "SCI", "HEX"],
+        [],
+        [],
+    ), out
+
+    # Nested parens and double negation evaluate accurately; mismatches are caught.
+    nested = (
+        "const POS: f64 = ((1.5))\nconst POS_F: f32 = -(-1.5f32)\nconst NEG: f64 = (1.5)\nconst NEG_F: f32 = +(1.5)\n"
+    )
+    code, out = check(tmp_path, nested, tmp_path / "x.h")
+    assert (
+        code,
+        [e["constant"] for e in out["correct"]],
+        [e["constant"] for e in out["incorrect"]],
+        out["unchecked"],
+    ) == (
+        1,
+        ["POS", "POS_F"],
+        ["NEG", "NEG_F"],
+        [],
+    ), out
+
+    # Malformed or unbalanced parenthesized floats stay unchecked without crashing.
+    for bad in ("(1.5", "(1.5))", "()", "(1.5) + (1.5)"):
+        code, out = check(tmp_path, f"const POS: f64 = {bad}\n", tmp_path / "x.h")
+        assert (code, out["correct"], out["incorrect"], [e["constant"] for e in out["unchecked"]]) == (
+            0,
+            [],
+            [],
+            ["POS"],
+        ), (bad, out)

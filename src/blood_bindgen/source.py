@@ -632,18 +632,41 @@ def _eval_int_expr(text: str) -> int | None:
     return result if idx == len(toks) else None
 
 
+def _parse_number(tokens: list[str]) -> int | float | None:
+    sign, lo, hi = 1, 0, len(tokens)
+    while lo < hi:
+        if tokens[lo] in ("+", "-"):
+            if tokens[lo] == "-":
+                sign = -sign
+            lo += 1
+        elif tokens[lo] == "(" and tokens[hi - 1] == ")":
+            depth = 0
+            for i in range(lo, hi - 1):
+                depth += (tokens[i] == "(") - (tokens[i] == ")")
+                if depth <= 0:
+                    return None
+            if depth != 1:
+                return None
+            lo += 1
+            hi -= 1
+        else:
+            break
+    if lo >= hi or not (number := NUMBER.fullmatch("".join(tokens[lo:hi]))):
+        return None
+    digits = number[2].replace("_", "")
+    if digits.lower().startswith("0x") and "p" in digits.lower():
+        return sign * float.fromhex(digits)
+    base = {"0x": 16, "0o": 8, "0b": 2}.get(digits[:2].lower(), 10)  # `010` is ten
+    decimal = base == 10 and (number[4] or number[5])
+    return sign * (float(digits) if decimal else int(digits, base))
+
+
 def literal(tokens: list[str]) -> int | float | str | None:
     text = "".join(tokens)
     if text in ("true", "false"):
         return int(text == "true")
-    if number := NUMBER.fullmatch(text):
-        digits = number[2].replace("_", "")
-        sign = -1 if number[1] == "-" else 1
-        if digits.lower().startswith("0x") and "p" in digits.lower():
-            return sign * float.fromhex(digits)
-        base = {"0x": 16, "0o": 8, "0b": 2}.get(digits[:2].lower(), 10)  # `010` is ten
-        decimal = base == 10 and (number[4] or number[5])
-        return sign * (float(digits) if decimal else int(digits, base))
+    if (value := _parse_number(tokens)) is not None:
+        return value
     expr_text = " ".join(tokens).replace("< <", "<<").replace("> >", ">>")
     if (expr_val := _eval_int_expr(expr_text)) is not None:
         return expr_val
