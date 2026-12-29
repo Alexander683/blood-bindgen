@@ -1849,3 +1849,36 @@ def test_option_str_return_and_bare_str_reason(tmp_path):
     assert "std.ffi.CStr" in reasons["C.take_str"] and "[u8]" in reasons["C.take_str"], out
     assert "not declared" not in reasons["C.take_str"], out
     assert "std.ffi.CStr" in reasons["C.bare_return"] and "[u8]" in reasons["C.bare_return"], out
+
+
+def test_slice_length_mismatch_diagnostics(tmp_path):
+    (tmp_path / "x.h").write_text(
+        "#include <stddef.h>\n"
+        "int run(const float *flat, size_t len, int ch, int n);\n"
+        "int size_of(const char *s, size_t n, float *out);\n"
+        "int fill(float *out, int n);\n"
+        "int short_call(const float *flat, size_t len, int ch);\n"
+    )
+    bindings = (
+        "extern service C {\n"
+        "    fn run(@ptr flat: [f32], ch: i32, n: i32) -> i32\n"
+        "    fn size_of(s: [u8], mut out: [f32]) -> i32\n"
+        "    fn fill(mut out: [f32], n: i32) -> i32\n"
+        "    fn short_call(@ptr flat: [f32], len: usize) -> i32\n"
+        "}\n"
+    )
+    code, out = check(tmp_path, bindings, tmp_path / "x.h")
+    assert code == 1 and not out["correct"] and not out["unchecked"], out
+    diffs = {e["function"]: e["differences"] for e in out["incorrect"]}
+
+    assert diffs["C.run"] == [
+        "flat: @ptr omits the slice length, and C takes size_t after it; remove @ptr",
+    ], diffs["C.run"]
+    assert diffs["C.size_of"] == [
+        "out: [f32] passes a pointer and a size_t, and C has no size_t after it; add @ptr",
+    ], diffs["C.size_of"]
+    assert diffs["C.fill"] == [
+        "out: [f32] passes a pointer and a size_t, and C has no size_t after it; add @ptr",
+    ], diffs["C.fill"]
+    # Explicit usize length after @ptr is kept; only the missing trailing argument is reported.
+    assert diffs["C.short_call"] == ["Blood passes 2 arguments, C takes 3"], diffs["C.short_call"]
