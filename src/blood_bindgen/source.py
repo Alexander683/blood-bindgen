@@ -158,10 +158,16 @@ class Tokens:
         if token == "[":
             element, length = self.type(), None
             if self.accept(";"):
-                number = re.fullmatch(r"(\d{1,20})(?:[iu](?:8|16|32|64))?", self.peek().replace("_", ""))
-                if not number:
+                number = re.fullmatch(
+                    r"(0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|\d[\d_]*)(?:[iu](?:8|16|32|64))?",
+                    self.peek(),
+                )
+                digits = number[1].replace("_", "") if number else ""
+                base = {"0x": 16, "0o": 8, "0b": 2}.get(digits[:2].lower(), 10)
+                body = digits[2:] if base != 10 else digits
+                if not number or not body or len(body) > {2: 64, 8: 22, 10: 20, 16: 16}[base]:
                     raise Unreadable(f"array length {self.peek()}")
-                length = int(number[1])
+                length = int(body, base)
                 self.take()
             self.take("]")
             return Type("[]", (element,), length)

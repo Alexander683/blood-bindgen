@@ -1849,3 +1849,21 @@ def test_option_str_return_and_bare_str_reason(tmp_path):
     assert "std.ffi.CStr" in reasons["C.take_str"] and "[u8]" in reasons["C.take_str"], out
     assert "not declared" not in reasons["C.take_str"], out
     assert "std.ffi.CStr" in reasons["C.bare_return"] and "[u8]" in reasons["C.bare_return"], out
+
+
+def test_non_decimal_array_lengths(tmp_path):
+    (tmp_path / "x.h").write_text("struct Buf { unsigned char data[16]; };\n")
+    for literal in ("0x10", "0X10", "0x1_0", "0o20", "0O20", "0b10000", "0B1_0000"):
+        bindings = f"@repr(C)\nstruct Buf {{ data: [u8; {literal}] }}\n"
+        code, out = check(tmp_path, bindings, tmp_path / "x.h", "--struct", "Buf=struct Buf")
+        assert (code, names(out["correct"]), out["incorrect"], out["unchecked"]) == (0, ["Buf"], [], []), (literal, out)
+
+    mismatch = "@repr(C)\nstruct Buf { data: [u8; 0x11] }\n"
+    code, out = check(tmp_path, mismatch, tmp_path / "x.h", "--struct", "Buf=struct Buf")
+    assert code == 1 and names(out["incorrect"]) == ["Buf"] and out["unchecked"] == [], out
+
+    for bad in ("16usize", "0x10usize", "0x_", "0_x10", "0o8", "0b2"):
+        bindings = f"@repr(C)\nstruct Buf {{ data: [u8; {bad}] }}\n"
+        code, out = check(tmp_path, bindings, tmp_path / "x.h", "--struct", "Buf=struct Buf")
+        assert code == 0 and out["correct"] == [] and out["incorrect"] == [], (bad, out)
+        assert f"array length {bad}" in out["unchecked"][0]["why"], (bad, out)
