@@ -434,13 +434,36 @@ ESCAPE = re.compile(r"\\x([\da-f]{2})|\\u\{([\da-f]+)\}|\\(.)|\$(.)", re.I | re.
 PLAIN = {"n": "\n", "r": "\r", "t": "\t", "0": "\0", '"': '"', "\\": "\\", "'": "'"}
 
 
-_INT_TOKEN = re.compile(r"\s*(<<|>>|[|&^+\-~()]|(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*)(?:([iu])(8|16|32|64))?)")
+_INT_TYPES: dict[str, tuple[int, bool]] = {
+    "i8": (8, True),
+    "u8": (8, False),
+    "i16": (16, True),
+    "u16": (16, False),
+    "i32": (32, True),
+    "u32": (32, False),
+    "i64": (64, True),
+    "u64": (64, False),
+    "isize": (struct_.calcsize("n") * 8, True),
+    "usize": (struct_.calcsize("N") * 8, False),
+}
+
+_INT_TOKEN = re.compile(
+    r"\s*(<<|>>|[|&^+\-~()]|\bas\b|\b(?:[iu](?:8|16|32|64|size))\b"
+    r"|(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*)(?:([iu])(8|16|32|64|size))?)"
+)
+
+
+def _wrap_int(val: int, bits: int, signed: bool) -> int:
+    wrapped = val & ((1 << bits) - 1)
+    if signed and wrapped >= (1 << (bits - 1)):
+        wrapped -= 1 << bits
+    return wrapped
 
 
 def _eval_int_expr(text: str) -> int | None:
-    """Safely evaluate constant integer expressions with bitwise, shift, add/sub, and unary ~/-."""
+    """Safely evaluate constant integer expressions with bitwise, shift, add/sub, unary ~/-, and `as` casts."""
     pos, n = 0, len(text)
-    toks: list[tuple[str, int | None, int | None]] = []
+    toks: list[tuple[str, int | str | None, int | None]] = []
     while pos < n:
         if text[pos:].isspace():
             break
@@ -449,14 +472,18 @@ def _eval_int_expr(text: str) -> int | None:
             return None
         raw = m.group(1)
         pos = m.end()
-        if raw in ("<<", ">>", "|", "&", "^", "+", "-", "~", "(", ")"):
+        if raw in ("<<", ">>", "|", "&", "^", "+", "-", "~", "(", ")", "as"):
             toks.append((raw, None, None))
+        elif raw in _INT_TYPES:
+            toks.append(("TYPE", raw, None))
         else:
             signed_ch, width_s = m.group(2), m.group(3)
-            digits = re.sub(r"[iu](?:8|16|32|64)$", "", raw, flags=re.I).replace("_", "")
+            digits = re.sub(r"[iu](?:8|16|32|64|size)$", "", raw, flags=re.I).replace("_", "")
             base = {"0x": 16, "0b": 2}.get(digits[:2].lower(), 10)
             val = int(digits, base)
-            unsigned_bits = int(width_s) if (signed_ch and signed_ch.lower() == "u") else None
+            unsigned_bits: int | None = None
+            if signed_ch and signed_ch.lower() == "u":
+                unsigned_bits = _INT_TYPES["usize"][0] if width_s == "size" else int(width_s)
             toks.append(("NUM", val, unsigned_bits))
     if not toks:
         return None
@@ -505,14 +532,27 @@ def _eval_int_expr(text: str) -> int | None:
         return val, ub
 
     def parse_add() -> tuple[int, int | None]:
-        val, ub = parse_unary()
+        val, ub = parse_cast()
         while peek() in ("+", "-"):
             nonlocal idx
             op = toks[idx][0]
             idx += 1
-            rv, rub = parse_unary()
+            rv, rub = parse_cast()
             val = (val + rv) if op == "+" else (val - rv)
             ub = ub or rub
+        return val, ub
+
+    def parse_cast() -> tuple[int, int | None]:
+        val, ub = parse_unary()
+        while peek() == "as":
+            nonlocal idx
+            idx += 1
+            if peek() != "TYPE":
+                raise ValueError  # expected integer type after `as`
+            bits, signed = _INT_TYPES[toks[idx][1]]  # type: ignore[index]
+            idx += 1
+            val = _wrap_int(val, bits, signed)
+            ub = None if signed else bits
         return val, ub
 
     def parse_unary() -> tuple[int, int | None]:
@@ -562,7 +602,8 @@ def literal(tokens: list[str]) -> int | float | str | None:
         base = {"0x": 16, "0b": 2}.get(digits[:2].lower(), 10)  # `010` is ten
         decimal = base == 10 and (number[3] or number[4])
         return (-1 if number[1] else 1) * (float(digits) if decimal else int(digits, base))
-    if (expr_val := _eval_int_expr(text)) is not None:
+    expr_text = " ".join(tokens).replace("< <", "<<").replace("> >", ">>")
+    if (expr_val := _eval_int_expr(expr_text)) is not None:
         return expr_val
     if bits := re.fullmatch(r"std\.f(32|64)\.from_bits\(0x([\da-f_]+)(?:u32|u64)?\)", text):  # as `generate` writes it
         size = int(bits[1]) // 8
