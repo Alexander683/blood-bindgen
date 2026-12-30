@@ -1,7 +1,9 @@
 """`check` compares Blood declarations that somebody wrote by hand with the C header."""
 
 import json
+import math
 import pathlib
+import struct as struct_
 import subprocess
 import sys
 
@@ -3250,6 +3252,72 @@ def test_check_float_exp_and_log(tmp_path):
         [e["constant"] for e in out["incorrect"]],
         [e["constant"] for e in out["unchecked"]],
     ) == (1, ["EXP0", "EXP2_3", "LN1", "LOG2_8", "LOG10_100"], ["BAD"], ["DOMAIN", "OVER"]), out
+
+
+@pytest.mark.parametrize(
+    "kind, expr, expected",
+    [
+        ("f64", "0.0f64.sinh()", 0.0),
+        ("f32", "0.0f32.sinh()", 0.0),
+        ("f64", "0.0f64.cosh()", 1.0),
+        ("f32", "0.0f32.cosh()", 1.0),
+        ("f64", "0.0f64.tanh()", 0.0),
+        ("f32", "0.0f32.tanh()", 0.0),
+        ("f64", "1.0f64.sinh()", math.sinh(1.0)),
+        ("f64", "1.0f64.cosh()", math.cosh(1.0)),
+        ("f64", "1.0f64.tanh()", math.tanh(1.0)),
+        ("f32", "1.0f32.sinh()", struct_.unpack("<f", struct_.pack("<f", math.sinh(1.0)))[0]),
+        ("f32", "1.0f32.cosh()", struct_.unpack("<f", struct_.pack("<f", math.cosh(1.0)))[0]),
+        ("f32", "1.0f32.tanh()", struct_.unpack("<f", struct_.pack("<f", math.tanh(1.0)))[0]),
+        ("f64", "-1.0f64.cosh()", -math.cosh(1.0)),
+        ("f64", "(-1.0f64).cosh()", math.cosh(1.0)),
+        ("f64", "(-1.0f64).sinh()", math.sinh(-1.0)),
+        ("f64", "0.0f64.cosh().tanh()", math.tanh(1.0)),
+        ("f64", "1000.0f64.sinh()", None),
+        ("f64", "(-1000.0f64).sinh()", None),
+        ("f64", "1000.0f64.cosh()", None),
+        ("f32", "100.0f32.sinh()", None),
+        ("f32", "100.0f32.cosh()", None),
+        ("f64", "1000.0f64.tanh()", 1.0),
+        ("f64", "(-1000.0f64).tanh()", -1.0),
+        ("f64", "0.0f64.sinh(1.0f64)", None),
+        ("f64", "0.0f64.cosh(1.0f64)", None),
+        ("f64", "0.0f64.tanh(1.0f64)", None),
+    ],
+)
+def test_float_hyperbolic_values(kind, expr, expected):
+    (constant,) = source.constants([f"const A: {kind} = {expr};\n"])
+    assert constant.value == expected
+
+
+def test_check_float_hyperbolic(tmp_path):
+    (tmp_path / "hyp.h").write_text(
+        "#define SH0 0.0\n"
+        "#define CH0 1.0\n"
+        "#define TH0 0.0\n"
+        "#define INF_SH 1\n"
+        "#define INF_NEG_SH 1\n"
+        "#define INF_CH 1\n"
+        "#define BAD 2.0\n"
+        "#define OVER 1.0\n"
+    )
+    bindings = (
+        "const SH0: f64 = 0.0f64.sinh();\n"
+        "const CH0: f64 = 0.0f64.cosh();\n"
+        "const TH0: f64 = 0.0f64.tanh();\n"
+        "const INF_SH: bool = 1000.0f64.sinh().is_infinite();\n"
+        "const INF_NEG_SH: bool = (-1000.0f64).sinh().is_infinite();\n"
+        "const INF_CH: bool = (-1000.0f64).cosh().is_infinite();\n"
+        "const BAD: f64 = 0.0f64.cosh();\n"
+        "const OVER: f64 = 1000.0f64.cosh();\n"
+    )
+    code, out = check(tmp_path, bindings, tmp_path / "hyp.h")
+    assert (
+        code,
+        [e["constant"] for e in out["correct"]],
+        [e["constant"] for e in out["incorrect"]],
+        [e["constant"] for e in out["unchecked"]],
+    ) == (1, ["SH0", "CH0", "TH0", "INF_SH", "INF_NEG_SH", "INF_CH"], ["BAD"], ["OVER"]), out
 
 
 def test_check_float_predicates(tmp_path):

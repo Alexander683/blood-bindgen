@@ -969,8 +969,8 @@ def _eval_float_expr_typed(text: str, *, allow_nonfinite: bool = False) -> tuple
             continue
         if ch == ".":
             m = re.match(
-                r"\.(abs|floor|ceil|round|trunc|sqrt|cbrt|exp|exp2|ln|log2|log10|"
-                r"fract|signum|min|max|hypot|copysign|clamp)\s*\(",
+                r"\.\s*(abs|floor|ceil|round|trunc|sqrt|cbrt|exp|exp2|ln|log2|log10|"
+                r"sinh|cosh|tanh|fract|signum|min|max|hypot|copysign|clamp)\s*\(",
                 text[pos:],
             )
             if m is None:
@@ -1146,6 +1146,15 @@ def _eval_float_expr_typed(text: str, *, allow_nonfinite: bool = False) -> tuple
                             continue
                         raise ValueError
                     val = math.copysign(1.0, val)
+                elif name in ("sinh", "cosh", "tanh"):
+                    hyp_fn = {"sinh": math.sinh, "cosh": math.cosh, "tanh": math.tanh}[name]
+                    try:
+                        val = narrow(hyp_fn(val))
+                    except OverflowError:
+                        if allow_nonfinite:
+                            val = math.inf if name == "cosh" else math.copysign(math.inf, val)
+                            continue
+                        raise ValueError from None
                 elif not math.isfinite(val) and allow_nonfinite:
                     val = abs(val) if name == "abs" else val
                 elif name in ("ln", "log2", "log10"):
