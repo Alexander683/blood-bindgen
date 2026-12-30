@@ -1155,8 +1155,6 @@ def _eval_float_expr_typed(text: str, *, allow_nonfinite: bool = False) -> tuple
                             val = math.inf if name == "cosh" else math.copysign(math.inf, val)
                             continue
                         raise ValueError from None
-                elif not math.isfinite(val) and allow_nonfinite:
-                    val = abs(val) if name == "abs" else val
                 elif name in ("ln", "log2", "log10"):
                     if val <= 0.0:
                         if allow_nonfinite:
@@ -1174,6 +1172,8 @@ def _eval_float_expr_typed(text: str, *, allow_nonfinite: bool = False) -> tuple
                             val = math.inf
                             continue
                         raise ValueError from None
+                elif not math.isfinite(val) and allow_nonfinite:
+                    val = abs(val) if name == "abs" else val
                 else:
                     fn = {
                         "abs": abs,

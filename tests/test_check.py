@@ -3298,6 +3298,8 @@ def test_check_float_hyperbolic(tmp_path):
         "#define INF_SH 1\n"
         "#define INF_NEG_SH 1\n"
         "#define INF_CH 1\n"
+        "#define EXP_NEG_INF 1\n"
+        "#define LN_NEG_INF 1\n"
         "#define BAD 2.0\n"
         "#define OVER 1.0\n"
     )
@@ -3308,6 +3310,8 @@ def test_check_float_hyperbolic(tmp_path):
         "const INF_SH: bool = 1000.0f64.sinh().is_infinite();\n"
         "const INF_NEG_SH: bool = (-1000.0f64).sinh().is_infinite();\n"
         "const INF_CH: bool = (-1000.0f64).cosh().is_infinite();\n"
+        "const EXP_NEG_INF: bool = (-1000.0f64).sinh().exp().is_finite();\n"
+        "const LN_NEG_INF: bool = (-1000.0f64).sinh().ln().is_nan();\n"
         "const BAD: f64 = 0.0f64.cosh();\n"
         "const OVER: f64 = 1000.0f64.cosh();\n"
     )
@@ -3317,7 +3321,12 @@ def test_check_float_hyperbolic(tmp_path):
         [e["constant"] for e in out["correct"]],
         [e["constant"] for e in out["incorrect"]],
         [e["constant"] for e in out["unchecked"]],
-    ) == (1, ["SH0", "CH0", "TH0", "INF_SH", "INF_NEG_SH", "INF_CH"], ["BAD"], ["OVER"]), out
+    ) == (
+        1,
+        ["SH0", "CH0", "TH0", "INF_SH", "INF_NEG_SH", "INF_CH", "EXP_NEG_INF", "LN_NEG_INF"],
+        ["BAD"],
+        ["OVER"],
+    ), out
 
 
 def test_check_float_predicates(tmp_path):
