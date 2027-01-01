@@ -33,6 +33,13 @@ def cut(opening: re.Match, body: str, aside) -> str:
     return f"{CUT}\n{CUT}" if "\n" in body else CUT
 
 
+def comment(opening: re.Match, body: str, aside) -> str:
+    before = opening.string[: opening.start()]
+    if (len(before) - len(before.rstrip("\\"))) % 2:
+        return opening[0] + body + "-->"
+    return CUT
+
+
 def same(opening: re.Match, body: str, aside) -> str:
     return aside(opening[0])
 
@@ -65,6 +72,8 @@ def span(opening: re.Match, body: str, aside) -> str:
     return aside(f"`{words}`")
 
 
+# Quoted attribute values can contain a greater-than sign.
+HTML_ATTRIBUTES = r"""(?:[ \t](?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*)?"""
 # (opening mark, closing mark, what to do). The first row that matches counts. A region that is never closed is text,
 # unless `\Z` is in its closing mark. Where the closing mark is "", the opening one is all of the region.
 REGIONS = [
@@ -76,6 +85,11 @@ REGIONS = [
     (rf"{AT}verbatim\b", r"[@\\]endverbatim\b|\Z", verbatim),
     (r"""<[pP][rR][eE](?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>""", r"</[pP][rR][eE]\s*>", pre),
     # Notes for the authors of the library.
+    *(
+        (rf"(?i:<{name}{HTML_ATTRIBUTES}>)(?=(?:(?!(?i:</{name}\s*>)).)*<!--)", rf"(?i:</{name}\s*>)", span)
+        for name in "tt code c kbd samp".split()
+    ),
+    (r"<!--", r"-->", comment),
     (rf"{AT}internal\b", r"[@\\]endinternal\b|\Z", cut),
     (rf"{AT}endinternal\b", "", cut),
     (rf"{AT}f\$\s*[@\\]f\$", "", same),
@@ -156,8 +170,6 @@ def target(m: re.Match) -> str:
     return (m[2] or "").strip() or f"`{m[1].lstrip(':#')}`"
 
 
-# Quoted attribute values can contain a greater-than sign.
-HTML_ATTRIBUTES = r"""(?:[ \t](?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*)?"""
 EMPHASIS = (
     rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em)(?(bold){HTML_ATTRIBUTES})>"
     rf"(?P<words>(?:(?!{BLANK}|</?(?P=tag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>"
