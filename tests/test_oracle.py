@@ -50,6 +50,7 @@ const X: u8 = 300i32.to_u8()  // 44
 const X: i32 = 200u8.to_i8().to_i32()  // -56
 const X: u64 = (-1i32).to_u64()  // 18446744073709551615
 const X: u32 = (-1i64).to_u32()  // 4294967295
+const X: u32 = (std.u32.MAX_U64 - 1).to_u32()  // 4294967294
 const X: i32 = 2.9f32.to_i32() + 1  // 3
 const X: i32 = -1.5f64.to_i32()  // -1
 const X: i32 = -(1.5f64).to_i32()  // -1
@@ -198,7 +199,6 @@ const X: bool = 1 == 1  // refused
 const X: bool = ~0 == 255u8  // refused
 """,
     "it is not read: `check` leaves it unchecked": r"""
-const X: u32 = (std.u32.MAX_U64 - 1).to_u32()  // 4294967294
 const X: u8 = 300.0f64.to_u8()  // 255
 const X: f64 = 1.0 / 0.0  // inf
 const X: f64 = 0.0 / 0.0  // nan

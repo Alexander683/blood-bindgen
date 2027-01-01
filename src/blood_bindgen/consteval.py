@@ -511,8 +511,12 @@ class Evaluator:
         if names[-1] in variants:
             return Value(kind, names[-1])
         kind, name = names[-2:] if len(names) == 2 or len(names) == 3 and names[0] == "std" else ("", "")
-        if kind in BITS and name in ("MIN", "MAX"):
-            return Value(Type(kind), bounds(kind)[name == "MAX"])
+        if kind in BITS and (name in ("MIN", "MAX") or name[:4] in ("MIN_", "MAX_") and name[4:].lower() in BITS):
+            short = kind if name in ("MIN", "MAX") else name[4:].lower()
+            low, high = bounds(short)
+            value = bounds(kind)[name.startswith("MAX")]
+            if low <= value <= high:
+                return Value(Type(short), value)
         if kind in FLOATS and name in FLOAT_CONSTANTS:
             return Value(Type(kind), fit(kind, FLOAT_CONSTANTS[name]))
         if kind in FLOATS and name in FLOAT_BITS:
