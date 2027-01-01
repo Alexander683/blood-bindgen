@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Doc comments translate `<del>`, `<s>` and `<strike>` into Markdown strikethrough.
+
 ## 1.0.1 (released 2027-01-01)
 
 - Works with Blood 0.0.26 to 0.0.30: the whole test suite passes with each of them.

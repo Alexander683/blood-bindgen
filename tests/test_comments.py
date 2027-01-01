@@ -1335,6 +1335,16 @@ def test_doxygen_doxyconfig_dropped():
     assert doxygen.clean(["@code", "@doxyconfig PROJECT_NAME", "@endcode"]) == "```c\n@doxyconfig PROJECT_NAME\n```"
 
 
+def test_html_strikethrough():
+    tags = "<del>old</del> <s>older</s> <strike>oldest</strike>"
+    assert doxygen.translated([tags]) == ["~~old~~ ~~older~~ ~~oldest~~"]
+    assert doxygen.translated(["<S> old </s> and <del>new</s>"]) == ["~~old~~ and <del>new</s>"]
+    literal = [f"`{tags}`", "```html", tags, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", tags, "@endcode"]) == ["```c", tags, "```"]
+    assert doxygen.translated(["<s>one", "", "two</s>"]) == ["<s>one", "", "two</s>"]
+
+
 def test_html_links():
     assert doxygen.translated(['See <a href="https://x.org/a">the site</a>.']) == ["See [the site](https://x.org/a)."]
     assert doxygen.translated(["See <a href='https://x.org/a'>the site</a>."]) == ["See [the site](https://x.org/a)."]

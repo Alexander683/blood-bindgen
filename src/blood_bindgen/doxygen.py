@@ -189,6 +189,10 @@ INLINE = [
     ),
     (EMPHASIS, emphasis),
     (
+        rf"(?i)<(?P<tag>del|s|strike)>((?:(?!{BLANK}|</?(?:del|s|strike)>)[^`{ASIDE}])+)</(?P=tag)>",
+        lambda m: f"~~{m[2].strip()}~~" if m[2].strip() and "~~" not in m[2] else m[0],
+    ),
+    (
         rf"""(?i)<a\s+href=(?P<q>["'])(?P<url>[^\s()"'<>`{ASIDE}]+)(?P=q)[^>]*>"""
         rf"""(?P<text>(?:(?!{BLANK}|</a>)[^`{ASIDE}])+?)</a>""",
         lambda m: f"[{m['text'].strip()}]({m['url']})" if m["text"].strip() else m[0],
