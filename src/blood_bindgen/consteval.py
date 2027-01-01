@@ -270,6 +270,9 @@ class Parser:
         return self.call(node)
 
     def member(self) -> tuple:
+        if self.t.items[self.t.at : self.t.at + 2] == [".", "."]:
+            self.t.at += 2
+            return "..", self.expression()
         name = self.t.take().removeprefix("r#")
         self.expect(":")
         return name, self.expression()
@@ -502,9 +505,20 @@ class Evaluator:
 
     def on_struct(self, name, members, want):
         kind, fields = self.scope.find(self.scope.structs, name) or (None, {})
-        if not kind or sorted(n for n, _ in members) != sorted(fields):  # a missing one can have a default
+        base = members[-1] if members and members[-1][0] == ".." else None
+        given = members[:-1] if base else members
+        names = {n for n, _ in given}
+        if not kind or ".." in names or len(names) != len(given):
             raise Unknown
-        return Value(kind, {n: self.value(node, fields[n]) for n, node in members})
+        if not (names <= fields.keys() and (base or names == fields.keys())):
+            raise Unknown
+        data = self.value(base[1], kind).data if base else {}
+        if not isinstance(data, dict):
+            raise Unknown
+        data = {**data, **{n: self.value(node, fields[n]) for n, node in given}}
+        if data.keys() != fields.keys():
+            raise Unknown
+        return Value(kind, data)
 
     def on_name(self, name, want):
         found = self.locals.get(name)
