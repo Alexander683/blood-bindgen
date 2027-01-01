@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HTML `<pre>` blocks in comments become plain code fences, now handling quoted attributes, hyphenated tags and same-line spaces (by @SARTH-SINGH).
 - Doc comments now put a whole name like std::size_t, or a number like -1, in one code span.
 - Keep structs with bit-fields unchecked when a pointer-only Blood struct may hold several C records, while still reporting known size or alignment mismatches (by @benjimoa).
 - `generate` keeps both bold and italic text when their HTML tags are nested in a comment (by @4onv).

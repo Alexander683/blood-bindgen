@@ -1338,3 +1338,14 @@ def test_html_pre_blocks():
     assert doxygen.translated(["`<pre>a</pre>`"]) == ["`<pre>a</pre>`"]
     assert doxygen.clean(["@code", "<pre>a</pre>", "@endcode"]) == "```c\n<pre>a</pre>\n```"
     assert doxygen.translated(["```html", "<pre>a</pre>", "```"]) == ["```html", "<pre>a</pre>", "```"]
+
+
+def test_html_pre_edge_cases():
+    assert doxygen.translated(['<pre title="x>y">code</pre>']) == ["```", "code", "```"]
+    assert doxygen.translated(["<pre> a </pre>"]) == ["```", " a ", "```"]
+    assert doxygen.translated(["<pre-foo>x</pre-foo>", "<pre>y</pre>"]) == [
+        "<pre-foo>x</pre-foo>",
+        "```",
+        "y",
+        "```",
+    ]
