@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A skill in `skills/blood-bindgen` teaches coding agents to check the C bindings that they write.
+- For contributors: `tools/preflight.py` says what would hold a pull request back, and `tools/probe.py` reproduces a case in one command.
 - check now evaluates fields of nested tuple constants and tuple elements in array constants.
 - `blood-bindgen check` now evaluates == and != on constant arrays and tuples.
 - Constants of payload enum type now stay unchecked instead of reaching the checker as an internal variant value (by @JoelObinnaEze).

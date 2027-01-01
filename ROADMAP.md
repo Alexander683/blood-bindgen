@@ -29,7 +29,9 @@ Focused on making `blood-bindgen check` and `generate` reliable enough for Blood
 
 ## Ecosystem adoption
 
+- Coding agents write most Blood code: make [the skill](skills/blood-bindgen/SKILL.md) easy to find and to install.
 - Ready-to-run CI workflow using `DiegoCraft26/blood-bindgen` in active Blood projects that already merged fixes found by `check` (`sudu`, `bloodmagic`, `sherpa-onnx-blood`).
+- Later, if users ask: a naming convention for packages of generated bindings, and Windows.
 
 ## How we work
 
