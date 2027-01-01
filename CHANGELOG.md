@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Generated bindings now document functions marked noreturn, _Noreturn or [[noreturn]] as not returning.
 - Decode HTML entities in translated doc comments (by @SARTH-SINGH).
 - Doc comments drop `@doxyconfig` lines while code spans, `@code` blocks and Markdown fences remain unchanged (by @JoelObinnaEze).
 - HTML links in C comments now become Markdown links (by @SARTH-SINGH).
