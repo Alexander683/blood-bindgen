@@ -165,7 +165,7 @@ def emphasis(m: re.Match) -> str:
 
 # (pattern, what to write), in this order. Code spans, formulas and escapes such as `@@` are already set aside.
 INLINE = [
-    (r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'|\*?\w+(?:(?:\.|->)\w+)*)", r"`\1`"),
+    (r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'|[-*]?\w+(?:(?:::|\.|->)\w+)*)", r"`\1`"),
     (r"(?<!\w)[@\\]b (\w+(?:-\w+)*)", r"**\1**"),
     (r"(?<!\w)[@\\](?:em|e|i) (\w+(?:-\w+)*)", r"*\1*"),
     (rf"\[([^\[\]]+)\]\({REF}\)", r"\1"),

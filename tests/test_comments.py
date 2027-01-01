@@ -1309,3 +1309,17 @@ def test_html_lists_with_optional_end_tags():
 )
 def test_html_emphasis(source, expected):
     assert doxygen.clean(source.split("\n")) == expected
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("@c std::size_t and @c -1", "`std::size_t` and `-1`"),
+        ("@c std::size_t, @c -1.", "`std::size_t`, `-1`."),
+        ("@p a::b::c.", "`a::b::c`."),
+        ("@p x: the value", "`x`: the value"),
+        ("@c foo()", "`foo`()"),
+    ],
+)
+def test_code_span_takes_scope_and_sign(line, expected):
+    assert doxygen.translated([line]) == [expected]
