@@ -191,10 +191,11 @@ NUMERIC_ENTITY = r"&#(?:[0-9]+|[xX][0-9a-fA-F]+);"
 
 def numeric_entity(m: re.Match, *, angle: bool = False) -> str:
     raw = m[0][2:-1]
-    try:
-        code = int(raw[1:], 16) if raw[0] in "xX" else int(raw)
-    except ValueError:
+    is_hex = raw[0] in "xX"
+    digits = (raw[1:] if is_hex else raw).lstrip("0") or "0"
+    if len(digits) > 3:
         return m[0]
+    code = int(digits, 16 if is_hex else 10)
     if 32 <= code <= 126 and (angle or code not in (60, 62)) and not (angle and code == 96):
         return chr(code)
     return m[0]
@@ -221,7 +222,7 @@ INLINE = [
     # Not around a code span, nor over a blank line.
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
-        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp);|{NUMERIC_ENTITY}",
+        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp);",
         lambda m: f"`{entities(m[2])}`" if m[2] else entities(m[0], angle=False),
     ),
     (EMPHASIS, emphasis),
@@ -233,6 +234,10 @@ INLINE = [
         rf"""(?i)<a\s+href=(?P<q>["'])(?P<url>[^\s()"'<>`{ASIDE}]+)(?P=q)[^>]*>"""
         rf"""(?P<text>(?:(?!{BLANK}|</a>)[^`{ASIDE}])+?)</a>""",
         lambda m: f"[{m['text'].strip()}]({m['url']})" if m["text"].strip() else m[0],
+    ),
+    (
+        rf"`[^`]+`|\]\([^)\s]+\)|{NUMERIC_ENTITY}",
+        lambda m: numeric_entity(m) if m[0][0] == "&" else m[0],
     ),
 ]
 
