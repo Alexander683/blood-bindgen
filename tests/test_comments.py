@@ -1287,3 +1287,15 @@ def test_html_lists_with_optional_end_tags():
 )
 def test_html_emphasis(source, expected):
     assert doxygen.clean(source.split("\n")) == expected
+
+
+def test_html_entities():
+    assert doxygen.translated(["<tt>a &lt; b &amp;&amp; c &gt; d</tt>"]) == ["`a < b && c > d`"]
+    assert doxygen.translated(["<code>&quot;hi&quot;</code>"]) == ['`"hi"`']
+    assert doxygen.translated(["<c>x &amp; y</c>"]) == ["`x & y`"]
+    assert doxygen.translated(["a &lt; b &amp;&amp; c &gt; d"]) == ["a &lt; b && c &gt; d"]
+    assert doxygen.translated(["Say &quot;ok&quot;."]) == ['Say "ok".']
+    literal = "a &lt; b &amp; c"
+    assert doxygen.translated([f"`{literal}`"]) == [f"`{literal}`"]
+    assert doxygen.clean(["@code", literal, "@endcode"]) == f"```c\n{literal}\n```"
+    assert doxygen.translated(["```c", literal, "```"]) == ["```c", literal, "```"]

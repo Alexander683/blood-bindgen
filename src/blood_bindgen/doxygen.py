@@ -166,7 +166,12 @@ INLINE = [
     (rf"(?<!\w){REF}", target),
     (r"\\(--|[%#&$\x22.=])", r"\1"),
     # Not around a code span, nor over a blank line.
-    (rf"(?i)<(?P<tag>tt|code|c)>\s*((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>", r"`\2`"),
+    (
+        rf"(?i)<(?P<tag>tt|code|c)>\s*((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>",
+        lambda m: f"`{m[2].replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', chr(34)).replace('&amp;', '&')}`",
+    ),
+    (r"&quot;", '"'),
+    (r"&amp;", "&"),
     (rf"(?i)<(?P<tag>b|strong|i|em)>((?:(?!{BLANK}|</?(?P=tag)>)[^`{ASIDE}])+)</(?P=tag)>", emphasis),
 ]
 
