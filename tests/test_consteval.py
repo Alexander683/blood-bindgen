@@ -353,3 +353,14 @@ def test_blood_has_these_values(tmp_path):
 def test_blood_refuses_these(kind, expr, tmp_path):
     out = blood(tmp_path, written([(kind, expr)]) + 'test "value" {\n    assert C0 == C0\n}\n', "test")
     assert not out.startswith("0\n") and "C0" in out, out
+
+
+def test_a_constant_of_payload_enum_type_is_unchecked():
+    text = "enum O { S(i32), N }\nconst X: O = O.S(3i32)\n"
+    assert values(text)["X"] is None
+
+
+def test_a_match_takes_the_first_arm_that_matches():
+    text = "enum O { S(i32), N }\n"
+    text += "const X: i32 = match O.S(3i32) { _ => 1i32, O.S(x) => x, O.N => 0i32 }\n"
+    assert values(text)["X"] == 1

@@ -710,7 +710,7 @@ class Evaluator:
         if None not in keys and not (subject.type.name not in (*BITS, "str") and variants <= {*keys}):
             raise Unknown
         subject_key = subject.data.name if isinstance(subject.data, Variant) else subject.data
-        selected = next((case for case in cases if case[0] == (subject_key if subject_key in keys else None)), None)
+        selected = next((case for case in cases if case[0] == subject_key or case[0] is None), None)
         if not selected:
             raise Unknown
         key, taken, payload_patterns = selected

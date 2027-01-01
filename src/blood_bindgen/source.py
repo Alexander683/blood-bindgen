@@ -9,7 +9,7 @@ import sys
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from .consteval import BITS, Parser, Scope, Type, Unknown, Value, evaluate, quoted
+from .consteval import BITS, Parser, Scope, Type, Unknown, Value, Variant, evaluate, quoted
 
 TOKEN = re.compile(
     r"""(//[^\r\n]*)"""
@@ -452,7 +452,9 @@ def evaluated(t: Tokens, want: Type | None, scope: Scope | None = None) -> Value
 
 def plain(value: Value | None) -> int | float | str | bytes | None:
     """A number, a string or bytes as C could have them: `true` is 1."""
-    if not value or isinstance(value.data, (dict, list)) or isinstance(value.data, str) and value.type != Type("str"):
+    if not value or isinstance(value.data, (dict, list, Variant)):
+        return None
+    if isinstance(value.data, str) and value.type != Type("str"):
         return None
     return int(value.data) if isinstance(value.data, bool) else value.data
 
