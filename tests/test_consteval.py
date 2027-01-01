@@ -398,6 +398,32 @@ def test_a_match_takes_the_first_arm_that_matches():
 @pytest.mark.parametrize(
     "expr, expected",
     [
+        ("{ let p = P { x: 5i32, ..B }; p.x + p.y }", 7),
+        ("{ let p = P { y: 5i32, ..B }; p.x + p.y }", 6),
+        ("{ let p = P { ..B }; p.x }", 1),
+    ],
+)
+def test_a_struct_update_takes_the_other_fields_from_its_base(expr, expected):
+    text = "struct P { x: i32, y: i32 }\nconst B: P = P { x: 1i32, y: 2i32 };\n"
+    assert values(text + f"const X: i32 = {expr};\n")["X"] == expected
+
+
+@pytest.mark.parametrize(
+    "expr",
+    [
+        "{ let p = P { z: 1i32, ..B }; p.x }",
+        "{ let p = P { x: 5i32, ..MISSING }; p.x }",
+        "{ let p = P { ..B, x: 5i32 }; p.x }",
+    ],
+)
+def test_an_invalid_struct_update_has_no_value(expr):
+    text = "struct P { x: i32, y: i32 }\nconst B: P = P { x: 1i32, y: 2i32 };\n"
+    assert values(text + f"const X: i32 = {expr};\n")["X"] is None
+
+
+@pytest.mark.parametrize(
+    "expr, expected",
+    [
         ("{ let P { x, y } = P { x: 1i32, y: 2i32 }; x + y }", 3),
         ("{ let P { y, x } = P { x: 1i32, y: 2i32 }; x - y }", -1),
     ],
