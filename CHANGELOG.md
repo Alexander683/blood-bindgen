@@ -9,6 +9,7 @@
 - `check` evaluates a constant that uses another one declared after it (by @JoelObinnaEze).
 - The GitHub Action writes a SARIF log to the file of its `sarif` input (by @JoelObinnaEze).
 - `generate` decodes Doxygen punctuation escapes in prose while keeping Markdown-sensitive escapes intact (by @alarape64).
+- `generate` omits Doxygen `@raisewarning` lines from documentation and keeps them in code examples (by @shoubuxiao45-lab).
 - `generate` turns HTML list items in comments into Markdown bullets, even when closing tags are omitted (by @alarape64).
 - `check` reports mismatched fields before a flexible array and names the array when the fixed fields agree (by @mmelika).
 - `generate` turns `<b>` and `<strong>` into bold text and `<i>` and `<em>` into italics in comments (by @4onv).

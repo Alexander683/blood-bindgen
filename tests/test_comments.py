@@ -1005,6 +1005,15 @@ def test_translated_prose_drops_qualifier_raisevalue_vhdlflow():
     ]
 
 
+def test_raisewarning_dropped_but_kept_in_code():
+    warning = "@raisewarning The text of a warning."
+    assert doxygen.translated(["Reads the file.", "", warning]) == ["Reads the file.", ""]
+    assert doxygen.translated([r"\raisewarning text", "@raisewarnings keep"]) == ["@raisewarnings keep"]
+    example = ["`@raisewarning`", "```", warning, "```"]
+    assert doxygen.translated(example) == example
+    assert doxygen.translated(["@code", warning, "@endcode"]) == ["```c", warning, "```"]
+
+
 def test_without_diagrams_drops_secreflist_blocks():
     from blood_bindgen.doxygen import without_diagrams
 
