@@ -8,6 +8,7 @@
 - `generate` binds a struct that ends in a zero-length array, without the array and with a line that says so.
 - When an include is missing and it is next to the header or above it, the `fix` names the folder to pass with `-I`.
 - Added a `pcre` example that reads the groups of a match.
+- Doxygen `-#` list items become numbered Markdown items (by @pxlxn).
 - HTML comments are hidden in translated documentation outside code examples (by @pxlxn).
 - Doc comments drop the dash between a parameter name and its description, as in `@param n - the size` (by @gravion-ux).
 - Doxygen parameter names with a leading pointer star now render as the parameter name in doc comments (by @TomTang701).
