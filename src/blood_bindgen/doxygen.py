@@ -150,10 +150,16 @@ def target(m: re.Match) -> str:
     return (m[2] or "").strip() or f"`{m[1].lstrip(':#')}`"
 
 
+EMPHASIS = rf"(?i)<(?P<tag>b|strong|i|em)>((?:(?!{BLANK}|</?(?P=tag)>)[^`{ASIDE}])+)</(?P=tag)>"
+
+
 def emphasis(m: re.Match) -> str:
     mark = "**" if m["tag"].lower() in ("b", "strong") else "*"
     words = m[2].strip()
-    return f"{mark}{words}{mark}" if words and "*" not in words else m[0]
+    if not words or "*" in words:
+        return m[0]
+    # Check for literal stars before adding any for the inner tags. Each match excludes its own tag inside.
+    return f"{mark}{re.sub(EMPHASIS, emphasis, words)}{mark}"
 
 
 # (pattern, what to write), in this order. Code spans, formulas and escapes such as `@@` are already set aside.
@@ -167,7 +173,7 @@ INLINE = [
     (r"\\(--|[%#&$\x22.=])", r"\1"),
     # Not around a code span, nor over a blank line.
     (rf"(?i)<(?P<tag>tt|code|c)>\s*((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>", r"`\2`"),
-    (rf"(?i)<(?P<tag>b|strong|i|em)>((?:(?!{BLANK}|</?(?P=tag)>)[^`{ASIDE}])+)</(?P=tag)>", emphasis),
+    (EMPHASIS, emphasis),
 ]
 
 
