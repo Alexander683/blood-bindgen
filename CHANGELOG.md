@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Doc comments drop the dash between a parameter name and its description, as in `@param n - the size` (by @gravion-ux).
+
 ## 1.0.1 (released 2027-01-01)
 
 - HTML headings from `<h1>` to `<h6>` become Markdown headings in doc comments (by @pxlxn).

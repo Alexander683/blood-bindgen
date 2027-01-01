@@ -217,6 +217,10 @@ CASES = {
         "/* * @param s parser context. */\nint f(int s);\n",
         {"f": "`s`: parser context."},
     ),
+    "param_dash_separator": (
+        "/** Sizes it. @param n - the size\n * @param[in] m - the count */\nint f(int n, int m);\n",
+        {"f": "Sizes it.\n`n`: the size\n`m`: the count"},
+    ),
     "at_inside_a_word": (
         "/* Write to a@note.example for help. */\nint f(void);\n",
         {"f": "Write to a@note.example for help."},
