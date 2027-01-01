@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `check` now compares constants of refined types against the C value.
 - `generate` says in the documentation which pointers must not be null, from `nonnull` and `_Nonnull` (by @wuqi296441342).
 - `generate` says in the documentation that a result must be used, from `warn_unused_result` and `[[nodiscard]]` (by @wuqi296441342).
 - `check` evaluates a constant that uses another one declared after it (by @JoelObinnaEze).

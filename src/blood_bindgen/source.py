@@ -495,7 +495,7 @@ def constant(t: Tokens) -> tuple[Constant, tuple | None, Type] | None:
 def constants(texts: list[str]) -> list[Constant]:
     """The `const NAME: TYPE = VALUE` that are not inside a function. A value can use any other constant."""
     names = labels(texts)
-    _, structs, enums, _ = read(texts)
+    _, structs, enums, refined = read(texts)
     scope = Scope()
     for full, name in names.items():
         if s := structs.get(name):
@@ -512,6 +512,9 @@ def constants(texts: list[str]) -> list[Constant]:
             full = f"{t.space}.{t.peek()}".replace("r#", "")
             if read_one := constant(t):
                 c, node, want = read_one
+                base = refined.get(want.name)
+                if base and not base.args and base.name in (*BITS, "f32", "f64", "bool", "str"):
+                    c.type, want = base.name, base
                 items.append((full, t.space, c, node, want))
                 if node and declared[full] == 1:
                     scope.values[full] = (node, want, t.space)
