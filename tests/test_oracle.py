@@ -85,6 +85,7 @@ const X: bool = -1i32 < 0  // true
 const X: bool = 5u8 < 300u16  // true
 const X: bool = 200u8 == 200u64  // true
 const X: bool = 0.1f64 + 0.2f64 == 0.3f64  // false
+const X: bool = 0.1f32 == 0.1  // true
 const X: bool = std.f64.NAN != std.f64.NAN  // true
 const X: bool = std.f64.INFINITY > std.f64.MAX  // true
 const X: bool = (0.0f64 / 0.0) != 0.0f64  // true
@@ -202,7 +203,6 @@ const X: bool = ~0 == 255u8  // refused
 const X: u8 = 300.0f64.to_u8()  // 255
 const X: f64 = 1.0 / 0.0  // inf
 const X: f64 = 0.0 / 0.0  // nan
-const X: bool = 0.1f32 == 0.1  // true
 const A: (i32, (i32, i32)) = (5, (6, 7)); const X: i32 = A.1.0  // 6
 const X: u32 = std.u32.popcount(7)  // 3
 const X: i32 = (-5i32).abs()  // 5

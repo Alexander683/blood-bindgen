@@ -191,6 +191,51 @@ def test_deep_reversed_chain_does_not_poison_earlier_constants():
     assert got[f"C{n}"] is None
 
 
+@pytest.mark.parametrize(
+    "expr, expected",
+    [
+        # Typed float vs unsuffixed float literal: both sides adopt the typed float width.
+        ("0.1f32 == 0.1", True),
+        ("0.1 == 0.1f32", True),
+        ("0.1f32 != 0.1", False),
+        ("0.1f32 == 0.2", False),
+        ("1.0f32 < 2.0", True),
+        ("2.0f32 < 1.0", False),
+        ("1.0f32 <= 1.0", True),
+        ("2.0f32 > 1.0", True),
+        ("1.0f32 > 2.0", False),
+        ("1.0f32 >= 1.0", True),
+        ("0.1f64 == 0.1", True),
+        ("0.1 == 0.1f64", True),
+        # f32 rounding semantics where comparing f32 against f64 in Python would differ.
+        ("0.1f32 == 0.100000001", True),
+        ("16777216.0f32 == 16777217.0", True),
+        ("0.1f32 + 0.2 == 0.3", True),
+        ("0.0f32 == -0.0", True),
+        ("-0.1f32 == -0.1", True),
+        ("-(0.1f32) == -(0.1)", True),
+        ("0.1f32 == 0.1 + 0.0", True),
+        ("0.1f32 == { let a = 0.1; a }", True),
+        ("std.f32.NAN == 0.0", False),
+        ("std.f32.NAN != 0.0", True),
+        ("std.f32.NAN < 0.0", False),
+        ("std.f32.INFINITY > 1.0", True),
+        # Mismatched widths, int/float mixes, both untyped, and non-finite literals stay unchecked.
+        ("0.1f32 == 0.1f64", None),
+        ("0.1f64 == 0.1f32", None),
+        ("0.1f32 == 1", None),
+        ("1 == 0.1f32", None),
+        ("1i32 == 0.1", None),
+        ("0.1 == 0.1", None),
+        ("0.1f32 == 1e39", None),
+        ("0.1f64 == 1e400", None),
+    ],
+)
+def test_float_comparison_with_untyped_literal(expr, expected):
+    got = values(written([("bool", expr)]))["C0"]
+    assert got is None if expected is None else same(got, expected)
+
+
 # Blood has these methods too. `check` does not compute them: no bindings that we found use one.
 METHODS = [
     (line.split(": ")[0], x)
