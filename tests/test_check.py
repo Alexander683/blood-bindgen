@@ -2772,9 +2772,10 @@ def test_float_comparison_constants(tmp_path):
             "COMBO_NOT",
             "BASE_F64",
             "REF_CMP",
+            "HALF_TYPED",
         ],
         ["WRONG"],
-        ["UNTYPED_LT", "UNTYPED_EQ", "HALF_TYPED", "MISMATCH", "MIXED_INT"],
+        ["UNTYPED_LT", "UNTYPED_EQ", "MISMATCH", "MIXED_INT"],
     ), out
 
 
