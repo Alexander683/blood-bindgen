@@ -548,6 +548,8 @@ class Evaluator:
             return Value(U8, data[index])
         if name == "len" and not args and kind in ("str", "[]"):
             return Value(U64, len(x.encode()) if kind == "str" else owner.type.extra)
+        if kind in FLOATS and name == "floor" and not args and math.isfinite(x):
+            return Value(owner.type, x if x == 0 else x // 1)
         if kind in (*BITS, *FLOATS) and name.startswith("to_") and not args:
             return self.convert(kind, x, name[3:])
         raise Unknown

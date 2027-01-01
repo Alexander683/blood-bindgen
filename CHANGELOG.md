@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- blood-bindgen check now evaluates .floor() on float constants.
 - `check` now compares a typed float with an untyped float literal, such as `0.1f32 == 0.1` (by @JoelObinnaEze).
 - HTML `<p>` in comments now starts a new paragraph (by @SARTH-SINGH and @nikhiljangid120).
 - Generated bindings now note when a function result is marked returns_nonnull or _Nonnull.
