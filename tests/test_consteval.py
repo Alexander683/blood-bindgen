@@ -443,3 +443,14 @@ def test_check_computes_a_struct_destructured_by_let(tmp_path):
     out = check(str(tmp_path / "m.h"), [str(tmp_path / "m.blood")], [], [], [], [])
     assert [e["constant"] for e in out["correct"]] == ["X"], out
     assert out["unchecked"] == [], out
+
+
+def test_a_struct_pattern_binds_its_fields():
+    text = "struct P { x: i32 }\nconst X: i32 = match (P { x: 4i32 }) { P { x } => x }\n"
+    assert values(text)["X"] == 4
+
+
+def test_a_struct_pattern_does_not_change_the_type_of_another_arm():
+    text = "struct P { x: i32 }\nconst Q: P = P { x: 0i32 }\n"
+    expr = "{ let x = 1i64; let y = match (P { x: 4i32 }) { Q => x, P { x } => 1 }; (y << 31) < 0 }"
+    assert values(text + f"const X: bool = {expr}\n")["X"] == 0

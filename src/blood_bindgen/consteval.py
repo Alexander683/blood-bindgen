@@ -340,7 +340,12 @@ class Parser:
         return "match", value, arms
 
     def pattern(self) -> tuple:
-        """A literal, a constant or a variant. `_` is a name like any other."""
+        """A literal, a constant, a variant or a struct. `_` is a name like any other."""
+        if self.t.items[self.t.at + 1 : self.t.at + 2] == ["{"] and re.match(r"[^\W\d]", self.t.peek()):
+            name = self.t.take().replace("r#", "")
+            self.t.take()
+            fields = [f.removeprefix("r#") for f in self.listed("}", self.t.take)[0]]
+            return "struct_pattern", name, fields
         node = self.unary() if self.t.peek() != "(" else ()
         if node and node[0] == "call" and dotted(node[1]):
             return node
@@ -727,15 +732,17 @@ class Evaluator:
     def on_if(self, test, then, other, want):
         return self.branch(*((then, other) if self.value(test, BOOL).data else (other, then)), want=want)
 
-    def branch(self, taken: tuple, *others: tuple, want: Type | None) -> Value:
+    def branch(self, taken: tuple, *others: tuple, want: Type | None, outside: dict | None = None) -> Value:
         """The other branches can state the type of the one that is taken."""
         if found := self.attempt(taken, want):
             return found
+        saved, self.locals = self.locals, self.locals if outside is None else outside
         for node in others:
             try:
                 want = self.value(node).type
             except Unknown:
                 continue
+            self.locals = saved
             return self.value(taken, want)
         raise Untyped
 
@@ -745,7 +752,7 @@ class Evaluator:
             raise Unknown
         for patterns, result in arms:
             for pattern in patterns:
-                payload_patterns = ()
+                payload_patterns, extra = (), {}
                 if pattern[0] == "call":
                     names = dotted(pattern[1])
                     enum = self.scope.find(self.scope.enums, ".".join(names[:-1]))
@@ -756,15 +763,20 @@ class Evaluator:
                         raise Unknown
                     payload_patterns = tuple(zip(pattern[2], payloads[names[-1]], strict=True))
                     key = names[-1]
+                elif pattern[0] == "struct_pattern":
+                    kind, fields = self.scope.find(self.scope.structs, pattern[1]) or (None, {})
+                    if kind != subject.type or sorted(fields) != sorted(pattern[2]):
+                        raise Unknown
+                    key, extra = None, {f: subject.data[f] for f in fields}
                 else:
                     names = dotted(pattern)
                     if names[:1] and names[0] in self.locals:
                         raise Unknown  # it binds a new name
                     key = None if names == ["_"] else self.value(pattern, subject.type).data
-                if any(key == k and type(key) is type(k) for k, _, _ in cases):
+                if any(key == k and type(key) is type(k) for k, *_ in cases):
                     raise Unknown
-                cases.append((key, result, payload_patterns))
-        keys = [k for k, _, _ in cases]
+                cases.append((key, result, payload_patterns, extra))
+        keys = [k for k, *_ in cases]
         variants = next((e[1] for e in self.scope.enums.values() if e and e[0] == subject.type), {True, False})
         if None not in keys and not (subject.type.name not in (*BITS, "str") and variants <= {*keys}):
             raise Unknown
@@ -772,8 +784,8 @@ class Evaluator:
         selected = next((case for case in cases if case[0] == subject_key or case[0] is None), None)
         if not selected:
             raise Unknown
-        key, taken, payload_patterns = selected
-        bindings = {}
+        key, taken, payload_patterns, extra = selected
+        bindings = dict(extra)
         if payload_patterns:
             if not isinstance(subject.data, Variant) or subject.data.name != key:
                 raise Unknown
@@ -791,7 +803,7 @@ class Evaluator:
                     raise Unknown
         before, self.locals = self.locals, {**self.locals, **bindings}
         try:
-            return self.branch(taken, *(r for _, r, _ in cases if r is not taken), want=want)
+            return self.branch(taken, *(r for _, r, *_ in cases if r is not taken), want=want, outside=before)
         finally:
             self.locals = before
 
