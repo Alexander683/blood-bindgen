@@ -1358,3 +1358,19 @@ def test_html_entities():
     assert doxygen.translated([f"`{literal}`"]) == [f"`{literal}`"]
     assert doxygen.clean(["@code", literal, "@endcode"]) == f"```c\n{literal}\n```"
     assert doxygen.translated(["```c", literal, "```"]) == ["```c", literal, "```"]
+
+
+def test_html_pre_blocks():
+    assert doxygen.translated(["<pre>", "a  b", "</pre>"]) == ["```", "a  b", "```"]
+    assert doxygen.translated(["Before.", "<PRE>", "@note kept", "x < y", "</PRE>", "After."]) == [
+        "Before.",
+        "```",
+        "@note kept",
+        "x < y",
+        "```",
+        "After.",
+    ]
+    assert doxygen.translated(["<pre>unclosed", "a  b"]) == ["<pre>unclosed", "a  b"]
+    assert doxygen.translated(["Keep `<pre>x</pre>` literal."]) == ["Keep `<pre>x</pre>` literal."]
+    assert doxygen.clean(["@code", "<pre>x</pre>", "@endcode"]) == "```c\n<pre>x</pre>\n```"
+    assert doxygen.translated(["```html", "<pre>x</pre>", "```"]) == ["```html", "<pre>x</pre>", "```"]

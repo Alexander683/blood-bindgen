@@ -69,6 +69,7 @@ REGIONS = [
     # Not `@code: a parameter`, nor the `{@code ...}` of Java.
     (rf"(?<!\{{){AT}code(?![\w:])(?:\{{\.?(?P<language>[\w+-]*)[^}}\n]*\}})?", r"[@\\]endcode\b|\Z", code),
     (rf"{AT}verbatim\b", r"[@\\]endverbatim\b|\Z", verbatim),
+    (r"(?i:<pre\b[^>]*>)", r"(?i:</pre>)", verbatim),
     # Notes for the authors of the library.
     (rf"{AT}internal\b", r"[@\\]endinternal\b|\Z", cut),
     (rf"{AT}endinternal\b", "", cut),
