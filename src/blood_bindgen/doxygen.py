@@ -345,19 +345,22 @@ def html_items(lines: list[str]) -> list[str]:
 def html_paragraphs(lines: list[str]) -> list[str]:
     """Turn HTML `<p>` into paragraph breaks and drop `</p>` after code regions are set aside."""
     out: list[str] = []
+    wanted = False  # a break that waits for the text that follows it
     for line in lines:
-        if not re.search(r"</?p\b[^>]*>", line, re.I):
-            out.append(line)
-            continue
+        tagged = re.search(r"</?p\b[^>]*>", line, re.I)
         indent = line[: len(line) - len(line.lstrip())]
-        cleaned = re.sub(r"</p\s*>", "", line, flags=re.I)
-        parts = re.split(r"<p\b[^>]*>", cleaned, flags=re.I)
+        parts = re.split(r"<p\b[^>]*>", re.sub(r"</p\s*>", "", line, flags=re.I), flags=re.I) if tagged else [line]
         for i, part in enumerate(parts):
-            stripped = part.strip()
-            if i > 0 and out and out[-1].strip() and stripped:
+            wanted = wanted or i > 0
+            text = indent + part.strip() if tagged else part
+            if not text.strip():
+                if not tagged:
+                    out.append(text)
+                continue
+            if wanted and out and out[-1].strip():
                 out.append("")
-            if stripped:
-                out.append(indent + stripped)
+            wanted = False
+            out.append(text)
     return out
 
 
