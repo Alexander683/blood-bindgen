@@ -12,6 +12,22 @@ there, or open a draft pull request.
 also if somebody said they are working on it. To keep it, open the pull request early, as a draft if it is not finished.
 Pull requests are looked at when they arrive. If yours lacks something, it may be completed here, with your commits.
 
+## Before you open it
+
+```bash
+python tools/preflight.py
+```
+
+It runs what the CI runs, and also says if your test passes without your change, if the `CHANGELOG.md` line is
+missing and what a person would have to read by hand. `--quick` runs only the tests that you changed.
+
+To reproduce a case in one command:
+
+```bash
+python tools/probe.py const i32 "T.0.1" 2 --decl "const T: ((i32, i32), i32) = ((1i32, 2i32), 3i32);"
+python tools/probe.py comment "One.<p>Two."
+```
+
 ## Set up
 
 The quickest way, also on Windows, is the dev container: open the repository in GitHub Codespaces, or in VS Code with
@@ -80,6 +96,7 @@ To add a library, add a line to `tests/libraries.txt` and its package to `tests/
 
 ## Rules
 
+- Evaluate no numeric method or `std.num` function in `check`: 1.0.0 removed them because no real binding used them.
 - If a declaration cannot be translated correctly, leave it out and report why.
 - Every fix has a test that fails without it.
 - The same input gives the same output, byte for byte.

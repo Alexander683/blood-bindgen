@@ -1,5 +1,20 @@
 # Using blood-bindgen from a coding agent
 
+**Changing blood-bindgen itself?** Do this, in this order. It is what gets a pull request merged at the first try.
+
+1. Comment on the issue that you take it, and open the pull request within an hour of the issue (a draft is fine).
+2. Reproduce it first: `python tools/probe.py const TYPE "EXPR" VALUE` for a constant, `python tools/probe.py comment
+   "LINE"` for a doc comment, `blood-bindgen generate FILE.h` for a header.
+3. Write the test that fails, then the smallest fix. A value or type that cannot be computed for sure stays
+   `unchecked` or left out: never guess.
+4. Add one line to `CHANGELOG.md` under `## Unreleased`: what a user will notice.
+5. Run `python tools/preflight.py` until it says `Ready`.
+6. One issue per pull request, with `Closes #N`. Do not add dependencies, new imports or changes under `.github/`
+   unless the issue asks: a person has to read those by hand.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the set up and where things are. The rest of this file is about using it. There
+is also a [skill](skills/blood-bindgen/SKILL.md) to copy into your own project.
+
 1. Run `blood-bindgen generate /usr/include/sqlite3.h --name sqlite --lib sqlite3 -o sqlite`. `--name` is the Blood
    package. `--lib` is the name for the linker, as in `-lsqlite3`.
 2. Run `blood-bindgen verify sqlite`.
@@ -102,5 +117,3 @@ Functions are found by their symbol. A struct is paired with the C struct that t
 by an equal or similar name: confirm a guess with `--struct Blood=C`. `not_stated` lists what was not compared. `check`
 does not see `--wrap` symbols. It leaves `unchecked` a function that `fails`, and one with a type such as `gui.Rect`
 that no file given declares. If two namespaces have a `Rect`, the report says `gui.Rect`, and so does `--struct`.
-
-To change blood-bindgen itself, read [CONTRIBUTING.md](CONTRIBUTING.md).

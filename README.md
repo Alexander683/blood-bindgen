@@ -238,6 +238,12 @@ To upload the SARIF log to GitHub code scanning even when the check fails:
 Its outputs are `ok`, `correct`, `incorrect` and `unchecked`. It needs no Blood: only clang, which the Ubuntu and macOS
 machines of GitHub have.
 
+## For coding agents
+
+Copy [skills/blood-bindgen](skills/blood-bindgen/SKILL.md) into the skills folder of your agent, for example
+`.claude/skills/` or `.agents/skills/`, and it checks the bindings that it writes. To change blood-bindgen with an
+agent, point it to [AGENTS.md](AGENTS.md).
+
 ## Your own types
 
 C says `void *` or `char *` where you know more. Declare the function again with your type, list its symbol in `ffi`,
