@@ -1417,3 +1417,14 @@ def test_html_pre_blocks_526():
     assert doxygen.translated(["Keep `<pre>x</pre>` literal."]) == ["Keep `<pre>x</pre>` literal."]
     assert doxygen.clean(["@code", "<pre>x</pre>", "@endcode"]) == "```c\n<pre>x</pre>\n```"
     assert doxygen.translated(["```html", "<pre>x</pre>", "```"]) == ["```html", "<pre>x</pre>", "```"]
+
+
+def test_html_paragraphs_527():
+    assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
+    assert doxygen.translated(["<p>One.</p>"]) == ["One."]
+    assert doxygen.translated(["One.<p>"]) == ["One."]
+    assert doxygen.translated(["One.", "<p>", "Two."]) == ["One.", "", "Two."]
+    assert doxygen.translated(["One.<P>Two.</P><p>Three.</p>"]) == ["One.", "", "Two.", "", "Three."]
+    assert doxygen.translated(["Keep `<p>x</p>` literal."]) == ["Keep `<p>x</p>` literal."]
+    assert doxygen.clean(["@code", "<p>x</p>", "@endcode"]) == "```c\n<p>x</p>\n```"
+    assert doxygen.translated(["```html", "<p>x</p>", "```"]) == ["```html", "<p>x</p>", "```"]
