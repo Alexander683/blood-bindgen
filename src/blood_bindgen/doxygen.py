@@ -189,7 +189,7 @@ INLINE = [
     (r"\\(--|[%#&$\x22.=])", r"\1"),
     # Not around a code span, nor over a blank line.
     (
-        rf"(?i:<(?P<tag>tt|code|c)>\s*((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp);",
+        rf"(?i:<(?P<tag>tt|code|c|kbd|samp)>\s*((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp);",
         lambda m: f"`{entities(m[2])}`" if m[2] else entities(m[0]),
     ),
     (EMPHASIS, emphasis),
