@@ -45,6 +45,11 @@ def verbatim(opening: re.Match, body: str, aside) -> str:
     return fenced(body, "", aside)
 
 
+def pre(opening: re.Match, body: str, aside) -> str:
+    body = body.removeprefix("\n").removesuffix("\n")
+    return fenced(f"\n{body}\n" if body else "", "", aside)
+
+
 def fenced(body: str, language: str, aside) -> str:
     first, *lines = body.split("\n")
     if first.strip():
@@ -69,6 +74,7 @@ REGIONS = [
     # Not `@code: a parameter`, nor the `{@code ...}` of Java.
     (rf"(?<!\{{){AT}code(?![\w:])(?:\{{\.?(?P<language>[\w+-]*)[^}}\n]*\}})?", r"[@\\]endcode\b|\Z", code),
     (rf"{AT}verbatim\b", r"[@\\]endverbatim\b|\Z", verbatim),
+    (r"""<[pP][rR][eE](?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>""", r"</[pP][rR][eE]\s*>", pre),
     # Notes for the authors of the library.
     (rf"{AT}internal\b", r"[@\\]endinternal\b|\Z", cut),
     (rf"{AT}endinternal\b", "", cut),
