@@ -2,6 +2,7 @@
 
 import os
 import re
+from dataclasses import replace
 
 from . import names, probes, target
 from .model import CString, Failure, First, Function, Param, Pointer, Record
@@ -25,15 +26,34 @@ def arguments(count: int, taken: set[str]) -> list[str]:
     return names.unique([f"bindgen_{i}" for i in range(count)], set(taken))
 
 
-def function(package: str, c, f: Function, taken: set[str]):
-    """Make `f` call the C function through a wrapper."""
-    f.symbol = f"{package}_wrap_{f.name}"
-    args = arguments(len(f.params), taken)
-    declared = ", ".join(f"{parameter(a.type)} {n}" for a, n in zip(c.get_arguments(), args, strict=True))
-    result = "void" if f.result is None else typeof(c.result_type)
-    f.prototype = f"{result} {f.symbol}({declared or 'void'})"
+def symbol(package: str, name: str) -> str:
+    return f"{package}_wrap_{name}"
+
+
+def function(package: str, c, f: Function, taken: set[str], given_back: Record | None = None):
+    """Make `f` call the C function through a wrapper, which writes a result of type `given_back` through a pointer."""
+    f.symbol = symbol(package, f.name)
+    *args, out = arguments(len(f.params) + 1, taken)
+    address = [p.how == "address" for p in f.params]
+    declared = [
+        f"{parameter(a.type)} {'*' if by else ''}{n}" for a, n, by in zip(c.get_arguments(), args, address, strict=True)
+    ]
     # The parentheses skip a function-like macro of the same name.
-    f.body = f"{'' if f.result is None else 'return '}({f.name})({', '.join(args)});"
+    call = f"({f.name})({', '.join('*' + n if by else n for n, by in zip(args, address, strict=True))});"
+    result = "void" if f.result is None else typeof(c.result_type)
+    if given_back:
+        declared.append(f"{typeof(c.result_type)} *{out}")
+        f.params.append(Param(names.unique(["result"], {p.name for p in f.params})[0], "result", given_back))
+    f.prototype = f"{result} {f.symbol}({', '.join(declared) or 'void'})"
+    f.body = f"*{out} = {call}" if given_back else call if f.result is None else f"return {call}"
+
+
+def alias(package: str | None, f: Function, name: str) -> Function:
+    """`f` under the name that a macro gives it. `variadic` is the C name that `verify` asks clang for."""
+    if not f.body:
+        return replace(f, name=name, variadic=f.name)
+    own = symbol(package, name)
+    return replace(f, name=name, variadic=f.name, symbol=own, prototype=f.prototype.replace(f.symbol, own))
 
 
 def getter(package: str, c, result, sizes: str = "") -> Function:

@@ -1,0 +1,6 @@
+Package {
+    name: "app"
+    entry: "app.main"
+    ffi: Ffi { symbols: ["pcre2_compile_8"] }
+    deps: [Dep { name: "pcre", source: .Path { path: "../pcre" }, allow_ffi: true }]
+}

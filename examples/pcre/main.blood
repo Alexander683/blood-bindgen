@@ -1,0 +1,41 @@
+/// Finds a number and a word in a text with PCRE2, and reads what each group matched.
+/// Bindings: `blood-bindgen generate /usr/include/pcre2.h --name pcre --lib pcre2-8 -D PCRE2_CODE_UNIT_WIDTH=8 -o pcre`
+namespace app
+
+/// `pcre2_compile` with better types than the generated ones: it copies the pattern, so Blood can lend it.
+extern service Regex {
+    fn compile(
+        pattern: [u8], options: u32, mut error: i32, mut offset: u64,
+        context: Option<std.ffi.MutPtr<pcre.pcre2_compile_context_8>>,
+    ) -> Option<std.ffi.MutPtr<pcre.pcre2_code_8>> = "pcre2_compile_8"
+}
+
+@derive(Copy)
+struct PcreError { code: i32 }
+
+pub fn main() needs { std.sys.Stdio } fails { PcreError, std.sys.IoError } {
+    provide { pcre.C, Regex, std.Unsafe } {
+        let pattern: [u8] = "(\\d+)-(\\w+)"
+        let error: i32 = 0
+        let at: u64 = 0
+        let .Some(code) = Regex.compile(pattern, 0, mut error, mut at, .None) else { fail PcreError { code: error } }
+        defer pcre.C.pcre2_code_free_8(.Some(code))
+        let compiled = std.ffi.Ptr.as_const(code)
+        let .Some(data) = pcre.C.pcre2_match_data_create_from_pattern_8(.Some(compiled), .None) else {
+            fail PcreError { code: pcre.PCRE2_ERROR_NOMEMORY }
+        }
+        defer pcre.C.pcre2_match_data_free_8(.Some(data))
+
+        let text: [u8] = "order id 42-blood, paid"
+        let size = std.ffi.CSize.from_u64(text.len())
+        let groups = pcre.C.pcre2_match_8(.Some(compiled), .Some(text), size, std.ffi.CSize.from_u64(0), 0, .Some(data), .None)
+        if groups < 0 { fail PcreError { code: groups } }
+
+        // Two offsets for each group, where it starts and where it ends. Group 0 is the whole match.
+        let .Some(offsets) = pcre.C.pcre2_get_ovector_pointer_8(.Some(data)) else { return }
+        for i in 0u64..groups.to_u64() {
+            let found = text[offsets.read_at(2 * i)..offsets.read_at(2 * i + 1)]
+            std.sys.Stdio.write_out("group $i: ${std.text.from_utf8_lossy(found)}\n")?
+        }
+    }
+}

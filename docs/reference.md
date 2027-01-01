@@ -37,8 +37,9 @@ blood-bindgen check HEADER BINDINGS... [--include HEADER] [-I DIR] [-D MACRO] [-
   `printf_str_f64`. Repeat it for other calls. The types are `i32`, `u32`, `i64`, `u64`, `f64`, `str` and `ptr`.
 - If the header needs another one before it, add `--include stdio.h`.
 - Run `verify` from the same folder as `generate`.
-- `--wrap` also binds `static inline` functions, functions that return a function pointer or take a pointer to one, and
-  global variables. `counter` is read with `C.counter()` and, unless it is `const`, written with `C.set_counter(x)`. An
+- `--wrap` also binds `static inline` functions, functions that return a function pointer or take a pointer to one, those
+  that pass a struct with bit-fields by value, and global variables. Such a struct goes behind a pointer, and a result is
+  written to the last parameter: `C.make_flags(1, mut flags)`. `counter` is read with `C.counter()` and, unless it is `const`, written with `C.set_counter(x)`. An
   array gives a pointer to its first element, also if it is an array of arrays. Generate on the system that builds the package. Blood can pass a function
   pointer back to C, but cannot call it.
 

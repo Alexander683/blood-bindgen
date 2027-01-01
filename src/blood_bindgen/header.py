@@ -6,10 +6,10 @@ import glob
 import itertools
 import os
 import re
+import shlex
 import subprocess
 from collections import Counter
 from ctypes import c_char_p
-from dataclasses import replace
 from itertools import count
 
 from clang import cindex
@@ -29,6 +29,7 @@ from .ctype import (
     Skip,
     c_convention,
     const_target,
+    empty_array,
     fixed,
     innermost,
     is_va_list,
@@ -140,6 +141,21 @@ def elsewhere(header: str) -> str | None:
     """The same header in another of FOLDERS, for `zlib.h` or `/usr/include/curl/curl.h`."""
     name = header.removeprefix("/usr/include/").lstrip("/")
     return next((p for d in FOLDERS for p in sorted(glob.glob(f"{d}/{glob.escape(name)}")) if os.path.isfile(p)), None)
+
+
+def beside(header: str, missing: re.Match | None) -> str | None:
+    """The folder that `-I` needs for an include that is around the header: next to it, above it, or one below."""
+    if not missing:
+        return None
+    folder = os.path.dirname(header)
+    above = [folder]
+    while len(above) < 4 and not any(fnmatch.fnmatchcase(above[-1], d) for d in FOLDERS) and above[-1] != "/":
+        above.append(os.path.dirname(above[-1]))
+    below = sorted(glob.glob(f"{glob.escape(folder)}/*/")) if folder == above[-1] else []
+    found = [d for d in above if os.path.isfile(os.path.join(d, missing[1]))]
+    # Below a folder of many libraries, two may have a header of that name: then it is not told which one.
+    found += [d.rstrip("/") for d in below if os.path.isfile(os.path.join(d, missing[1]))] if not found else []
+    return found[0] if len(found) == 1 or found and found[0] in above else None
 
 
 def enum_param_type(t) -> str | None:
@@ -279,6 +295,7 @@ class Reader:
         self.aliases: set[str] = set()  # every typedef name
         self.macros: dict = {}  # name -> its last definition
         self.parameter_notes: dict[str, list[str]] = {}  # function -> doc lines
+        self.trailing: dict[str, str] = {}  # struct -> a doc line about the empty array at its end
         self.alias_names: set[str] = set()  # function aliases from macros
         self.scan()
         self.lib.macros = set(self.macros)
@@ -339,6 +356,8 @@ class Reader:
                 fix = "this is a C++ header: pass a C one, or to `check`, a .cpp file that includes it"
             elif "file not found" in text:
                 fix = "pass the missing folders with -I, or --pkg-config NAME if pkg-config knows the library"
+                if near := beside(self.header, re.search(r"'([^'\n]+)' file not found", text)):
+                    fix = f"pass -I {shlex.quote(near)}, which has the missing header"
             elif match := re.search(r"unknown type name '([^']+)'", text):
                 unknown = match.group(1)
                 known = {
@@ -532,6 +551,7 @@ class Reader:
         """The fields of the Blood struct, the C members that need accessors, and which fields have no name in C."""
         named, unnamed = [], set()
         members = layout.members(t, union)
+        last = members[-1][0] if members and not members[-1][2] else None
         used = {f.spelling for f, _, anonymous in members if not anonymous}
         for f, offset, anonymous in members:
             field = f.spelling
@@ -543,6 +563,10 @@ class Reader:
                 raise Skip(why)
             if f.is_bitfield():  # one without a name is only padding
                 value = fixed(self.scalar(f.type)) if field else None
+            elif not union and f is last and len(members) > 1 and empty_array(f.type):
+                # Zero bytes at the end, where C puts more data: only who has the address of the struct can reach it.
+                self.trailing[name] = f"In C, the array `{field}` follows the last field."
+                continue
             else:
                 value = self.value(f.type, True, (name, field), made)
             named.append((f, field, offset, value))
@@ -604,6 +628,13 @@ class Reader:
         if not scalar:
             raise Skip(f"type {t.spelling}")
         return fixed(scalar) if in_struct else scalar
+
+    def behind(self, t) -> Record | None:
+        """A struct that C passes by value and Blood cannot: a wrapper can take or fill it through a pointer."""
+        if t.get_canonical().kind != T.RECORD:
+            return None
+        record = Record(self.record(t))
+        return record if record.name in self.lib.structs and has_storage(self.lib.structs, record) else None
 
     def callback(self, p) -> Callback:
         f = p.get_canonical()
@@ -710,9 +741,8 @@ class Reader:
 
     def function_aliases(self, macros: list[str], calls: set[str], wrappers: list | tuple = ()) -> list[str]:
         """Bind the macros that only rename a function, as `#define EVP_MD_size EVP_MD_get_size` does."""
-        # Not the wrapped ones: their symbol is not the one of the function that the macro names.
-        # Nor one that a function-like macro covers: in C, a call of the alias would run the macro.
-        bound = {f.name: f for f in self.lib.functions if not f.body and f.name not in calls}
+        # Not one that a function-like macro covers: in C, a call of the alias would run the macro.
+        bound = {f.name: f for f in self.lib.functions if not f.variable and f.name not in calls}
         if not macros and not wrappers:
             return []
         source = f'#include "{self.header}"\n' + "".join(f'"{n}" {n}\n' for n in macros)
@@ -721,7 +751,10 @@ class Reader:
         found = [(name, bound[target]) for name, target in lines if target in bound]
         found += [(n, bound[t]) for n, t, c in wrappers if t in bound and len(bound[t].params) == c]
         # `variadic` is the C name that `verify` asks clang for: it #undefs every macro first.
-        self.lib.functions += [replace(f, name=name, variadic=f.name) for name, f in found]
+        # A wrapped one gets a wrapper of its own, with the same call in it.
+        taken = self.taken | self.linked | {f.symbol for f in self.lib.functions}
+        found = [(name, f) for name, f in found if not f.body or wrap.symbol(self.package, name) not in taken]
+        self.lib.functions += [wrap.alias(self.package, f, name) for name, f in found]
         self.alias_names.update(name for name, _ in found)
         return [name for name, _ in found]
 
@@ -810,7 +843,9 @@ class Reader:
                 entry["fix"] = "write a C function with a fixed signature"
             elif c.get_definition():
                 entry["fix"] = "--wrap"
-        elif not self.package and why in WRAPPABLE:
+        elif not self.package and (
+            why in WRAPPABLE or why.startswith("by-value struct with") and c.kind == K.FUNCTION_DECL
+        ):
             entry["fix"] = "--wrap"
         elif why == "variadic":
             entry["fix"] = f"--variadic '{c.spelling}=TYPE,...'"
@@ -858,17 +893,21 @@ class Reader:
                     if why := next((why for why, holds in reasons if holds), None):
                         raise why
                     d = c.get_definition() if static else c  # a prototype may leave the parameters unnamed
-                    f = Function(name, symbol, pointers.params(self, d), self.result(c.result_type))
+                    given_back = self.package and self.behind(c.result_type)
+                    f = Function(
+                        name, symbol, pointers.params(self, d), None if given_back else self.result(c.result_type)
+                    )
                     arguments = list(d.get_arguments())
                     given = names.parameters([a.spelling for a in arguments])
                     notes = [note for x, a in zip(given, arguments, strict=True) if (note := parameter_note(x, a.type))]
                     notes += nonnull_notes(c, arguments, given) + must_use_note(c) + noreturn_note(c)
                     if notes:
                         self.parameter_notes[name] = notes
-                    if static or isinstance(f.result, Callback) or any(p.how == "out_callback" for p in f.params):
+                    indirect = given_back or any(p.how in ("out_callback", "address") for p in f.params)
+                    if static or isinstance(f.result, Callback) or indirect:
                         if name in self.shapes:  # a wrapper cannot pass on `...`
                             raise Skip("variadic function that needs a wrapper")
-                        wrap.function(self.package, d, f, self.taken)
+                        wrap.function(self.package, d, f, self.taken, given_back)
                     # `__asm__` can give any string; Blood takes less, and a quote would end the literal.
                     if names.unwritable(name) or not re.fullmatch(r"[A-Za-z_][\w.]*", f.symbol, re.ASCII):
                         raise Skip("symbol that Blood cannot write")
@@ -915,6 +954,10 @@ class Reader:
         if docs:
             bound = {x.name for x in (*lib.functions, *lib.constants)} | lib.structs.keys() | lib.opaque.keys()
             lib.docs = comments.collect(self.tu, self.typedefs, self.fields, bound | self.shapes.keys(), self.records)
+            for name, line in self.trailing.items():
+                if name in lib.structs:
+                    doc = lib.docs.get(("struct", name))
+                    lib.docs["struct", name] = f"{doc}\n{line}" if doc else line
             for f in lib.functions:
                 if f.sizes:  # the type only says what the first element is
                     doc = lib.docs.get(("function", f.name))

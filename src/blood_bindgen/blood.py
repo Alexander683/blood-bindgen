@@ -48,6 +48,8 @@ CONVERSIONS = {name: f".to_{kind}()" for name, kind in FIXED.items()} | {"addres
 PARAMS = {
     "value": (False, "", "{}"),
     "move": (False, "move ", "{}"),
+    "address": (False, "", "{}"),  # a wrapper takes the pointer and passes the struct by value
+    "result": (False, "mut ", "{}"),  # a wrapper fills it with the result
     "nullable": (False, "", "Option<{}>"),
     "out": (False, "mut ", "Option<{}>"),  # without Option, Blood aborts when C leaves NULL
     "out_callback": (False, "mut ", "{}"),  # the type of a callback has its own Option

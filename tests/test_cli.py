@@ -1158,3 +1158,33 @@ def test_unknown_type_hint_does_not_mislead_with_stdio(tmp_path, capsys, type_na
     payload = json.loads(captured.out)
     assert expected_hint in payload["fix"]
     assert forbidden not in payload["fix"]
+
+
+@pytest.mark.parametrize(
+    "header, there, wanted",
+    [
+        ("lib/lib.h", "lib/version.h", "lib"),  # next to it, as in appstream/appstream.h
+        ("lib/sub/lib.h", "lib/version.h", "lib"),  # above it, as in freetype2/freetype/freetype.h
+    ],
+)
+def test_a_missing_include_that_is_near_the_header(header, there, wanted, tmp_path):
+    for name, text in ((there, "typedef int version;\n"), (header, "#include <version.h>\nversion get(void);\n")):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    code, out, _ = cli("generate", tmp_path / header, "--name", "case", "--dry-run")
+    assert code == 2 and out["fix"] == f"pass -I {tmp_path / wanted}, which has the missing header"
+    code, out, _ = cli("generate", tmp_path / header, "--name", "case", "--dry-run", "-I", tmp_path / wanted)
+    assert code == 0, out
+
+
+def test_a_missing_include_that_is_nowhere_near(tmp_path):
+    (tmp_path / "case.h").write_text("#include <nowhere/to/be/found.h>\n")
+    code, out, _ = cli("generate", tmp_path / "case.h", "--name", "case", "--dry-run")
+    assert code == 2 and out["fix"].startswith("pass the missing folders with -I")
+
+
+def test_wrap_is_suggested_for_a_struct_that_blood_cannot_pass(tmp_path):
+    source = "struct f { unsigned a : 3; };\nint use(struct f x);\nvoid on(void (*call)(struct f x));\n"
+    generated(source, tmp_path)
+    fixes = {s["name"]: s.get("fix") for s in json.loads((tmp_path / "out/report.json").read_text())["skipped"]}
+    assert fixes["use"] == "--wrap"
