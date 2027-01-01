@@ -8,7 +8,6 @@ extern service Json {
     fn free(text: Option<std.ffi.CStr>) = "cJSON_free"
 }
 
-@derive(Copy)
 struct CjsonError { what: str }
 
 /// The generated bindings expose mutable item pointers as Option<MutPtr<cJSON>>.
@@ -26,7 +25,7 @@ fn check_add(code: i32) fails { CjsonError } {
 }
 
 pub fn main() needs { std.sys.Stdio } fails { CjsonError, std.Malformed, std.sys.IoError } {
-    provide { cjson.C, Json } {
+    provide { cjson.C, Json, std.mem.Arena } {
         let root = need(cjson.C.cJSON_CreateObject())?
         defer cjson.C.cJSON_Delete(.Some(root))
 
