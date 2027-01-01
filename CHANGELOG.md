@@ -5,6 +5,7 @@
 - HTML headings from `<h1>` to `<h6>` become Markdown headings in doc comments.
 - Bold text in `<b>` and `<strong>` tags with attributes now renders in doc comments.
 - Doc comments render `<kbd>` and `<samp>` as inline code.
+- Doc comments translate `<del>`, `<s>` and `<strike>` into Markdown strikethrough.
 
 ## 1.0.1 (released 2027-01-01)
 
