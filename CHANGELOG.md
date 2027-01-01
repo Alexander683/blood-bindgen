@@ -3,6 +3,7 @@
 ## Unreleased
 
 - check now evaluates fields of nested tuple constants and tuple elements in array constants.
+- `blood-bindgen check` now evaluates == and != on constant arrays and tuples.
 - Constants of payload enum type now stay unchecked instead of reaching the checker as an internal variant value (by @JoelObinnaEze).
 - blood-bindgen check now evaluates .floor() on float constants.
 - `check` now compares a typed float with an untyped float literal, such as `0.1f32 == 0.1` (by @JoelObinnaEze).
