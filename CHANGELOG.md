@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen parameter names with a leading pointer star now render as the parameter name in doc comments (by @TomTang701).
 - Doxygen parameter names may directly follow the direction, as in `@param[in]n` (by @pxlxn).
 
 - Inline HTML code tags with attributes now render as code spans (by @pxlxn).

@@ -1485,3 +1485,24 @@ def test_html_code_attributes():
     literal = [f"`{tag}`", "```html", tag, "```", "<code class=x>wrong</tt>"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", tag, "@endcode"]) == ["```c", tag, "```"]
+
+
+@pytest.mark.parametrize("prefix", ["@", "\\"])
+def test_pointer_param_name(prefix):
+    example = [
+        f"{prefix}param *out The result",
+        f"{prefix}param [out] *buffer Output buffer",
+        f"Literal: `{prefix}param *out The result`",
+        f"{prefix}code",
+        f"{prefix}param *out The result",
+        f"{prefix}endcode",
+    ]
+    expected = [
+        "`out`: The result",
+        "`buffer`: Output buffer",
+        f"Literal: `{prefix}param *out The result`",
+        "```c",
+        f"{prefix}param *out The result",
+        "```",
+    ]
+    assert doxygen.translated(example) == expected
