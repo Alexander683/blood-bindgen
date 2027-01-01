@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `generate` keeps both bold and italic text when their HTML tags are nested in a comment (by @4onv).
 - `check` now compares constants of refined types against the C value.
 - `generate` says in the documentation which pointers must not be null, from `nonnull` and `_Nonnull` (by @wuqi296441342).
 - `generate` says in the documentation that a result must be used, from `warn_unused_result` and `[[nodiscard]]` (by @wuqi296441342).
