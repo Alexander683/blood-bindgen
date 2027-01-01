@@ -1358,3 +1358,14 @@ def test_html_entities():
     assert doxygen.translated([f"`{literal}`"]) == [f"`{literal}`"]
     assert doxygen.clean(["@code", literal, "@endcode"]) == f"```c\n{literal}\n```"
     assert doxygen.translated(["```c", literal, "```"]) == ["```c", literal, "```"]
+
+
+def test_html_paragraphs():
+    assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
+    assert doxygen.translated(["<p>One.</p>"]) == ["One."]
+    assert doxygen.translated(["One.<p>"]) == ["One."]
+    assert doxygen.translated(["One.", "<p>", "Two."]) == ["One.", "", "Two."]
+    assert doxygen.translated(["One.<P>Two.</P><p>Three.</p>"]) == ["One.", "", "Two.", "", "Three."]
+    assert doxygen.translated(["Keep `<p>x</p>` literal."]) == ["Keep `<p>x</p>` literal."]
+    assert doxygen.clean(["@code", "<p>x</p>", "@endcode"]) == "```c\n<p>x</p>\n```"
+    assert doxygen.translated(["```html", "<p>x</p>", "```"]) == ["```html", "<p>x</p>", "```"]

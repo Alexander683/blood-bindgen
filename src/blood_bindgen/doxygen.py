@@ -323,17 +323,34 @@ def block(line: str) -> str | None:
 
 
 def html_items(lines: list[str]) -> list[str]:
-    """Split HTML list items after code regions have been set aside."""
-    out = []
+    """Split HTML list items and paragraphs after code regions have been set aside."""
+    out: list[str] = []
+    has_p = False
     for line in lines:
-        if not re.search(r"</?(?:ul|ol|li)>", line, re.I):
+        if not re.search(r"</?(?:ul|ol|li|p)\b[^>]*>", line, re.I):
             out.append(line)
             continue
+        if re.search(r"</?p\b[^>]*>", line, re.I):
+            has_p = True
         indent = line[: len(line) - len(line.lstrip())]
-        text = re.sub(r"</?(?:ul|ol)>|</li>", "\n", line, flags=re.I)
+        text = re.sub(r"</p\s*>", "", line, flags=re.I)
+        text = re.sub(r"<p\b[^>]*>", "\n\n", text, flags=re.I)
+        text = re.sub(r"</?(?:ul|ol)>|</li>", "\n", text, flags=re.I)
         text = re.sub(r"<li>[ \t]*", "\n- ", text, flags=re.I)
-        out.extend(indent + part.strip() for part in text.splitlines() if part.strip())
-    return out
+        if has_p:
+            out.extend(indent + part.strip() if part.strip() else "" for part in text.splitlines())
+        else:
+            out.extend(indent + part.strip() for part in text.splitlines() if part.strip())
+    if not has_p:
+        return out
+    cleaned: list[str] = []
+    for part in out:
+        if not part.strip() and (not cleaned or not cleaned[-1].strip()):
+            continue
+        cleaned.append(part)
+    while cleaned and not cleaned[-1].strip():
+        cleaned.pop()
+    return cleaned
 
 
 def translated_prose(lines: list[str]) -> list[str]:
