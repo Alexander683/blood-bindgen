@@ -46,6 +46,8 @@ VALUES = [
     # Floats are rounded once, and to the type that they have at each step.
     ("f64", "1.0f32.to_f64() / 3.0", 1 / 3),
     ("f32", "9007199791611905i64.to_f32()", 9007200328482816.0),
+    ("f64", "2.5f64.floor()", 2.0),
+    ("f64", "(-2.5f64).floor()", -3.0),
     ("bool", "0.1f32 + 0.2f32 == 0.3f32", True),
     ("u32", "-1.0f32.to_bits() & 0xFFFFFFFFu32", 0xBF800000),
     ("u32", "7u32 - 1.0f32.to_bits() % 5u32", 6),
@@ -248,7 +250,7 @@ bool: 1.0f64.is_nan() 1.0f64.is_infinite() 1.0f64.is_finite()
 f32: 1.5f32.abs() 4.0f32.sqrt() 2.0f32.sin() 2.0f32.pow(2.0f32)
 f64: 1.5f64.abs() 1.5f64.copysign(1.0) 1.5f64.signum() 1.5f64.min(2.0) 1.5f64.max(2.0) 1.5f64.minimum(2.0)
 f64: 1.5f64.maximum(2.0) 1.5f64.clamp(0.0,1.0) 4.0f64.sqrt() 1.5f64.fma(2.0,1.0) 1.5f64.rem_euclid(2.0)
-f64: 1.5f64.floor() 1.5f64.ceil() 1.5f64.trunc() 1.5f64.fract() 1.5f64.round() 1.5f64.round_ties_even()
+f64: 1.5f64.ceil() 1.5f64.trunc() 1.5f64.fract() 1.5f64.round() 1.5f64.round_ties_even()
 f64: 0.0f64.sin() 0.0f64.cos() 0.0f64.tan() 0.0f64.asin() 1.0f64.acos() 0.0f64.atan() 0.0f64.sinh() 0.0f64.cosh()
 f64: 0.0f64.tanh() 0.0f64.atan2(1.0) 3.0f64.hypot(4.0) 0.0f64.exp() 3.0f64.exp2() 0.0f64.expm1() 1.0f64.ln()
 f64: 8.0f64.log2() 100.0f64.log10() 0.0f64.log1p() 0.0f64.erf() 0.0f64.erfc() 2.0f64.pow(3.0) 8.0f64.cbrt()
@@ -265,7 +267,6 @@ WITH_ONE = [
     ("i32", "if true { 1i32.abs() } else { 2 }"),
     ("i32", "match 1i32.abs() { 1i32 => 1, _ => 2 }"),
     ("i32", "{ let a = 1i32.abs(); a }"),
-    ("i32", "1.5f64.floor().to_i32()"),
     ("bool", "1i32.abs() == 1"),
 ]
 
