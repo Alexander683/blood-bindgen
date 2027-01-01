@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doc comments drop the dash between a parameter name and its description, as in `@param n - the size` (by @gravion-ux).
 - Doxygen parameter names with a leading pointer star now render as the parameter name in doc comments (by @TomTang701).
 - Doxygen parameter names may directly follow the direction, as in `@param[in]n` (by @pxlxn).
 
