@@ -340,16 +340,19 @@ class Parser:
         return "match", value, arms
 
     def pattern(self) -> tuple:
-        """A literal, a constant, a variant or a struct. `_` is a name like any other."""
+        """A literal, a constant, a tuple, a variant or a struct. `_` is a name like any other."""
         if self.t.items[self.t.at + 1 : self.t.at + 2] == ["{"] and re.match(r"[^\W\d]", self.t.peek()):
             name = self.t.take().replace("r#", "")
             self.t.take()
             fields = [f.removeprefix("r#") for f in self.listed("}", self.t.take)[0]]
             return "struct_pattern", name, fields
-        node = self.unary() if self.t.peek() != "(" else ()
-        if node and node[0] == "call" and dotted(node[1]):
+        if self.t.accept("("):
+            items, comma = self.listed(")", self.pattern)
+            return ("tuple", items) if len(items) != 1 or comma else items[0]
+        node = self.unary()
+        if node[0] == "call" and dotted(node[1]):
             return node
-        if not node or node[0] not in ("number", "known", "name", "field"):
+        if node[0] not in ("number", "known", "name", "field"):
             raise Unknown
         return node
 
@@ -750,6 +753,8 @@ class Evaluator:
         subject, cases = self.value(node), []
         if subject.type.name in FLOATS:
             raise Unknown
+        if subject.type.name == "()":
+            return self.tuple_match(subject, arms, want)
         for patterns, result in arms:
             for pattern in patterns:
                 payload_patterns, extra = (), {}
@@ -804,6 +809,41 @@ class Evaluator:
         before, self.locals = self.locals, {**self.locals, **bindings}
         try:
             return self.branch(taken, *(r for _, r, *_ in cases if r is not taken), want=want, outside=before)
+        finally:
+            self.locals = before
+
+    def pattern(self, node, value, found) -> bool:
+        """Whether a match pattern matches a value, with bindings."""
+        if node[0] == "tuple":
+            if value.type.name != "()" or len(node[1]) != len(value.data):
+                raise Unknown
+            return all([self.pattern(p, v, found) for p, v in zip(node[1], value.data, strict=True)])
+        names = dotted(node)
+        if names == ["_"]:
+            return True
+        if node[0] == "name" and self.named(names, missing=None) is None:
+            if names[0] in self.locals or names[0] in found:
+                raise Unknown
+            found[names[0]] = value
+            return True
+        if node[0] not in ("number", "known", "name", "field"):
+            raise Unknown
+        return self.value(node, value.type) == value
+
+    def tuple_match(self, subject, arms, want):
+        cases, exhaustive = [], False
+        for patterns, result in arms:
+            for node in patterns:
+                found = {}
+                cases.append((self.pattern(node, subject, found), result, found))
+                exhaustive |= dotted(node) == ["_"]
+        selected = next((c for c in cases if c[0]), None)
+        if not exhaustive or not selected:
+            raise Unknown
+        _, taken, bindings = selected
+        before, self.locals = self.locals, {**self.locals, **bindings}
+        try:
+            return self.branch(taken, *(r for _, r in arms if r is not taken), want=want, outside=before)
         finally:
             self.locals = before
 
