@@ -22,7 +22,7 @@ So I ran it on all the public Blood code that I could find, to see how often thi
 
 ## What I did
 
-- I looked at 17,077 public repositories that GitHub finds for Blood. 2,159 declare C functions.
+- I searched GitHub for Blood, which gave 17,077 public repositories, many of them unrelated. 2,159 declare C functions.
 - I analyzed 2,127 of those: 10,895 files, with 213,878 declarations.
 - For 968 of them I had the C side too: in the repository, or in a header installed on my Linux machine.
 - The check only reads the code. It builds and runs nothing.
