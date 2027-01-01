@@ -297,8 +297,12 @@ class Parser:
         lets = []
         while self.t.accept("let"):
             name, kind = self.t.take(), self.t.take() if self.t.accept(":") else ""
+            fields = None
+            if self.t.peek() == "{":
+                self.t.take()
+                fields = [x.removeprefix("r#") for x in self.listed("}", self.t.take)[0]]
             self.expect("=")
-            lets.append((name, kind, self.expression()))
+            lets.append((name, kind, fields, self.expression()))
             if not self.t.accept(";") and "\n" not in self.t.gap(self.t.at):
                 raise Unknown
         final = self.expression()
@@ -696,13 +700,25 @@ class Evaluator:
 
     def on_block(self, lets, final, want):
         names = dict(self.locals)
-        for name, kind, node in lets:
+        for name, kind, fields, node in lets:
             if kind and kind not in (*BITS, *FLOATS, "bool"):
                 raise Unknown
             try:
-                names[name] = self.within(names, node, Type(kind) if kind else None)
+                found = self.within(names, node, Type(kind) if kind else None)
             except Untyped:
+                if fields is not None:
+                    raise Unknown from None
                 names[name] = node, dict(names)  # what uses it gives it a type
+                continue
+            if fields is None:
+                names[name] = found
+                continue
+            struct = self.scope.find(self.scope.structs, name)
+            if not struct or struct[0] != found.type or not isinstance(found.data, dict):
+                raise Unknown
+            if sorted(fields) != sorted(found.data):
+                raise Unknown
+            names.update((f, found.data[f]) for f in fields)
         return self.within(names, final, want)
 
     def on_loop(self, value, want):

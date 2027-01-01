@@ -421,3 +421,25 @@ def test_a_struct_update_takes_the_other_fields_from_its_base(expr, expected):
 def test_an_invalid_struct_update_has_no_value(expr):
     text = "struct P { x: i32, y: i32 }\nconst B: P = P { x: 1i32, y: 2i32 };\n"
     assert values(text + f"const X: i32 = {expr};\n")["X"] is None
+
+
+@pytest.mark.parametrize(
+    "expr, expected",
+    [
+        ("{ let P { x, y } = P { x: 1i32, y: 2i32 }; x + y }", 3),
+        ("{ let P { y, x } = P { x: 1i32, y: 2i32 }; x - y }", -1),
+    ],
+)
+def test_a_struct_destructured_by_let(expr, expected):
+    text = "struct P { x: i32, y: i32 }\nconst X: i32 = " + expr + "\n"
+    assert values(text)["X"] == expected
+
+
+def test_check_computes_a_struct_destructured_by_let(tmp_path):
+    (tmp_path / "m.blood").write_text(
+        "struct P { x: i32, y: i32 }\nconst X: i32 = { let P { x, y } = P { x: 1i32, y: 2i32 }; x + y }\n"
+    )
+    (tmp_path / "m.h").write_text("#define X 3\n")
+    out = check(str(tmp_path / "m.h"), [str(tmp_path / "m.blood")], [], [], [], [])
+    assert [e["constant"] for e in out["correct"]] == ["X"], out
+    assert out["unchecked"] == [], out
