@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `blood-bindgen check` now computes constants that destructure a struct with `let` instead of leaving them unchecked.
 - A skill in `skills/blood-bindgen` teaches coding agents to check the C bindings that they write.
 - For contributors: `tools/preflight.py` says what would hold a pull request back, and `tools/probe.py` reproduces a case in one command.
 - check now evaluates fields of nested tuple constants and tuple elements in array constants.

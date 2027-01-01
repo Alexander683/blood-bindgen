@@ -393,3 +393,25 @@ def test_a_match_takes_the_first_arm_that_matches():
     text = "enum O { S(i32), N }\n"
     text += "const X: i32 = match O.S(3i32) { _ => 1i32, O.S(x) => x, O.N => 0i32 }\n"
     assert values(text)["X"] == 1
+
+
+@pytest.mark.parametrize(
+    "expr, expected",
+    [
+        ("{ let P { x, y } = P { x: 1i32, y: 2i32 }; x + y }", 3),
+        ("{ let P { y, x } = P { x: 1i32, y: 2i32 }; x - y }", -1),
+    ],
+)
+def test_a_struct_destructured_by_let(expr, expected):
+    text = "struct P { x: i32, y: i32 }\nconst X: i32 = " + expr + "\n"
+    assert values(text)["X"] == expected
+
+
+def test_check_computes_a_struct_destructured_by_let(tmp_path):
+    (tmp_path / "m.blood").write_text(
+        "struct P { x: i32, y: i32 }\nconst X: i32 = { let P { x, y } = P { x: 1i32, y: 2i32 }; x + y }\n"
+    )
+    (tmp_path / "m.h").write_text("#define X 3\n")
+    out = check(str(tmp_path / "m.h"), [str(tmp_path / "m.blood")], [], [], [], [])
+    assert [e["constant"] for e in out["correct"]] == ["X"], out
+    assert out["unchecked"] == [], out
