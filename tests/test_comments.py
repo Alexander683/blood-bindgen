@@ -1287,3 +1287,18 @@ def test_html_lists_with_optional_end_tags():
 )
 def test_html_emphasis(source, expected):
     assert doxygen.clean(source.split("\n")) == expected
+
+
+def test_html_pre_blocks():
+    assert doxygen.translated(["<pre>", "a  b", "</pre>"]) == ["```", "a  b", "```"]
+    assert doxygen.translated(["Before.", "<PRE>", "@note raw", "</PRE>", "After."]) == [
+        "Before.",
+        "```",
+        "@note raw",
+        "```",
+        "After.",
+    ]
+    assert doxygen.translated(["<pre>", "unclosed"]) == ["<pre>", "unclosed"]
+    assert doxygen.translated(["`<pre>a</pre>`"]) == ["`<pre>a</pre>`"]
+    assert doxygen.clean(["@code", "<pre>a</pre>", "@endcode"]) == "```c\n<pre>a</pre>\n```"
+    assert doxygen.translated(["```html", "<pre>a</pre>", "```"]) == ["```html", "<pre>a</pre>", "```"]
