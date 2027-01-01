@@ -172,3 +172,13 @@ def test_implicit_int_is_skipped_with_its_location(tmp_path):
     text = (tmp_path / "src/bindings.blood").read_text()
     assert 'fn add(a: i32, b: i32) -> i32 = "add"' in text
     assert 'fn get_count() -> i32 = "get_count"' in text
+
+
+def test_alias_function_keeps_target_docs(tmp_path):
+    header = tmp_path / "alias_doc.h"
+    header.write_text("#include <stdint.h>\n/** Doubles x. */\nint32_t twice(int32_t x);\n#define twice_alias twice\n")
+    code, out, _ = cli("generate", header, "--name", "case", "-o", tmp_path)
+    assert code == 0, out
+    lines = (tmp_path / "src/bindings.blood").read_text().splitlines()
+    at = lines.index('    fn twice_alias(x: i32) -> i32 = "twice"')
+    assert lines[at - 2 : at] == ["    /// Doubles x.", "    /// This is another name for twice."]
