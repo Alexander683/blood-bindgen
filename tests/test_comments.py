@@ -1384,3 +1384,20 @@ def test_html_pre_edge_cases():
         "y",
         "```",
     ]
+
+
+def test_html_paragraphs():
+    assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
+    assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
+    assert doxygen.translated(["<p>One.</p>"]) == ["One."]
+    assert doxygen.translated(["One.<p>"]) == ["One."]
+    assert doxygen.translated(["One.", "", "<p>Two.</p>"]) == ["One.", "", "Two."]
+    assert doxygen.translated(["<P>One.</P><p>Two.</p>"]) == ["One.", "", "Two."]
+    literal = "One.<p>Two.</p>"
+    assert doxygen.translated([f"`{literal}`", "```html", literal, "```"]) == [
+        f"`{literal}`",
+        "```html",
+        literal,
+        "```",
+    ]
+    assert doxygen.clean(["@code", literal, "@endcode"]) == f"```c\n{literal}\n```"
