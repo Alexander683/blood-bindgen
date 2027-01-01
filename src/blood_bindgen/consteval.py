@@ -435,6 +435,20 @@ class Evaluator:
             raise Unknown
         return [v or self.value(node, want) for node, v in zip(nodes, found, strict=True)]
 
+    def equal(self, a: Value, b: Value) -> bool:
+        if a.type.name not in ("[]", "()"):
+            if a.type.name not in (*BITS, *FLOATS, "bool", "str"):
+                raise Unknown
+            return a.data == b.data
+        if a.type.name == "[]" and a.type.args[0] is None:
+            raise Unknown
+        count = a.type.extra if a.type.name == "[]" else len(a.data)
+
+        def at(v: Value, i: int) -> Value:
+            return Value(U8, v.data[i]) if isinstance(v.data, bytes) else v.data[i if len(v.data) > 1 else 0]
+
+        return all(self.equal(at(a, i), at(b, i)) for i in range(count))
+
     def on_number(self, number, suffix, want):
         kind = suffix or want and want.name
         if not kind:
@@ -594,6 +608,8 @@ class Evaluator:
             found = [self.attempt(left), self.attempt(right)]
             stated = next((v.type for v in found if v), Type("i64"))
             a, b = (v or self.value(node, stated) for v, node in zip(found, (left, right), strict=True))
+            if op in ("==", "!=") and a.type == b.type and a.type.name in ("[]", "()"):
+                return Value(BOOL, self.equal(a, b) == (op == "=="))
             kinds = {a.type.name, b.type.name}
             ordered = kinds <= {"u8", "u16", "u32", "u64"} or len(kinds) == 1 and kinds <= {*BITS, *FLOATS}
             if not ordered and not (op in ("==", "!=") and kinds in ({"bool"}, {"str"})):
