@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+- `check` now evaluates `match` on tuple constants, including binding patterns; nested struct patterns stay unchecked.
+- Constants that match a struct pattern now get their value instead of staying unchecked.
+- `check` now evaluates a `loop` that breaks with a value, as Blood does.
 - Struct update literals such as `P { x: 5i32, ..B }` are now evaluated, so constants that use them can be checked.
-- `check` now evaluates tuple match constants such as `match (1i32, 2i32) { (1i32, b) => b, _ => 0i32 }` instead of leaving them unchecked.
+- `blood-bindgen check` now computes constants that destructure a struct with `let` instead of leaving them unchecked.
 - A skill in `skills/blood-bindgen` teaches coding agents to check the C bindings that they write.
 - For contributors: `tools/preflight.py` says what would hold a pull request back, and `tools/probe.py` reproduces a case in one command.
 - check now evaluates fields of nested tuple constants and tuple elements in array constants.

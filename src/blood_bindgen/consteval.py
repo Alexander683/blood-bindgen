@@ -250,6 +250,8 @@ class Parser:
             return self.condition()
         if token == "match":
             return self.match()
+        if token == "loop":
+            return self.loop()
         if token in ("true", "false"):
             return "known", Value(BOOL, token == "true")
         if token == "b" and quoted(self.t.peek()) is not None and self.glued(self.t.at):
@@ -295,13 +297,25 @@ class Parser:
         lets = []
         while self.t.accept("let"):
             name, kind = self.t.take(), self.t.take() if self.t.accept(":") else ""
+            fields = None
+            if self.t.peek() == "{":
+                self.t.take()
+                fields = [x.removeprefix("r#") for x in self.listed("}", self.t.take)[0]]
             self.expect("=")
-            lets.append((name, kind, self.expression()))
+            lets.append((name, kind, fields, self.expression()))
             if not self.t.accept(";") and "\n" not in self.t.gap(self.t.at):
                 raise Unknown
         final = self.expression()
         self.expect("}")
         return "block", lets, final
+
+    def loop(self) -> tuple:
+        self.expect("{")
+        self.expect("break")
+        value = self.expression()
+        self.t.accept(";")
+        self.expect("}")
+        return "loop", value
 
     def condition(self) -> tuple:
         test = self.inside(self.expression, header=True)
@@ -326,7 +340,12 @@ class Parser:
         return "match", value, arms
 
     def pattern(self) -> tuple:
-        """A literal, a constant, a tuple or a variant. `_` is a name like any other."""
+        """A literal, a constant, a tuple, a variant or a struct. `_` is a name like any other."""
+        if self.t.items[self.t.at + 1 : self.t.at + 2] == ["{"] and re.match(r"[^\W\d]", self.t.peek()):
+            name = self.t.take().replace("r#", "")
+            self.t.take()
+            fields = [f.removeprefix("r#") for f in self.listed("}", self.t.take)[0]]
+            return "struct_pattern", name, fields
         if self.t.accept("("):
             items, comma = self.listed(")", self.pattern)
             return ("tuple", items) if len(items) != 1 or comma else items[0]
@@ -689,27 +708,44 @@ class Evaluator:
 
     def on_block(self, lets, final, want):
         names = dict(self.locals)
-        for name, kind, node in lets:
+        for name, kind, fields, node in lets:
             if kind and kind not in (*BITS, *FLOATS, "bool"):
                 raise Unknown
             try:
-                names[name] = self.within(names, node, Type(kind) if kind else None)
+                found = self.within(names, node, Type(kind) if kind else None)
             except Untyped:
+                if fields is not None:
+                    raise Unknown from None
                 names[name] = node, dict(names)  # what uses it gives it a type
+                continue
+            if fields is None:
+                names[name] = found
+                continue
+            struct = self.scope.find(self.scope.structs, name)
+            if not struct or struct[0] != found.type or not isinstance(found.data, dict):
+                raise Unknown
+            if sorted(fields) != sorted(found.data):
+                raise Unknown
+            names.update((f, found.data[f]) for f in fields)
         return self.within(names, final, want)
+
+    def on_loop(self, value, want):
+        return self.value(value, want)
 
     def on_if(self, test, then, other, want):
         return self.branch(*((then, other) if self.value(test, BOOL).data else (other, then)), want=want)
 
-    def branch(self, taken: tuple, *others: tuple, want: Type | None) -> Value:
+    def branch(self, taken: tuple, *others: tuple, want: Type | None, outside: dict | None = None) -> Value:
         """The other branches can state the type of the one that is taken."""
         if found := self.attempt(taken, want):
             return found
+        saved, self.locals = self.locals, self.locals if outside is None else outside
         for node in others:
             try:
                 want = self.value(node).type
             except Unknown:
                 continue
+            self.locals = saved
             return self.value(taken, want)
         raise Untyped
 
@@ -721,7 +757,7 @@ class Evaluator:
             return self.tuple_match(subject, arms, want)
         for patterns, result in arms:
             for pattern in patterns:
-                payload_patterns = ()
+                payload_patterns, extra = (), {}
                 if pattern[0] == "call":
                     names = dotted(pattern[1])
                     enum = self.scope.find(self.scope.enums, ".".join(names[:-1]))
@@ -732,15 +768,20 @@ class Evaluator:
                         raise Unknown
                     payload_patterns = tuple(zip(pattern[2], payloads[names[-1]], strict=True))
                     key = names[-1]
+                elif pattern[0] == "struct_pattern":
+                    kind, fields = self.scope.find(self.scope.structs, pattern[1]) or (None, {})
+                    if kind != subject.type or sorted(fields) != sorted(pattern[2]):
+                        raise Unknown
+                    key, extra = None, {f: subject.data[f] for f in fields}
                 else:
                     names = dotted(pattern)
                     if names[:1] and names[0] in self.locals:
                         raise Unknown  # it binds a new name
                     key = None if names == ["_"] else self.value(pattern, subject.type).data
-                if any(key == k and type(key) is type(k) for k, _, _ in cases):
+                if any(key == k and type(key) is type(k) for k, *_ in cases):
                     raise Unknown
-                cases.append((key, result, payload_patterns))
-        keys = [k for k, _, _ in cases]
+                cases.append((key, result, payload_patterns, extra))
+        keys = [k for k, *_ in cases]
         variants = next((e[1] for e in self.scope.enums.values() if e and e[0] == subject.type), {True, False})
         if None not in keys and not (subject.type.name not in (*BITS, "str") and variants <= {*keys}):
             raise Unknown
@@ -748,8 +789,8 @@ class Evaluator:
         selected = next((case for case in cases if case[0] == subject_key or case[0] is None), None)
         if not selected:
             raise Unknown
-        key, taken, payload_patterns = selected
-        bindings = {}
+        key, taken, payload_patterns, extra = selected
+        bindings = dict(extra)
         if payload_patterns:
             if not isinstance(subject.data, Variant) or subject.data.name != key:
                 raise Unknown
@@ -767,7 +808,7 @@ class Evaluator:
                     raise Unknown
         before, self.locals = self.locals, {**self.locals, **bindings}
         try:
-            return self.branch(taken, *(r for _, r, _ in cases if r is not taken), want=want)
+            return self.branch(taken, *(r for _, r, *_ in cases if r is not taken), want=want, outside=before)
         finally:
             self.locals = before
 
@@ -785,6 +826,8 @@ class Evaluator:
                 raise Unknown
             found[names[0]] = value
             return True
+        if node[0] not in ("number", "known", "name", "field"):
+            raise Unknown
         return self.value(node, value.type) == value
 
     def tuple_match(self, subject, arms, want):
@@ -800,7 +843,7 @@ class Evaluator:
         _, taken, bindings = selected
         before, self.locals = self.locals, {**self.locals, **bindings}
         try:
-            return self.branch(taken, *(r for _, r in arms if r is not taken), want=want)
+            return self.branch(taken, *(r for _, r in arms if r is not taken), want=want, outside=before)
         finally:
             self.locals = before
 
