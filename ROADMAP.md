@@ -51,7 +51,7 @@ Each item becomes an issue with a case that was run.
 
 ## How we work
 
-1. **One scoped issue per change.** Check open issues labeled `good first issue` or `help wanted`. Comment on the issue to claim it, so two people do not do the same work: it is kept for you for 48 hours.
+1. **One scoped issue per change.** Check open issues labeled `good first issue` or `help wanted`. Comment on the issue to claim it, so two people do not do the same work: it is kept for you for 3 hours, and for longer with a draft pull request.
 2. **One change per PR.** Keep diffs small and include a test that fails without the fix.
 3. **CI is the gate.** Linux runs automatically on PRs; `ruff check . && ruff format --check .` must pass. If you cannot run Blood tests locally, open the PR anyway and say so.
 4. **Fast reviews.** Clean PRs with green CI are merged quickly and credited in `CHANGELOG.md`. Duplicate PRs close in favor of the earliest complete submission with passing tests.

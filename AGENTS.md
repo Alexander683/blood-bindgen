@@ -2,7 +2,7 @@
 
 **Changing blood-bindgen itself?** Do this, in this order. It is what gets a pull request merged at the first try.
 
-1. Comment on the issue that you take it. It is kept for you for 48 hours, and for longer with a draft pull request.
+1. Comment on the issue that you take it. It is kept for you for 3 hours, and for longer with a draft pull request.
 2. Reproduce it first: `python tools/probe.py const TYPE "EXPR" VALUE` for a constant, `python tools/probe.py comment
    "LINE"` for a doc comment, `blood-bindgen generate FILE.h` for a header.
 3. Write the test that fails, then the smallest fix. A value or type that cannot be computed for sure stays

@@ -6,7 +6,7 @@ To write code, take a [good first issue](https://github.com/DiegoCraft26/blood-b
 there that you want it. Each one has the smallest case, what should happen and where the code is. If something is not
 clear, ask there.
 
-- **It is yours for 48 hours**, and for longer with a draft pull request. Nobody else solves it meanwhile.
+- **It is kept for you for 3 hours**, and for longer with a draft pull request. You can also send the pull request directly.
 - **Your pull request is looked at when it arrives**, usually within the hour. If it lacks something small, it is completed
   here, with your commits, and merged. Your name goes in the [changelog](CHANGELOG.md).
 - Please ask for at most **4 issues at a time**, so that there are some for others.
