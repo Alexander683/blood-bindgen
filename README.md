@@ -10,7 +10,7 @@ blood-bindgen compares your bindings with the C header and shows the line that i
 ![Blood accepts a wrong binding and prints 1.875 instead of 3.0. blood-bindgen check finds the line. With f64 the result is right.](https://raw.githubusercontent.com/DiegoCraft26/blood-bindgen/main/docs/demo.gif)
 
 ```sh
-uvx blood-bindgen check mylib.h src/      # try it without installing anything
+uvx blood-bindgen check mylib.h src/                                   # try it, nothing to install
 pip install blood-bindgen
 blood-bindgen check mylib.h src/                                       # check the bindings that you have
 blood-bindgen generate mylib.h --name mylib --lib mylib -o mylib       # or generate them
@@ -174,9 +174,8 @@ npx skills add DiegoCraft26/blood-bindgen
 ```
 
 It installs [a skill](https://github.com/DiegoCraft26/blood-bindgen/blob/main/skills/blood-bindgen/SKILL.md) with which
-your agent checks the bindings that it writes, and generates those that do not exist yet.
-To change blood-bindgen with an
-agent, point it to [AGENTS.md](https://github.com/DiegoCraft26/blood-bindgen/blob/main/AGENTS.md).
+your agent checks the bindings that it writes, and generates those that do not exist yet. To change blood-bindgen with
+an agent, point it to [AGENTS.md](https://github.com/DiegoCraft26/blood-bindgen/blob/main/AGENTS.md).
 
 ## Tested
 
