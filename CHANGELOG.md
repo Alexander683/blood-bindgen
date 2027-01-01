@@ -2,13 +2,12 @@
 
 ## Unreleased
 
+## 1.0.1 (released 2027-01-01)
+
 - HTML headings from `<h1>` to `<h6>` become Markdown headings in doc comments (by @pxlxn).
 - Bold text in `<b>` and `<strong>` tags with attributes now renders in doc comments (by @pxlxn).
 - Doc comments render `<kbd>` and `<samp>` as inline code (by @pxlxn).
 - Doc comments translate `<del>`, `<s>` and `<strike>` into Markdown strikethrough (by @pxlxn).
-
-## 1.0.1 (released 2027-01-01)
-
 - Works with Blood 0.0.26 to 0.0.30: the whole test suite passes with each of them.
 - The README is shorter and starts with what `check` finds. Every option and rule is now in `docs/reference.md`.
 - Aliases of documented C functions now carry the target's documentation and a line saying which function they rename.
