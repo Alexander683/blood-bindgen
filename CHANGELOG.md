@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `check` now evaluates a `loop` that breaks with a value, as Blood does.
 - Struct update literals such as `P { x: 5i32, ..B }` are now evaluated, so constants that use them can be checked.
 - A skill in `skills/blood-bindgen` teaches coding agents to check the C bindings that they write.
 - For contributors: `tools/preflight.py` says what would hold a pull request back, and `tools/probe.py` reproduces a case in one command.
