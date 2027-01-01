@@ -1428,3 +1428,15 @@ def test_html_paragraphs_527():
     assert doxygen.translated(["Keep `<p>x</p>` literal."]) == ["Keep `<p>x</p>` literal."]
     assert doxygen.clean(["@code", "<p>x</p>", "@endcode"]) == "```c\n<p>x</p>\n```"
     assert doxygen.translated(["```html", "<p>x</p>", "```"]) == ["```html", "<p>x</p>", "```"]
+
+
+def test_html_headings():
+    assert doxygen.translated(["<h3>Errors</h3>", "It returns -1."]) == ["### Errors", "It returns -1."]
+    for level in range(1, 7):
+        assert doxygen.translated([f"<h{level}>Title</h{level}>"]) == ["#" * level + " Title"]
+    assert doxygen.translated(['  <H2 id="api"> API </H2>']) == ["  ## API"]
+    assert doxygen.translated(["<h2>Mismatch</h3>"]) == ["<h2>Mismatch</h3>"]
+    literal = "<h3>Errors</h3>"
+    example = [f"`{literal}`", "```html", literal, "```"]
+    assert doxygen.translated(example) == example
+    assert doxygen.translated(["@code", literal, "@endcode"]) == ["```c", literal, "```"]

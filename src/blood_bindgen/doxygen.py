@@ -316,6 +316,8 @@ def items(line: str) -> list[str]:
 
 def block(line: str) -> str | None:
     """A line with the command that begins it in Markdown, or None if the line goes."""
+    if heading := re.fullmatch(r"(\s*)<h([1-6])\b[^>]*>(.*?)</h\2\s*>\s*", line, re.I):
+        return heading[1] + "#" * int(heading[2]) + " " + heading[3].strip()
     if RULE.fullmatch(line.strip()):
         return ""
     if m := re.match(r"(\s*)[@\\](\w+)", line):
