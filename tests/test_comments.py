@@ -1466,3 +1466,12 @@ def test_html_headings():
     example = [f"`{literal}`", "```html", literal, "```"]
     assert doxygen.translated(example) == example
     assert doxygen.translated(["@code", literal, "@endcode"]) == ["```c", literal, "```"]
+
+
+def test_html_code_attributes():
+    tag = '<code class="x">NULL</code>'
+    assert doxygen.translated([f"Pass {tag}."]) == ["Pass `NULL`."]
+    assert doxygen.translated(["<CODE title='a > b'>x &amp; y</code>"]) == ["`x & y`"]
+    literal = [f"`{tag}`", "```html", tag, "```", "<code class=x>wrong</tt>"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", tag, "@endcode"]) == ["```c", tag, "```"]
