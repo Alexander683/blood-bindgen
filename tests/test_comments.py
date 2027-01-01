@@ -1466,3 +1466,13 @@ def test_html_headings():
     example = [f"`{literal}`", "```html", literal, "```"]
     assert doxygen.translated(example) == example
     assert doxygen.translated(["@code", literal, "@endcode"]) == ["```c", literal, "```"]
+
+
+def test_compact_param_direction():
+    line = "@param[in]n The size"
+    assert doxygen.translated([line]) == ["`n`: The size"]
+    assert doxygen.translated([r"\param[in,out]buf The buffer"]) == ["`buf`: The buffer"]
+    assert doxygen.translated(["@param[out] result The result"]) == ["`result`: The result"]
+    literal = ["@paramname stays", f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
