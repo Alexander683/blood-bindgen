@@ -25,7 +25,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
         python: ["3.11", "3.13"]
-        blood: ["0.0.25"]
+        blood: ["0.0.30"]
         include:
           # The oldest in TESTED.
           - {os: ubuntu-24.04, python: "3.11", blood: "0.0.21"}
@@ -67,7 +67,7 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     env:
-      BLOOD_VERSION: "0.0.25"
+      BLOOD_VERSION: "0.0.30"
     steps:
       - *checkout
       - uses: actions/setup-python@v7

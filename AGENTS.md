@@ -34,8 +34,8 @@ which functions the installed library lacks: `--exclude` leaves them out. If `pk
 
 If `verify` fails on a folder that an older blood-bindgen wrote, run `generate` again.
 
-[README.md](README.md) explains how C types and pointers are translated, and how to use the bindings from another
-package.
+[docs/reference.md](docs/reference.md) explains how C types and pointers are translated, and how to use the bindings
+from another package.
 
 If a function is missing, look for its name in `report.json`:
 

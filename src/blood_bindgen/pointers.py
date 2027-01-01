@@ -1,4 +1,4 @@
-"""The pointer rules of the README: what C does with an address, so how Blood may pass it."""
+"""The pointer rules of docs/reference.md: what C does with an address, so how Blood may pass it."""
 
 import fnmatch
 import re
