@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen `-#` list items become numbered Markdown items (by @pxlxn).
 - HTML comments are hidden in translated documentation outside code examples (by @pxlxn).
 - Doc comments drop the dash between a parameter name and its description, as in `@param n - the size` (by @gravion-ux).
 - Doxygen parameter names with a leading pointer star now render as the parameter name in doc comments (by @TomTang701).

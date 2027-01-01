@@ -1538,3 +1538,15 @@ def test_html_comment_mid_line_over_two_lines():
 def test_escaped_html_comment_marker_is_literal():
     assert doxygen.translated([r"\<!-- internal -->"]) == [r"\<!-- internal -->"]
     assert doxygen.translated([r"before \<!-- x --> after"]) == [r"before \<!-- x --> after"]
+
+
+def test_numbered_doxygen_items():
+    items = ["-# Open the file.", "-# Read it."]
+    assert doxygen.translated(items) == ["1. Open the file.", "1. Read it."]
+    assert doxygen.translated(["  -# Nested"]) == ["  1. Nested"]
+    prose = ["Keep -# inside text.", "-#tag", "`-# example`", "```", *items, "```"]
+    assert doxygen.translated(prose) == prose
+    assert doxygen.translated(["@code", *items, "@endcode"]) == ["```c", *items, "```"]
+    assert doxygen.translated(["<code>", "-# x", "</code>"]) == ["`-# x`"]
+    assert doxygen.translated(['<code title="a > b">', "-# x", "</code>"]) == ["`-# x`"]
+    assert doxygen.translated(["<b>open", "-# x", "<b>closed</b>"]) == ["<b>open", "1. x", "**closed**"]
