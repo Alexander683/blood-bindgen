@@ -32,6 +32,10 @@ VALUES = [
     ("i32", "{ let a = 1u8; let b = a + 1; b.to_i32() }", 2),
     ("u64", "(~{ 1.5f32.to_bits() }).to_u64()", 0xC03FFFFF),
     ("i32", "match LOW { -5 => 1, _ => 2 }", 1),
+    ("i32", "match 5i32 { n => n + 1i32 }", 6),
+    ("i32", "match LOW { n => n }", -5),
+    ("i32", "match LOW { 1 => 10, n => n + 1 }", -4),
+    ("i32", "match LOW { -5 => 10, n => n + 1 }", 10),
     ("i32", "match KIND { Shape.Dot => 1, Shape.Line => 2 }", 2),
     ("i32", "match (1i32, 2i32) { (1i32, b) => b, _ => 0i32 }", 2),
     ("i32", "loop { break 7i32; }", 7),
@@ -118,7 +122,9 @@ def test_what_blood_refuses_has_no_value(kind, expr):
         "NOBODY",
         "AT.y",
         "ROW.0",
-        "match LOW { n => 1 }",
+        "match 5i32 { n => n, 5i32 => 0 }",
+        "match 5i32 { 1i32 | n => n }",
+        "{ let n: i32 = 1; match 5i32 { n => n + 1 } }",
         "if true { 1 }",
         "loop { 1i32 }",
         "{ let a = 1; a; 2 }",
@@ -461,3 +467,12 @@ def test_a_struct_pattern_in_a_tuple_match_is_unchecked():
     text = "struct P { x: i32 }\n"
     text += "const X: i32 = match (P { x: 4i32 }, 1i32) { (P { x }, 1i32) => x, _ => 0i32 }\n"
     assert values(text)["X"] is None
+
+
+def test_a_match_binding_does_not_take_type_from_an_outer_local():
+    text = (
+        "enum E { A(f32), B }\n"
+        "const X: bool = { let x: f64 = 0.0; (match E.B { E.A(x) => x, n => 0.1 }).to_bits() == 0x3DCCCCCDu32 }\n"
+        "const Y: bool = { let x: f64 = 0.0; (match E.B { E.A(x) => x, _ => 0.1 }).to_bits() == 0x3DCCCCCDu32 }\n"
+    )
+    assert values(text) == {"X": None, "Y": None}

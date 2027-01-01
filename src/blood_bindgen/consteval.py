@@ -774,10 +774,16 @@ class Evaluator:
                         raise Unknown
                     key, extra = None, {f: subject.data[f] for f in fields}
                 else:
-                    names = dotted(pattern)
+                    names, key = dotted(pattern), None
                     if names[:1] and names[0] in self.locals:
                         raise Unknown  # it binds a new name
-                    key = None if names == ["_"] else self.value(pattern, subject.type).data
+                    if names != ["_"]:
+                        if pattern[0] != "name" or self.named(names, missing=None):
+                            key = self.value(pattern, subject.type).data
+                        elif len(patterns) == 1 and patterns is arms[-1][0]:
+                            extra = {names[0]: subject}
+                        else:
+                            raise Unknown
                 if any(key == k and type(key) is type(k) for k, *_ in cases):
                     raise Unknown
                 cases.append((key, result, payload_patterns, extra))
@@ -806,9 +812,11 @@ class Evaluator:
                     continue
                 if self.value(node, value.type) != value:
                     raise Unknown
+        bound = {id(r) for _, r, p, e in cases if p or e}
         before, self.locals = self.locals, {**self.locals, **bindings}
         try:
-            return self.branch(taken, *(r for _, r, *_ in cases if r is not taken), want=want, outside=before)
+            others = (r for _, r, *_ in cases if r is not taken and id(r) not in bound)
+            return self.branch(taken, *others, want=want, outside=before)
         finally:
             self.locals = before
 
