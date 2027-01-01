@@ -3662,3 +3662,22 @@ def test_constants_of_refined_types(tmp_path, declaration, value, expected):
     found = [(k, e["constant"]) for k in ("correct", "incorrect", "unchecked") for e in out[k] if "constant" in e]
     assert found == [(expected, "M")], out
     assert code == (expected == "incorrect")
+
+
+@pytest.mark.parametrize(
+    "raw, kind, reason",
+    [
+        ("u64", "incorrect", "size 8 align 8 in Blood, size 4 align 4 in C"),
+        ("u32", "unchecked", "bit-field member"),
+    ],
+)
+def test_bit_field_layout_mismatch(tmp_path, raw, kind, reason):
+    results = judge(
+        tmp_path,
+        "struct bits { unsigned a:3, b:5; }; void tb(struct bits *b);",
+        struct("bits", f"raw: {raw}") + one("fn tb(mut b: bits)"),
+    )
+    assert results["bits"][0] == kind
+    assert reason in results["bits"][1]
+    assert results["S.tb"][0] == kind
+    assert reason in results["S.tb"][1]
