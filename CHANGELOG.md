@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Doxygen parameter names may directly follow the direction, as in `@param[in]n`.
+- Doxygen parameter names may directly follow the direction, as in `@param[in]n` (by @pxlxn).
 
 ## 1.0.1 (released 2027-01-01)
 
