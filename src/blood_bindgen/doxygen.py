@@ -156,13 +156,18 @@ def target(m: re.Match) -> str:
     return (m[2] or "").strip() or f"`{m[1].lstrip(':#')}`"
 
 
-EMPHASIS = rf"(?i)<(?P<tag>b|strong|i|em)>((?:(?!{BLANK}|</?(?P=tag)>)[^`{ASIDE}])+)</(?P=tag)>"
+# Quoted attribute values can contain a greater-than sign.
+BOLD_ATTRIBUTES = r"""(?:[ \t](?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*)?"""
+EMPHASIS = (
+    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em)(?(bold){BOLD_ATTRIBUTES})>"
+    rf"(?P<words>(?:(?!{BLANK}|</?(?P=tag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>"
+)
 
 
 def emphasis(m: re.Match) -> str:
-    mark = "**" if m["tag"].lower() in ("b", "strong") else "*"
-    words = m[2].strip()
-    same = r"(?i)<(?:i|em)>" if mark == "*" else r"(?i)<(?:b|strong)>"
+    mark = "**" if m["bold"] else "*"
+    words = m["words"].strip()
+    same = r"(?i)<(?:i|em)>" if mark == "*" else rf"(?i)<(?:b|strong){BOLD_ATTRIBUTES}>"
     if not words or "*" in words or re.search(same, words):
         return m[0]
     # Check for literal stars before adding any for the inner tags. Each match excludes its own tag inside.
