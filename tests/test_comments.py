@@ -1242,6 +1242,15 @@ def test_html_br_line_breaks():
     assert doxygen.clean(["@code", "a<br/>b", "@endcode"]) == "```c\na<br/>b\n```"
 
 
+def test_keyboard_and_sample_output():
+    text = "Press <kbd>q</kbd> to see <samp>done</samp>."
+    assert doxygen.translated([text]) == ["Press `q` to see `done`."]
+    assert doxygen.translated(["<kbd>q</samp>"]) == ["<kbd>q</samp>"]
+    literal = [f"`{text}`", "```html", text, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
+
+
 def test_html_inline_code_tags():
     assert doxygen.translated(["Returns <tt>0</tt> on success."]) == ["Returns `0` on success."]
     assert doxygen.translated(["Use <code>foo()</code> and <c>bar</c>."]) == ["Use `foo()` and `bar`."]
