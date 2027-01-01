@@ -1547,3 +1547,6 @@ def test_numbered_doxygen_items():
     prose = ["Keep -# inside text.", "-#tag", "`-# example`", "```", *items, "```"]
     assert doxygen.translated(prose) == prose
     assert doxygen.translated(["@code", *items, "@endcode"]) == ["```c", *items, "```"]
+    assert doxygen.translated(["<code>", "-# x", "</code>"]) == ["`-# x`"]
+    assert doxygen.translated(['<code title="a > b">', "-# x", "</code>"]) == ["`-# x`"]
+    assert doxygen.translated(["<b>open", "-# x", "<b>closed</b>"]) == ["<b>open", "1. x", "**closed**"]

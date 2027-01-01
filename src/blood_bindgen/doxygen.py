@@ -389,10 +389,18 @@ def html_paragraphs(lines: list[str]) -> list[str]:
     return out
 
 
+INLINE_TAG = re.compile(
+    rf"(?is)<(?P<tag>(?P<code>tt|code|c|kbd|samp)|b|strong|i|em|del|s|strike|a){HTML_ATTRIBUTES}>"
+    rf"(?:(?!{BLANK}|(?(code)(?!)|<(?P=tag)(?=[ \t>]))).)*?</(?P=tag)>"
+)
+
+
 def translated_prose(lines: list[str]) -> list[str]:
     """The text between the regions, first line by line and then inline."""
-    found = [block(part) for line in html_items(html_paragraphs(line_breaks(lines))) for part in items(line)]
-    text = "\n".join(x for x in found if x is not None)
+    text = "\n".join(html_items(html_paragraphs(line_breaks(lines))))
+    text = INLINE_TAG.sub(lambda m: m[0].replace("-#", CUT), text)
+    found = [block(part) for line in text.split("\n") for part in items(line)]
+    text = "\n".join(x for x in found if x is not None).replace(CUT, "-#")
     for pattern, write in INLINE:
         text = re.sub(pattern, write, text, flags=re.S)
     return text.split("\n")
