@@ -66,6 +66,7 @@ EXPECTED = {
     "jansson": ("jansson.h", 'Pedro Páramo, 1955\nRayuela, 1963\n{"title":"2666","year":2004}\n'),
     "libuv": ("uv.h", "the timer fired 3 times\n"),
     "lua": ("lua5.4/lua.h", "area(6, 7) = 42\nerror: [string \"error('no more paper')\"]:1: no more paper\n"),
+    "pcre": ("pcre2.h", "group 0: 42-blood\ngroup 1: 42\ngroup 2: blood\n"),
     "png": ("png.h", TRIANGLE),
     "sodium": ("sodium.h", SIGNED),
     "sqlite": ("sqlite3.h", "Rayuela, 1963\nPedro Páramo, 1955\n3 rows, 24 bytes of titles\n"),

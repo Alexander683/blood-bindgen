@@ -4,6 +4,7 @@ import difflib
 import os
 import pathlib
 import re
+from dataclasses import replace
 from functools import partial
 
 from clang import cindex
@@ -1266,6 +1267,23 @@ class Checker:
         return self.judge(entry, compare, guess=how in ("similar name", "end of the name"))
 
 
+def by_value(f: source.Function, ours) -> source.Function:
+    """The C function behind a wrapper that takes structs, or gives one back, through a pointer."""
+    hows = [p.how for p in ours.params]
+    if not {"address", "result"} & set(hows) or len(hows) != len(f.params):
+        return f
+    wrong = [
+        p.name
+        for p, how in zip(f.params, hows, strict=True)
+        if p.mode != {"address": "", "result": "mut"}.get(how, p.mode)
+    ]
+    if wrong:  # it does not pass the pointer that the wrapper wants
+        return f
+    params = [replace(p, mode="move") if how == "address" else p for p, how in zip(f.params, hows, strict=True)]
+    result = next((p.type for p, how in zip(f.params, hows, strict=True) if how == "result"), f.result)
+    return replace(f, params=[p for p, how in zip(params, hows, strict=True) if how != "result"], result=result)
+
+
 def contradictions(reader: Reader, lib, text: str) -> list[str]:
     """What the declarations of a generated file say that the header, read a second way, does not."""
     functions, structs, enums, refined = source.read([text])
@@ -1289,6 +1307,7 @@ def contradictions(reader: Reader, lib, text: str) -> list[str]:
             continue
         if ours:
             checker.functions[f.symbol] = declared[ours.variadic or ours.name]
+            f = by_value(f, ours)
         wrong += [f"{f.name}: {why}" for why in checker.function(f)[0]]
     for name, s in structs.items():
         if name in checker.chosen:

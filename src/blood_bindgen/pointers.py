@@ -108,7 +108,7 @@ def lendable(reader, p, const: bool) -> bool:
     fields = [f.type.get_canonical() for f in p.get_fields()]
     # One that ends in text, like `sockaddr`, or in `T data[1]` starts a longer one.
     last = fields[-1] if fields and fields[-1].kind == T.CONSTANTARRAY else None
-    longer = last and (last.element_type.kind in CHARS or last.element_count == 1)
+    longer = last and (last.element_type.kind in CHARS or last.element_count <= 1)
     # C remembers a table of functions, as `sqlite3_create_module` does.
     if usr in reader.lent or longer or const and holds_callback(p):
         return False
@@ -130,6 +130,8 @@ def parameter(reader, function, i: int, near: bool, counted: bool, how: str | No
     elif c.kind == T.POINTER:
         p = c.get_pointee()
     else:
+        if reader.package and (record := reader.behind(t)):
+            return "address", record
         return "move" if c.kind == T.RECORD else "value", reader.value(t)
     const = read_only(t)
     p = p.get_canonical()

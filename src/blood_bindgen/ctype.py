@@ -99,6 +99,11 @@ def is_va_list(t) -> bool:
     return True
 
 
+def empty_array(t) -> bool:
+    c = t.get_canonical()
+    return c.kind == T.CONSTANTARRAY and not c.element_count
+
+
 def fixed(t):
     """Blood refuses a typed pointer to CLong, CSize or COff, or to a struct that has one."""
     if isinstance(t, Array):
