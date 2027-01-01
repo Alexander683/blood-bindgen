@@ -1333,3 +1333,16 @@ def test_doxygen_doxyconfig_dropped():
     ]
     assert doxygen.translated(["```", "@doxyconfig PROJECT_NAME", "```"]) == ["```", "@doxyconfig PROJECT_NAME", "```"]
     assert doxygen.clean(["@code", "@doxyconfig PROJECT_NAME", "@endcode"]) == "```c\n@doxyconfig PROJECT_NAME\n```"
+
+
+def test_html_links():
+    assert doxygen.translated(['See <a href="https://x.org/a">the site</a>.']) == ["See [the site](https://x.org/a)."]
+    assert doxygen.translated(["See <a href='https://x.org/a'>the site</a>."]) == ["See [the site](https://x.org/a)."]
+    assert doxygen.translated(['<a href="https://x.org/a"></a>']) == ['<a href="https://x.org/a"></a>']
+    assert doxygen.translated(['<a href="https://x.org/a b">bad</a>']) == ['<a href="https://x.org/a b">bad</a>']
+    assert doxygen.translated(['<a href="https://x.org/a(1)">bad</a>']) == ['<a href="https://x.org/a(1)">bad</a>']
+    assert doxygen.translated(['<a name="sec">here</a>']) == ['<a name="sec">here</a>']
+    literal = '<a href="https://x.org/a">the site</a>'
+    assert doxygen.translated([f"`{literal}`"]) == [f"`{literal}`"]
+    assert doxygen.clean(["@code", literal, "@endcode"]) == f"```c\n{literal}\n```"
+    assert doxygen.translated(["```html", literal, "```"]) == ["```html", literal, "```"]
