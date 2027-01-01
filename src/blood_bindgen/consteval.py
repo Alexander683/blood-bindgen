@@ -727,7 +727,7 @@ class Evaluator:
         raise Untyped
 
     def on_match(self, node, arms, want):
-        subject, cases = self.value(node), []
+        subject, cases, binding = self.value(node), [], None
         if subject.type.name in FLOATS:
             raise Unknown
         for patterns, result in arms:
@@ -744,10 +744,16 @@ class Evaluator:
                     payload_patterns = tuple(zip(pattern[2], payloads[names[-1]], strict=True))
                     key = names[-1]
                 else:
-                    names = dotted(pattern)
+                    names, key = dotted(pattern), None
                     if names[:1] and names[0] in self.locals:
                         raise Unknown  # it binds a new name
-                    key = None if names == ["_"] else self.value(pattern, subject.type).data
+                    if names != ["_"]:
+                        if pattern[0] != "name" or self.named(names, missing=None):
+                            key = self.value(pattern, subject.type).data
+                        elif len(patterns) == 1 and patterns is arms[-1][0]:
+                            binding = names[0]
+                        else:
+                            raise Unknown
                 if any(key == k and type(key) is type(k) for k, _, _ in cases):
                     raise Unknown
                 cases.append((key, result, payload_patterns))
@@ -760,7 +766,7 @@ class Evaluator:
         if not selected:
             raise Unknown
         key, taken, payload_patterns = selected
-        bindings = {}
+        bindings = {binding: subject} if binding and key is None else {}
         if payload_patterns:
             if not isinstance(subject.data, Variant) or subject.data.name != key:
                 raise Unknown

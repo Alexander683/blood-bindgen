@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Constant evaluation now handles a final match arm that binds the matched value to a new name.
 - Struct update literals such as `P { x: 5i32, ..B }` are now evaluated, so constants that use them can be checked.
 - `blood-bindgen check` now computes constants that destructure a struct with `let` instead of leaving them unchecked.
 - A skill in `skills/blood-bindgen` teaches coding agents to check the C bindings that they write.
