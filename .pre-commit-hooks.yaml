@@ -1,0 +1,7 @@
+- id: blood-bindgen-check
+  name: blood-bindgen check
+  description: Compare Blood bindings with the C header. Give the header, the bindings and the flags in `args`.
+  entry: blood-bindgen check --format text --quiet
+  language: python
+  files: \.(blood|h)$
+  pass_filenames: false

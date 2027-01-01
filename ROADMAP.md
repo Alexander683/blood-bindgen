@@ -41,7 +41,7 @@ Measured by running `generate` and `verify` on 1,524 system headers (January 202
    wrapper, zero-length array fields, macros that only call one function.
 4. **Real projects.** Objective-C bindings are the largest part that `check` does not compare in public Blood code.
 
-Each item becomes an issue with a case that was run; ten are open at a time.
+Each item becomes an issue with a case that was run.
 
 ## Ecosystem adoption
 
@@ -51,7 +51,7 @@ Each item becomes an issue with a case that was run; ten are open at a time.
 
 ## How we work
 
-1. **One scoped issue per change.** Check open issues labeled `good first issue` or `help wanted`. Comment on the issue to claim it before opening a PR so two people do not duplicate work. A claim is not a reservation: without a PR one hour after the issue was opened, the maintainer solves it.
+1. **One scoped issue per change.** Check open issues labeled `good first issue` or `help wanted`. Comment on the issue to claim it, so two people do not do the same work: it is kept for you for 3 hours, and for longer with a draft pull request.
 2. **One change per PR.** Keep diffs small and include a test that fails without the fix.
 3. **CI is the gate.** Linux runs automatically on PRs; `ruff check . && ruff format --check .` must pass. If you cannot run Blood tests locally, open the PR anyway and say so.
 4. **Fast reviews.** Clean PRs with green CI are merged quickly and credited in `CHANGELOG.md`. Duplicate PRs close in favor of the earliest complete submission with passing tests.

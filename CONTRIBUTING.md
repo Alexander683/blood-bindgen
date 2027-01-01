@@ -2,15 +2,15 @@
 
 The most useful contribution is a C header that blood-bindgen gets wrong.
 
-To write code, take a [good first issue](https://github.com/DiegoCraft26/blood-bindgen/labels/good%20first%20issue) or one
-with [help wanted](https://github.com/DiegoCraft26/blood-bindgen/labels/help%20wanted) (see [ROADMAP.md](ROADMAP.md) for current priorities). Say in the issue that you are
-working on it. Please keep at most **4 open issues or pull requests at a time per person** so others can pick up tasks
-too. Each one has the smallest case, what should happen and where the code is. If something is not clear, ask
-there, or open a draft pull request.
+To write code, take a [good first issue](https://github.com/DiegoCraft26/blood-bindgen/labels/good%20first%20issue) and say
+there that you want it. Each one has the smallest case, what should happen and where the code is. If something is not
+clear, ask there.
 
-**One hour.** Issues move fast here: one that has no pull request an hour after it was opened is solved by the maintainer,
-also if somebody said they are working on it. To keep it, open the pull request early, as a draft if it is not finished.
-Pull requests are looked at when they arrive. If yours lacks something, it may be completed here, with your commits.
+- **It is kept for you for 3 hours**, and for longer with a draft pull request. You can also send the pull request directly.
+- **Your pull request is looked at when it arrives**, usually within the hour. If it lacks something small, it is completed
+  here, with your commits, and merged. Your name goes in the [changelog](CHANGELOG.md).
+- Please ask for at most **4 issues at a time**, so that there are some for others.
+- You do not need Blood installed: the CI has it. Many fixes need only Python and clang.
 
 ## Before you open it
 

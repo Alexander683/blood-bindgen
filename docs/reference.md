@@ -121,6 +121,16 @@ To upload the SARIF log to GitHub code scanning even when the check fails:
 Its outputs are `ok`, `correct`, `incorrect` and `unchecked`. It needs no Blood: only clang, which the Ubuntu and macOS
 machines of GitHub have.
 
+### With pre-commit
+
+```yaml
+- repo: https://github.com/DiegoCraft26/blood-bindgen
+  rev: v1.0.1
+  hooks:
+    - id: blood-bindgen-check
+      args: [native/shim.h, src, -I, native]
+```
+
 ## Your own types
 
 C says `void *` or `char *` where you know more. Declare the function again with your type, list its symbol in `ffi`,

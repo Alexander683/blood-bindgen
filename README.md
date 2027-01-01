@@ -10,6 +10,7 @@ blood-bindgen compares your bindings with the C header and shows the line that i
 ![Blood accepts a wrong binding and prints 1.875 instead of 3.0. blood-bindgen check finds the line. With f64 the result is right.](https://raw.githubusercontent.com/DiegoCraft26/blood-bindgen/main/docs/demo.gif)
 
 ```sh
+uvx blood-bindgen check mylib.h src/                                   # try it, nothing to install
 pip install blood-bindgen
 blood-bindgen check mylib.h src/                                       # check the bindings that you have
 blood-bindgen generate mylib.h --name mylib --lib mylib -o mylib       # or generate them
@@ -168,9 +169,13 @@ export PATH="$HOME/.venvs/blood-bindgen/bin:$HOME/.blood/bin:$PATH"
 
 ## For coding agents
 
-Copy [skills/blood-bindgen](https://github.com/DiegoCraft26/blood-bindgen/blob/main/skills/blood-bindgen/SKILL.md) into the skills folder of your agent, for example
-`.claude/skills/` or `.agents/skills/`, and it checks the bindings that it writes. To change blood-bindgen with an
-agent, point it to [AGENTS.md](https://github.com/DiegoCraft26/blood-bindgen/blob/main/AGENTS.md).
+```sh
+npx skills add DiegoCraft26/blood-bindgen
+```
+
+It installs [a skill](https://github.com/DiegoCraft26/blood-bindgen/blob/main/skills/blood-bindgen/SKILL.md) with which
+your agent checks the bindings that it writes, and generates those that do not exist yet. To change blood-bindgen with
+an agent, point it to [AGENTS.md](https://github.com/DiegoCraft26/blood-bindgen/blob/main/AGENTS.md).
 
 ## Tested
 
@@ -181,12 +186,39 @@ SDL 3.2.0. The CI installs all of them but SDL3.
 A library that does not work is the best bug report.
 [Open an issue](https://github.com/DiegoCraft26/blood-bindgen/issues), or [add it to the tests](https://github.com/DiegoCraft26/blood-bindgen/blob/main/CONTRIBUTING.md).
 
-Want to help? Start with a [good first issue](https://github.com/DiegoCraft26/blood-bindgen/labels/good%20first%20issue).
+## Contributors
 
-Thanks to those who already did: @dmulizhihui, [@FuzzyLogic112](https://github.com/FuzzyLogic112),
-[@ZZ-ux16](https://github.com/ZZ-ux16), [@gravion-ux](https://github.com/gravion-ux),
-[@Anshieee](https://github.com/Anshieee), [@shi1720](https://github.com/shi1720),
-[@shumaimai](https://github.com/shumaimai) and [@AnkitPandit120](https://github.com/AnkitPandit120).
+53 people have code in blood-bindgen. Want to be the next? Take a
+[good first issue](https://github.com/DiegoCraft26/blood-bindgen/labels/good%20first%20issue): each has the smallest case
+and where the code is, many need only Python, and pull requests are looked at when they arrive.
+
+[@4onv](https://github.com/4onv), [@77sorryz](https://github.com/77sorryz),
+[@a83554350-ship-it](https://github.com/a83554350-ship-it), [@alarape64](https://github.com/alarape64),
+[@Alexander683](https://github.com/Alexander683), [@AnkitPandit120](https://github.com/AnkitPandit120),
+[@Anshieee](https://github.com/Anshieee), [@benjimoa](https://github.com/benjimoa),
+[@binaryguru101](https://github.com/binaryguru101), [@ChenDianPeter-1](https://github.com/ChenDianPeter-1),
+[@chiragdhunna](https://github.com/chiragdhunna), [@codewithshreyasshetty](https://github.com/codewithshreyasshetty),
+[@crick137](https://github.com/crick137), [@dmulizhihui](https://github.com/dmulizhihui),
+[@drex11137-bot](https://github.com/drex11137-bot), [@DushsK](https://github.com/DushsK),
+[@Fr0styBox](https://github.com/Fr0styBox), [@fredtedt](https://github.com/fredtedt),
+[@FuzzyLogic112](https://github.com/FuzzyLogic112), [@Fzufixer](https://github.com/Fzufixer),
+[@gravion-ux](https://github.com/gravion-ux), [@Harsh-Codes-77](https://github.com/Harsh-Codes-77),
+[@imanhaikal](https://github.com/imanhaikal), [@j-w-i](https://github.com/j-w-i),
+[@jamalstingray](https://github.com/jamalstingray), [@JoelObinnaEze](https://github.com/JoelObinnaEze),
+[@ketpatil77](https://github.com/ketpatil77), [@Kummorrii](https://github.com/Kummorrii),
+[@mingqian-lab](https://github.com/mingqian-lab), [@mmelika](https://github.com/mmelika),
+[@mzbgq29-ui](https://github.com/mzbgq29-ui), [@nentopro-eng](https://github.com/nentopro-eng),
+[@nikhiljangid120](https://github.com/nikhiljangid120), [@rajatkolhapure](https://github.com/rajatkolhapure),
+[@rcodiamoutou05-bot](https://github.com/rcodiamoutou05-bot), [@Saksham576](https://github.com/Saksham576),
+[@sar-kaar](https://github.com/sar-kaar), [@SARTH-SINGH](https://github.com/SARTH-SINGH),
+[@sarthakshetty94](https://github.com/sarthakshetty94), [@SatyaA27](https://github.com/SatyaA27),
+[@shi1720](https://github.com/shi1720), [@shoubuxiao45-lab](https://github.com/shoubuxiao45-lab),
+[@shubham17290](https://github.com/shubham17290), [@shubhansh13](https://github.com/shubhansh13),
+[@shumaimai](https://github.com/shumaimai), [@Sinan2114](https://github.com/Sinan2114),
+[@Song-d-s](https://github.com/Song-d-s), [@SuNeK9](https://github.com/SuNeK9),
+[@wakashegepromax](https://github.com/wakashegepromax), [@wuqi296441342](https://github.com/wuqi296441342),
+[@zgndia](https://github.com/zgndia), [@zhuzihao0912-ui](https://github.com/zhuzihao0912-ui),
+[@ZZ-ux16](https://github.com/ZZ-ux16)
 
 ## License
 
