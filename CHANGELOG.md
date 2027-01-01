@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Generated bindings now document functions marked noreturn, _Noreturn or [[noreturn]] as not returning.
 - `check` now reads sized integer limits such as `std.u32.MAX_U64`, so constants like `(std.u32.MAX_U64 - 1).to_u32()` are checked.
 - Doc comments drop `@doxyconfig` lines while code spans, `@code` blocks and Markdown fences remain unchanged (by @JoelObinnaEze).
 - HTML links in C comments now become Markdown links (by @SARTH-SINGH).

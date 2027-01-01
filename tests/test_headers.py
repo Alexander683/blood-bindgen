@@ -120,3 +120,23 @@ def test_nonnull_parameter_doc_lines(tmp_path):
     assert lines[under - 1] == "    /// `p` must not be null."
     plain = lines.index('    fn nn_plain(@ptr a: Option<[i32]>) -> i32 = "nn_plain"')
     assert "must not be null" not in lines[plain - 1]
+
+
+def test_noreturn_doc_lines(tmp_path):
+    """noreturn, _Noreturn, [[noreturn]] and a macro add a doc line; a return type named NoReturn does not."""
+    header = pathlib.Path(__file__).parent / "headers" / "noreturn_doc.h"
+    code, out, _ = cli("generate", header, "--name", "case", "--std", "c23", "-o", tmp_path)
+    assert code == 0, out
+    lines = (tmp_path / "src/bindings.blood").read_text().splitlines()
+    for name in ("die", "c11_die", "c23_die", "macro_die"):
+        at = lines.index(f'    fn {name}(code: i32) = "{name}"')
+        assert lines[at - 1] == "    /// Does not return."
+    documented = lines.index('    fn documented_die(code: i32) = "documented_die"')
+    assert lines[documented - 2 : documented] == [
+        "    /// Already documented.",
+        "    /// Does not return.",
+    ]
+    plain = lines.index('    fn plain(code: i32) = "plain"')
+    assert "Does not return" not in lines[plain - 1]
+    not_noreturn = lines.index('    fn not_noreturn() -> i32 = "not_noreturn"')
+    assert "Does not return" not in lines[not_noreturn - 1]
