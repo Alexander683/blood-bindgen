@@ -157,9 +157,9 @@ def target(m: re.Match) -> str:
 
 
 # Quoted attribute values can contain a greater-than sign.
-BOLD_ATTRIBUTES = r"""(?:[ \t](?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*)?"""
+HTML_ATTRIBUTES = r"""(?:[ \t](?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*)?"""
 EMPHASIS = (
-    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em)(?(bold){BOLD_ATTRIBUTES})>"
+    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em)(?(bold){HTML_ATTRIBUTES})>"
     rf"(?P<words>(?:(?!{BLANK}|</?(?P=tag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>"
 )
 
@@ -167,7 +167,7 @@ EMPHASIS = (
 def emphasis(m: re.Match) -> str:
     mark = "**" if m["bold"] else "*"
     words = m["words"].strip()
-    same = r"(?i)<(?:i|em)>" if mark == "*" else rf"(?i)<(?:b|strong){BOLD_ATTRIBUTES}>"
+    same = r"(?i)<(?:i|em)>" if mark == "*" else rf"(?i)<(?:b|strong){HTML_ATTRIBUTES}>"
     if not words or "*" in words or re.search(same, words):
         return m[0]
     # Check for literal stars before adding any for the inner tags. Each match excludes its own tag inside.
@@ -189,7 +189,8 @@ INLINE = [
     (r"\\(--|[%#&$\x22.=])", r"\1"),
     # Not around a code span, nor over a blank line.
     (
-        rf"(?i:<(?P<tag>tt|code|c|kbd|samp)>\s*((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp);",
+        rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
+        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp);",
         lambda m: f"`{entities(m[2])}`" if m[2] else entities(m[0]),
     ),
     (EMPHASIS, emphasis),
