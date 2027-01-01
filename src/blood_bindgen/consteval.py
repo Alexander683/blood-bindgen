@@ -587,8 +587,6 @@ class Evaluator:
         if op in COMPARE:
             found = [self.attempt(left), self.attempt(right)]
             stated = next((v.type for v in found if v), Type("i64"))
-            if stated.name in FLOATS and None in found:
-                raise Unknown  # compared only if both sides state the type
             a, b = (v or self.value(node, stated) for v, node in zip(found, (left, right), strict=True))
             kinds = {a.type.name, b.type.name}
             ordered = kinds <= {"u8", "u16", "u32", "u64"} or len(kinds) == 1 and kinds <= {*BITS, *FLOATS}
