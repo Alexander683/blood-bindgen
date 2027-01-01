@@ -236,8 +236,13 @@ INLINE = [
         lambda m: f"[{m['text'].strip()}]({m['url']})" if m["text"].strip() else m[0],
     ),
     (
-        rf"`[^`]+`|\]\([^)\s]+\)|{NUMERIC_ENTITY}",
-        lambda m: numeric_entity(m) if m[0][0] == "&" else m[0],
+        rf"{SPAN}|(?P<link>(?<!\w)\[[^\[\]\n]+\])(?P<url>\([^)\s]+\))|{NUMERIC_ENTITY}",
+        lambda m: (
+            re.sub(rf"{SPAN}|{NUMERIC_ENTITY}", lambda x: numeric_entity(x) if x[0][0] == "&" else x[0], m["link"])
+            + m["url"]
+            if m["link"]
+            else (numeric_entity(m) if m[0][0] == "&" else m[0])
+        ),
     ),
 ]
 

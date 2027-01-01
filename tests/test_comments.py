@@ -1567,6 +1567,9 @@ def test_html_numeric_entities():
     ]
     assert doxygen.translated(['<b title="a &#34;b>c">bold</b>']) == ["**bold**"]
     assert doxygen.translated(["&#" + "0" * 5000 + "65;", "&#x" + "0" * 5000 + "41;"]) == ["A", "A"]
+    assert doxygen.translated(["`foo' and &#39;bar&#39; and `baz'"]) == ["`foo' and 'bar' and `baz'"]
+    assert doxygen.translated(["`a'", "", "&#39;b&#39;", "", "`c'"]) == ["`a'", "", "'b'", "", "`c'"]
+    assert doxygen.translated(["arr[0](&#39;)"]) == ["arr[0](')"]
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
