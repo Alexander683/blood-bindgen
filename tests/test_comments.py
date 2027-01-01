@@ -1521,3 +1521,20 @@ def test_html_comments_are_hidden_outside_code():
     literal = [f"`{comment}`", "```html", comment, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", comment, "@endcode"]) == ["```c", comment, "```"]
+
+
+def test_html_comments_inside_inline_code_tags():
+    for tag in ("code", "tt", "c", "kbd", "samp"):
+        assert doxygen.translated([f"<{tag}><!-- internal --></{tag}>"]) == ["`<!-- internal -->`"]
+        assert doxygen.translated([f"Use <{tag}><!-- hidden --></{tag}> now."]) == ["Use `<!-- hidden -->` now."]
+    assert doxygen.translated(['<code class="x"><!-- internal --></code>']) == ["`<!-- internal -->`"]
+
+
+def test_html_comment_mid_line_over_two_lines():
+    assert doxygen.translated(["foo<!-- two", "lines -->bar"]) == ["foobar"]
+    assert doxygen.translated(["foo<!--", "-->bar", "Last."]) == ["foobar", "Last."]
+
+
+def test_escaped_html_comment_marker_is_literal():
+    assert doxygen.translated([r"\<!-- internal -->"]) == [r"\<!-- internal -->"]
+    assert doxygen.translated([r"before \<!-- x --> after"]) == [r"before \<!-- x --> after"]
