@@ -850,8 +850,11 @@ class Checker:
             count = size // c_size
             if count > 1 and (size, align) == (count * c_size, c_align):
                 # A flexible record has no fixed stride. Compare its prefix below.
-                with contextlib.suppress(FlexibleArray):
+                try:
                     fields = list(self.members(c))
+                except Unknown:
+                    pass
+                else:
                     row = [(i * c_size + at, *x) for i in elements(count) for at, *x in fields]
                     if len(row) == len(ours) and not self.compare_leaves(ours, row):
                         raise Unknown(f"{name} is {count} {c.spelling} in a row: C must be told how many")
@@ -881,6 +884,10 @@ class Checker:
                     return [f"no room in {name} for {t.spelling} at byte {at}"]
             if wrong := self.compare_leaves(ours[:common], theirs[:common]):
                 return wrong
+            raise
+        except Unknown:
+            if differences:
+                return differences
             raise
         if stricter:
             if len(ours) == len(theirs) and (differences := self.compare_leaves(ours, theirs)):
