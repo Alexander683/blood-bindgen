@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Doxygen parameter names may directly follow the direction, as in `@param[in]n`.
+
 ## 1.0.1 (released 2027-01-01)
 
 - HTML headings from `<h1>` to `<h6>` become Markdown headings in doc comments (by @pxlxn).
