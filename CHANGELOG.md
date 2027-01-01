@@ -4,6 +4,8 @@
 
 - Doxygen parameter names may directly follow the direction, as in `@param[in]n` (by @pxlxn).
 
+- Inline HTML code tags with attributes now render as code spans (by @pxlxn).
+
 ## 1.0.1 (released 2027-01-01)
 
 - HTML headings from `<h1>` to `<h6>` become Markdown headings in doc comments (by @pxlxn).
