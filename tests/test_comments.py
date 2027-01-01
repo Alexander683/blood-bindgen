@@ -1478,6 +1478,15 @@ def test_compact_param_direction():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
+def test_html_code_attributes():
+    tag = '<code class="x">NULL</code>'
+    assert doxygen.translated([f"Pass {tag}."]) == ["Pass `NULL`."]
+    assert doxygen.translated(["<CODE title='a > b'>x &amp; y</code>"]) == ["`x & y`"]
+    literal = [f"`{tag}`", "```html", tag, "```", "<code class=x>wrong</tt>"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", tag, "@endcode"]) == ["```c", tag, "```"]
+
+
 @pytest.mark.parametrize("prefix", ["@", "\\"])
 def test_pointer_param_name(prefix):
     example = [
