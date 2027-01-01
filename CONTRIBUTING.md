@@ -33,7 +33,7 @@ python tools/probe.py comment "One.<p>Two."
 The quickest way, also on Windows, is the dev container: open the repository in GitHub Codespaces, or in VS Code with
 Docker. It has all that the tests need. The processor must be arm64, or x86-64 of 2013 or later (AVX2).
 
-Without it, install git, clang and [Blood](README.md#install) 0.0.25. On Ubuntu 24.04,
+Without it, install git, clang and [Blood](README.md#install) 0.0.30. On Ubuntu 24.04,
 [tests/install-libraries.sh](tests/install-libraries.sh) installs the libraries of all the tests but SDL3's. Then:
 
 ```sh

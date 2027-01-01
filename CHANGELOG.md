@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.1 (released 2027-01-01)
+
+- Works with Blood 0.0.26 to 0.0.30: the whole test suite passes with each of them.
+- The README is shorter and starts with what `check` finds. Every option and rule is now in `docs/reference.md`.
 - Aliases of documented C functions now carry the target's documentation and a line saying which function they rename.
 - Function-like macros that only wrap a declared C function are now bound as aliases instead of being skipped.
 - Headers with an implicit int declaration now bind their other declarations and report the implicit int variable as skipped.

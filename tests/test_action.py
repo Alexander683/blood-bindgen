@@ -420,8 +420,8 @@ def test_sarif_input_writes_log_on_failure_and_skips_when_unset(tmp_path):
     assert [r["ruleId"] for r in u_results] == ["incorrect", "unchecked"]
 
 
-def test_the_example_of_the_readme(tmp_path):
-    example = (ROOT / "README.md").read_text().split("```yaml\n")[1].split("```")[0].split("with:\n")[1]
+def test_the_example_of_the_reference(tmp_path):
+    example = (ROOT / "docs/reference.md").read_text().split("```yaml\n")[1].split("```")[0].split("with:\n")[1]
     given = {k: v.strip('"') for k, v in re.findall(r"^    ([\w-]+): (\".*?\"|[^#\n]*[^#\s])", example, re.M)}
     assert all(f"\n  {k}:\n" in (ROOT / "action.yml").read_text() for k in given)
     (tmp_path / "native").mkdir()

@@ -2,6 +2,12 @@
 
 Focused on making `blood-bindgen check` and `generate` reliable enough for Blood projects to run in CI.
 
+## v1.0.1 (released 2027-01-01)
+
+- Tested with Blood 0.0.21 to 0.0.30.
+- `check` computes more constants (structs, tuples, arrays, `match`, `loop`), and `generate` writes better documentation.
+- A short README, a [reference](docs/reference.md), and a skill for coding agents.
+
 ## v1.0.0 (released 2026-12-31)
 
 - `src/` is 6,706 lines, 4.7% smaller than 0.7.0, with a ceiling in `.github/size.json` enforced by CI.

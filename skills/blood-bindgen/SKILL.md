@@ -41,7 +41,7 @@ Never edit the generated files: change the command and generate again. For what 
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: DiegoCraft26/blood-bindgen@v1.0.0
+- uses: DiegoCraft26/blood-bindgen@v1.0.1
   with:
     header: /usr/include/LIB.h
     bindings: path/to/bindings

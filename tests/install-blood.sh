@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs a version of Blood in ~/.blood, checked against its SHA256SUMS: install-blood.sh 0.0.25
+# Installs a version of Blood in ~/.blood, checked against its SHA256SUMS: install-blood.sh 0.0.30
 set -eu
 version=$1
 case "$(uname -s)-$(uname -m)" in
