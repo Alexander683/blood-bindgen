@@ -1466,3 +1466,12 @@ def test_html_headings():
     example = [f"`{literal}`", "```html", literal, "```"]
     assert doxygen.translated(example) == example
     assert doxygen.translated(["@code", literal, "@endcode"]) == ["```c", literal, "```"]
+
+
+def test_numbered_doxygen_items():
+    items = ["-# Open the file.", "-# Read it."]
+    assert doxygen.translated(items) == ["1. Open the file.", "1. Read it."]
+    assert doxygen.translated(["  -# Nested"]) == ["  1. Nested"]
+    prose = ["Keep -# inside text.", "-#tag", "`-# example`", "```", *items, "```"]
+    assert doxygen.translated(prose) == prose
+    assert doxygen.translated(["@code", *items, "@endcode"]) == ["```c", *items, "```"]
