@@ -1550,3 +1550,17 @@ def test_numbered_doxygen_items():
     assert doxygen.translated(["<code>", "-# x", "</code>"]) == ["`-# x`"]
     assert doxygen.translated(['<code title="a > b">', "-# x", "</code>"]) == ["`-# x`"]
     assert doxygen.translated(["<b>open", "-# x", "<b>closed</b>"]) == ["<b>open", "1. x", "**closed**"]
+
+
+def test_html_numeric_entities():
+    line = "It&#39;s &#x22;open&#x22;."
+    assert doxygen.translated([line]) == ['It\'s "open".']
+    assert doxygen.translated(["&#32;&#X7E;&#126;&#039;"]) == [" ~~'"]
+    assert doxygen.translated(["&#60;tag&#62; &#x3c;b&#x3E; &#X3C;i&#X3e;"]) == [
+        "&#60;tag&#62; &#x3c;b&#x3E; &#X3C;i&#X3e;"
+    ]
+    assert doxygen.translated(["&#31; &#127; &#128; &#x2014; &#38;quot;"]) == ["&#31; &#127; &#128; &#x2014; &quot;"]
+    assert doxygen.translated(["<code>&#39;&#60;&#62;&#96;</code>"]) == ["`'<>&#96;`"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
