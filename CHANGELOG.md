@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Generated bindings now note when a function result is marked returns_nonnull or _Nonnull.
 - Generated bindings now document functions marked noreturn, _Noreturn or [[noreturn]] as not returning.
 - Decode HTML entities in translated doc comments (by @SARTH-SINGH).
 - `check` now reads sized integer limits such as `std.u32.MAX_U64`, so constants like `(std.u32.MAX_U64 - 1).to_u32()` are checked.

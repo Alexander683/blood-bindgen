@@ -162,7 +162,7 @@ def noreturn_note(c) -> list[str]:
 
 
 def nonnull_notes(c, parameters: list, given: list[str]) -> list[str]:
-    """The pointers that `nonnull` or `_Nonnull` says that must not be null."""
+    """The pointers and the result that `nonnull` or `_Nonnull` says must not be null."""
     marked = set()
     for words in attributes(c, "nonnull"):  # without numbers, all of them
         numbers = [int(w) for w in words if w.isdigit()]
@@ -173,6 +173,13 @@ def nonnull_notes(c, parameters: list, given: list[str]) -> list[str]:
         own = attributes(p, "nonnull") or any(t.spelling == "_Nonnull" for t in p.get_tokens())
         if (own or i in marked) and p.type.get_canonical().kind in (T.POINTER, *ARRAY_TYPES):
             notes.append(f"`{name}` must not be null.")
+    if c.result_type.get_canonical().kind in (T.POINTER, *ARRAY_TYPES):
+        words, depth = [], 0  # only the tokens of this declarator, not of one before it
+        for t in itertools.takewhile(lambda t: t.spelling != c.spelling, c.get_tokens()):
+            depth += (t.spelling == "(") - (t.spelling == ")")
+            words = [] if depth == 0 and t.spelling == "," else [*words, t.spelling]
+        if attributes(c, "returns_nonnull") or "_Nonnull" in itertools.takewhile(lambda w: w != "*", reversed(words)):
+            notes.append("The result is never null.")
     return notes
 
 

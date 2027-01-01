@@ -140,3 +140,19 @@ def test_noreturn_doc_lines(tmp_path):
     assert "Does not return" not in lines[plain - 1]
     not_noreturn = lines.index('    fn not_noreturn() -> i32 = "not_noreturn"')
     assert "Does not return" not in lines[not_noreturn - 1]
+
+
+def test_result_nonnull_doc_lines(tmp_path):
+    """returns_nonnull and a top-level _Nonnull add a doc line, but an inner _Nonnull does not."""
+    header = pathlib.Path(__file__).parent / "headers" / "result_nonnull_doc.h"
+    code, out, _ = cli("generate", header, "--name", "case", "-o", tmp_path)
+    assert code == 0, out
+    lines = (tmp_path / "src/bindings.blood").read_text().splitlines()
+    pick = next(i for i, line in enumerate(lines) if "fn pick(" in line)
+    assert lines[pick - 2 : pick] == ["    /// Kept above.", "    /// The result is never null."]
+    qualified = next(i for i, line in enumerate(lines) if "fn qualified(" in line)
+    assert lines[qualified - 1] == "    /// The result is never null."
+    inner = next(i for i, line in enumerate(lines) if "fn inner(" in line)
+    assert "result is never null" not in lines[inner - 1]
+    grouped = next(i for i, line in enumerate(lines) if "fn g(" in line)
+    assert "result is never null" not in lines[grouped - 1]
