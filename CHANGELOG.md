@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `generate` keeps both bold and italic text when their HTML tags are nested in a comment (by @4onv).
 - `check` now compares constants of refined types against the C value.
 - `generate` says in the documentation which pointers must not be null, from `nonnull` and `_Nonnull` (by @wuqi296441342).
 - `generate` says in the documentation that a result must be used, from `warn_unused_result` and `[[nodiscard]]` (by @wuqi296441342).
@@ -11,7 +12,6 @@
 - `generate` turns HTML list items in comments into Markdown bullets, even when closing tags are omitted (by @alarape64).
 - `check` reports mismatched fields before a flexible array and names the array when the fixed fields agree (by @mmelika).
 - `generate` turns `<b>` and `<strong>` into bold text and `<i>` and `<em>` into italics in comments (by @4onv).
-- `generate` keeps both bold and italic text when their HTML tags are nested in a comment.
 - `generate` gives the file and line of each skipped declaration in `report.json` and suggests a fix when available (by @mmelika).
 - `generate` turns `<tt>`, `<code>` and `<c>` of a comment into code spans and `<br>` into a line break, and drops the backslash of `\%` and `\#` (by @nikhiljangid120).
 - `generate` says in the documentation how many elements C declares for an array parameter, and the least for `[static N]`.
