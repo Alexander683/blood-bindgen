@@ -1326,12 +1326,8 @@ def test_code_span_takes_scope_and_sign(line, expected):
 
 
 def test_html_links():
-    assert doxygen.translated(['See <a href="https://x.org/a">the site</a>.']) == [
-        "See [the site](https://x.org/a)."
-    ]
-    assert doxygen.translated(["See <a href='https://x.org/a'>the site</a>."]) == [
-        "See [the site](https://x.org/a)."
-    ]
+    assert doxygen.translated(['See <a href="https://x.org/a">the site</a>.']) == ["See [the site](https://x.org/a)."]
+    assert doxygen.translated(["See <a href='https://x.org/a'>the site</a>."]) == ["See [the site](https://x.org/a)."]
     assert doxygen.translated(['<a href="https://x.org/a"></a>']) == ['<a href="https://x.org/a"></a>']
     assert doxygen.translated(['<a href="https://x.org/a b">bad</a>']) == ['<a href="https://x.org/a b">bad</a>']
     assert doxygen.translated(['<a href="https://x.org/a(1)">bad</a>']) == ['<a href="https://x.org/a(1)">bad</a>']

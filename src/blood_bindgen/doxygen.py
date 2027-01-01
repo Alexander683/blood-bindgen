@@ -175,6 +175,11 @@ INLINE = [
     # Not around a code span, nor over a blank line.
     (rf"(?i)<(?P<tag>tt|code|c)>\s*((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>", r"`\2`"),
     (EMPHASIS, emphasis),
+    (
+        rf"""(?i)<a\s+href=(?P<q>["'])(?P<url>[^\s()"'<>`{ASIDE}]+)(?P=q)[^>]*>"""
+        rf"""(?P<text>(?:(?!{BLANK}|</a>)[^`{ASIDE}])+?)</a>""",
+        lambda m: f"[{m['text'].strip()}]({m['url']})" if m["text"].strip() else m[0],
+    ),
 ]
 
 
