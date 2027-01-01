@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Struct update literals such as `P { x: 5i32, ..B }` are now evaluated, so constants that use them can be checked.
 - `check` now evaluates tuple match constants such as `match (1i32, 2i32) { (1i32, b) => b, _ => 0i32 }` instead of leaving them unchecked.
 - A skill in `skills/blood-bindgen` teaches coding agents to check the C bindings that they write.
 - For contributors: `tools/preflight.py` says what would hold a pull request back, and `tools/probe.py` reproduces a case in one command.
