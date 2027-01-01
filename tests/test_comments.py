@@ -1323,3 +1323,13 @@ def test_html_emphasis(source, expected):
 )
 def test_code_span_takes_scope_and_sign(line, expected):
     assert doxygen.translated([line]) == [expected]
+
+
+def test_doxygen_doxyconfig_dropped():
+    assert doxygen.translated(["Reads the file.", "", "@doxyconfig PROJECT_NAME"]) == ["Reads the file.", ""]
+    assert doxygen.translated(["Reads the file.", r"\doxyconfig PROJECT_NAME"]) == ["Reads the file."]
+    assert doxygen.translated(["Keep `@doxyconfig PROJECT_NAME` literal."]) == [
+        "Keep `@doxyconfig PROJECT_NAME` literal."
+    ]
+    assert doxygen.translated(["```", "@doxyconfig PROJECT_NAME", "```"]) == ["```", "@doxyconfig PROJECT_NAME", "```"]
+    assert doxygen.clean(["@code", "@doxyconfig PROJECT_NAME", "@endcode"]) == "```c\n@doxyconfig PROJECT_NAME\n```"
