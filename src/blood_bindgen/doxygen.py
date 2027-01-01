@@ -76,6 +76,7 @@ REGIONS = [
     (rf"{AT}verbatim\b", r"[@\\]endverbatim\b|\Z", verbatim),
     (r"""<[pP][rR][eE](?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>""", r"</[pP][rR][eE]\s*>", pre),
     # Notes for the authors of the library.
+    (r"<!--", r"-->", cut),
     (rf"{AT}internal\b", r"[@\\]endinternal\b|\Z", cut),
     (rf"{AT}endinternal\b", "", cut),
     (rf"{AT}f\$\s*[@\\]f\$", "", same),

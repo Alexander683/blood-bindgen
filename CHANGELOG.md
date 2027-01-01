@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- HTML comments are hidden in translated documentation outside code examples.
+
 ## 1.0.1 (released 2027-01-01)
 
 - HTML headings from `<h1>` to `<h6>` become Markdown headings in doc comments (by @pxlxn).

@@ -1466,3 +1466,14 @@ def test_html_headings():
     example = [f"`{literal}`", "```html", literal, "```"]
     assert doxygen.translated(example) == example
     assert doxygen.translated(["@code", literal, "@endcode"]) == ["```c", literal, "```"]
+
+
+def test_html_comments_are_hidden_outside_code():
+    comment = "<!-- internal -->"
+    assert doxygen.translated([f"{comment} Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated([f"Use {comment} this."]) == ["Use this."]
+    assert doxygen.translated(["First.", "<!-- two", "lines -->", "Last."]) == ["First.", "Last."]
+    assert doxygen.translated(["<!-- incomplete"]) == ["<!-- incomplete"]
+    literal = [f"`{comment}`", "```html", comment, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", comment, "@endcode"]) == ["```c", comment, "```"]
