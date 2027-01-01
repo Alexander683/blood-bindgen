@@ -128,8 +128,8 @@ LINES = [  # only at the start of a line
 DROPPED = set(
     """
     abstract addindex addtogroup anchor bibliography callergraph callgraph category cite class collaborationgraph
-    concept cond copybrief copydetails copydoc def defgroup dir directorygraph docbookinclude dontinclude else elseif
-    emoji endcond endif endparblock enum example extends field file fileinfo final fn groupgraph headerfile
+    concept cond copybrief copydetails copydoc def defgroup dir directorygraph docbookinclude dontinclude doxyconfig
+    else elseif emoji endcond endif endparblock enum example extends field file fileinfo final fn groupgraph headerfile
     hidecallergraph hidecallgraph hidecollaborationgraph hidedirectorygraph hideenumvalues hidegroupgraph
     hideincludedbygraph hideincludegraph hideinheritancegraph hideinitializer hideinlinesource hiderefby hiderefs
     htmlinclude idlexcept if ifnot implements include includedbygraph includedoc includegraph includelineno ingroup
