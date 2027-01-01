@@ -1,6 +1,5 @@
 """Compare Blood declarations with a C header: what cannot be compared is `unchecked`, never `correct`."""
 
-import contextlib
 import difflib
 import os
 import pathlib
