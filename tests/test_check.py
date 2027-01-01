@@ -3645,3 +3645,20 @@ def test_tuple_fields_require_a_valid_declaration():
 def test_string_match_constants(kind, expr, expected):
     (constant,) = source.constants([f"const A: {kind} = {expr};\n"])
     assert constant.value == expected
+
+
+@pytest.mark.parametrize(
+    "declaration, value, expected",
+    [
+        ("type Percent = i32 where self <= 100\n", 8, "incorrect"),
+        ("type Percent = i32 where self <= 100\n", 7, "correct"),
+        ("namespace ns\ntype Percent = i32 where self <= 100\n", 8, "incorrect"),
+    ],
+)
+def test_constants_of_refined_types(tmp_path, declaration, value, expected):
+    (tmp_path / "h.h").write_text("#define M 7\n")
+    (tmp_path / "b.blood").write_text(f"{declaration}const M: Percent = {value}\n")
+    code, out, _ = cli("check", "h.h", "b.blood", cwd=tmp_path)
+    found = [(k, e["constant"]) for k in ("correct", "incorrect", "unchecked") for e in out[k] if "constant" in e]
+    assert found == [(expected, "M")], out
+    assert code == (expected == "incorrect")
