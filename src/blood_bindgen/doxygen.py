@@ -45,6 +45,11 @@ def verbatim(opening: re.Match, body: str, aside) -> str:
     return fenced(body, "", aside)
 
 
+def pre(opening: re.Match, body: str, aside) -> str:
+    body = body.removeprefix("\n").removesuffix("\n")
+    return fenced(f"\n{body}\n" if body else "", "", aside)
+
+
 def fenced(body: str, language: str, aside) -> str:
     first, *lines = body.split("\n")
     if first.strip():
@@ -69,6 +74,7 @@ REGIONS = [
     # Not `@code: a parameter`, nor the `{@code ...}` of Java.
     (rf"(?<!\{{){AT}code(?![\w:])(?:\{{\.?(?P<language>[\w+-]*)[^}}\n]*\}})?", r"[@\\]endcode\b|\Z", code),
     (rf"{AT}verbatim\b", r"[@\\]endverbatim\b|\Z", verbatim),
+    (r"""<[pP][rR][eE](?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>""", r"</[pP][rR][eE]\s*>", pre),
     # Notes for the authors of the library.
     (rf"{AT}internal\b", r"[@\\]endinternal\b|\Z", cut),
     (rf"{AT}endinternal\b", "", cut),
@@ -336,9 +342,31 @@ def html_items(lines: list[str]) -> list[str]:
     return out
 
 
+def html_paragraphs(lines: list[str]) -> list[str]:
+    """Turn HTML `<p>` into paragraph breaks and drop `</p>` after code regions are set aside."""
+    out: list[str] = []
+    wanted = False  # a break that waits for the text that follows it
+    for line in lines:
+        tagged = re.search(r"</?p\b[^>]*>", line, re.I)
+        indent = line[: len(line) - len(line.lstrip())]
+        parts = re.split(r"<p\b[^>]*>", re.sub(r"</p\s*>", "", line, flags=re.I), flags=re.I) if tagged else [line]
+        for i, part in enumerate(parts):
+            wanted = wanted or i > 0
+            text = indent + part.strip() if tagged else part
+            if not text.strip():
+                if not tagged:
+                    out.append(text)
+                continue
+            if wanted and out and out[-1].strip():
+                out.append("")
+            wanted = False
+            out.append(text)
+    return out
+
+
 def translated_prose(lines: list[str]) -> list[str]:
     """The text between the regions, first line by line and then inline."""
-    found = [block(part) for line in html_items(line_breaks(lines)) for part in items(line)]
+    found = [block(part) for line in html_items(html_paragraphs(line_breaks(lines))) for part in items(line)]
     text = "\n".join(x for x in found if x is not None)
     for pattern, write in INLINE:
         text = re.sub(pattern, write, text, flags=re.S)

@@ -1358,3 +1358,73 @@ def test_html_entities():
     assert doxygen.translated([f"`{literal}`"]) == [f"`{literal}`"]
     assert doxygen.clean(["@code", literal, "@endcode"]) == f"```c\n{literal}\n```"
     assert doxygen.translated(["```c", literal, "```"]) == ["```c", literal, "```"]
+
+
+def test_html_pre_blocks():
+    assert doxygen.translated(["<pre>", "a  b", "</pre>"]) == ["```", "a  b", "```"]
+    assert doxygen.translated(["Before.", "<PRE>", "@note raw", "</PRE>", "After."]) == [
+        "Before.",
+        "```",
+        "@note raw",
+        "```",
+        "After.",
+    ]
+    assert doxygen.translated(["<pre>", "unclosed"]) == ["<pre>", "unclosed"]
+    assert doxygen.translated(["`<pre>a</pre>`"]) == ["`<pre>a</pre>`"]
+    assert doxygen.clean(["@code", "<pre>a</pre>", "@endcode"]) == "```c\n<pre>a</pre>\n```"
+    assert doxygen.translated(["```html", "<pre>a</pre>", "```"]) == ["```html", "<pre>a</pre>", "```"]
+
+
+def test_html_pre_edge_cases():
+    assert doxygen.translated(['<pre title="x>y">code</pre>']) == ["```", "code", "```"]
+    assert doxygen.translated(["<pre> a </pre>"]) == ["```", " a ", "```"]
+    assert doxygen.translated(["<pre-foo>x</pre-foo>", "<pre>y</pre>"]) == [
+        "<pre-foo>x</pre-foo>",
+        "```",
+        "y",
+        "```",
+    ]
+
+
+def test_html_paragraphs():
+    assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
+    assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
+    assert doxygen.translated(["<p>One.</p>"]) == ["One."]
+    assert doxygen.translated(["One.<p>"]) == ["One."]
+    assert doxygen.translated(["One.", "", "<p>Two.</p>"]) == ["One.", "", "Two."]
+    assert doxygen.translated(["<P>One.</P><p>Two.</p>"]) == ["One.", "", "Two."]
+    literal = "One.<p>Two.</p>"
+    assert doxygen.translated([f"`{literal}`", "```html", literal, "```"]) == [
+        f"`{literal}`",
+        "```html",
+        literal,
+        "```",
+    ]
+    assert doxygen.clean(["@code", literal, "@endcode"]) == f"```c\n{literal}\n```"
+
+
+def test_html_pre_blocks_526():
+    assert doxygen.translated(["<pre>", "a  b", "</pre>"]) == ["```", "a  b", "```"]
+    assert doxygen.translated(["Before.", "<PRE>", "@note kept", "x < y", "</PRE>", "After."]) == [
+        "Before.",
+        "```",
+        "@note kept",
+        "x < y",
+        "```",
+        "After.",
+    ]
+    assert doxygen.translated(["<pre>unclosed", "a  b"]) == ["<pre>unclosed", "a  b"]
+    assert doxygen.translated(["Keep `<pre>x</pre>` literal."]) == ["Keep `<pre>x</pre>` literal."]
+    assert doxygen.clean(["@code", "<pre>x</pre>", "@endcode"]) == "```c\n<pre>x</pre>\n```"
+    assert doxygen.translated(["```html", "<pre>x</pre>", "```"]) == ["```html", "<pre>x</pre>", "```"]
+
+
+def test_html_paragraphs_527():
+    assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
+    assert doxygen.translated(["<p>One.</p>"]) == ["One."]
+    assert doxygen.translated(["One.<p>"]) == ["One."]
+    assert doxygen.translated(["One.", "<p>", "Two."]) == ["One.", "", "Two."]
+    assert doxygen.translated(["One.<P>Two.</P><p>Three.</p>"]) == ["One.", "", "Two.", "", "Three."]
+    assert doxygen.translated(["Keep `<p>x</p>` literal."]) == ["Keep `<p>x</p>` literal."]
+    assert doxygen.clean(["@code", "<p>x</p>", "@endcode"]) == "```c\n<p>x</p>\n```"
+    assert doxygen.translated(["```html", "<p>x</p>", "```"]) == ["```html", "<p>x</p>", "```"]

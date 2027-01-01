@@ -2,12 +2,15 @@
 
 ## Unreleased
 
+- `check` now compares a typed float with an untyped float literal, such as `0.1f32 == 0.1` (by @JoelObinnaEze).
+- HTML `<p>` in comments now starts a new paragraph (by @SARTH-SINGH and @nikhiljangid120).
 - Generated bindings now note when a function result is marked returns_nonnull or _Nonnull.
 - Generated bindings now document functions marked noreturn, _Noreturn or [[noreturn]] as not returning.
 - Decode HTML entities in translated doc comments (by @SARTH-SINGH).
 - `check` now reads sized integer limits such as `std.u32.MAX_U64`, so constants like `(std.u32.MAX_U64 - 1).to_u32()` are checked.
 - Doc comments drop `@doxyconfig` lines while code spans, `@code` blocks and Markdown fences remain unchanged (by @JoelObinnaEze).
 - HTML links in C comments now become Markdown links (by @SARTH-SINGH).
+- HTML `<pre>` blocks in comments become plain code fences, now handling quoted attributes, hyphenated tags and same-line spaces (by @SARTH-SINGH and @nikhiljangid120).
 - Doc comments now put a whole name like std::size_t, or a number like -1, in one code span.
 - Keep structs with bit-fields unchecked when a pointer-only Blood struct may hold several C records, while still reporting known size or alignment mismatches (by @benjimoa).
 - `generate` keeps both bold and italic text when their HTML tags are nested in a comment (by @4onv).
