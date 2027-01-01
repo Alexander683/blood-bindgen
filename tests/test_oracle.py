@@ -116,6 +116,7 @@ const A: [i32; 3] = [1, 2, 3]; const X: u64 = A.len()  // 3
 const X: i32 = [1i32, 2i32, 3i32][1]  // 2
 const A: (f64, i32) = (0.1, -2); const X: i32 = -A.1.to_u8().to_i32()  // -254
 const X: i32 = (1i32, 2i32).1  // 2
+const A: (i32, (i32, i32)) = (5, (6, 7)); const X: i32 = A.1.0  // 6
 struct P { x: i32, y: i32 } const A: P = P { x: 1, y: 2 }; const X: i32 = A.x - A.y  // -1
 struct P { x: i32, y: i32 } const X: i32 = P { x: 1, y: 2 }.y  // 2
 @repr(i32) enum E { A, B } const X: i32 = match E.B { E.A => 1i32, E.B => 2i32 }  // 2
@@ -203,7 +204,6 @@ const X: bool = ~0 == 255u8  // refused
 const X: u8 = 300.0f64.to_u8()  // 255
 const X: f64 = 1.0 / 0.0  // inf
 const X: f64 = 0.0 / 0.0  // nan
-const A: (i32, (i32, i32)) = (5, (6, 7)); const X: i32 = A.1.0  // 6
 const X: u32 = std.u32.popcount(7)  // 3
 const X: i32 = (-5i32).abs()  // 5
 const X: i32 = std.num.max(3i32, 4i32)  // 4
