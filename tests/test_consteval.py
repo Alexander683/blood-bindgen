@@ -37,6 +37,7 @@ VALUES = [
     ("i32", "match LOW { 1 => 10, n => n + 1 }", -4),
     ("i32", "match LOW { -5 => 10, n => n + 1 }", 10),
     ("i32", "match KIND { Shape.Dot => 1, Shape.Line => 2 }", 2),
+    ("i32", "loop { break 7i32; }", 7),
     ("i32", "AT.x + ROW[1].to_i32()", 3),
     ("i32", "(1i32, (2i32, 3i32)).1.0", 2),
     ("i32", "[[1i32, 2i32], [3i32, 4i32]][1][0]", 3),
@@ -124,6 +125,7 @@ def test_what_blood_refuses_has_no_value(kind, expr):
         "match 5i32 { 1i32 | n => n }",
         "{ let n: i32 = 1; match 5i32 { n => n + 1 } }",
         "if true { 1 }",
+        "loop { 1i32 }",
         "{ let a = 1; a; 2 }",
         "1i32 + 1u32",
         "-MASK",
@@ -447,3 +449,23 @@ def test_check_computes_a_struct_destructured_by_let(tmp_path):
     out = check(str(tmp_path / "m.h"), [str(tmp_path / "m.blood")], [], [], [], [])
     assert [e["constant"] for e in out["correct"]] == ["X"], out
     assert out["unchecked"] == [], out
+
+
+def test_a_struct_pattern_binds_its_fields():
+    text = "struct P { x: i32 }\nconst X: i32 = match (P { x: 4i32 }) { P { x } => x }\n"
+    assert values(text)["X"] == 4
+
+
+def test_a_struct_pattern_does_not_change_the_type_of_another_arm():
+    text = "struct P { x: i32 }\nconst Q: P = P { x: 0i32 }\n"
+    expr = "{ let x = 1i64; let y = match (P { x: 4i32 }) { Q => x, P { x } => 1 }; (y << 31) < 0 }"
+    assert values(text + f"const X: bool = {expr}\n")["X"] == 0
+
+
+def test_a_match_binding_does_not_take_type_from_an_outer_local():
+    text = (
+        "enum E { A(f32), B }\n"
+        "const X: bool = { let x: f64 = 0.0; (match E.B { E.A(x) => x, n => 0.1 }).to_bits() == 0x3DCCCCCDu32 }\n"
+        "const Y: bool = { let x: f64 = 0.0; (match E.B { E.A(x) => x, _ => 0.1 }).to_bits() == 0x3DCCCCCDu32 }\n"
+    )
+    assert values(text) == {"X": None, "Y": None}
