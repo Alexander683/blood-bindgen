@@ -279,6 +279,7 @@ class Reader:
         self.aliases: set[str] = set()  # every typedef name
         self.macros: dict = {}  # name -> its last definition
         self.parameter_notes: dict[str, list[str]] = {}  # function -> doc lines
+        self.alias_names: set[str] = set()  # function aliases from macros
         self.scan()
         self.lib.macros = set(self.macros)
 
@@ -721,6 +722,7 @@ class Reader:
         found += [(n, bound[t]) for n, t, c in wrappers if t in bound and len(bound[t].params) == c]
         # `variadic` is the C name that `verify` asks clang for: it #undefs every macro first.
         self.lib.functions += [replace(f, name=name, variadic=f.name) for name, f in found]
+        self.alias_names.update(name for name, _ in found)
         return [name for name, _ in found]
 
     def variable(self, c):
@@ -923,5 +925,6 @@ class Reader:
                     extra = "\n".join(lines)
                     lib.docs["function", f.name] = f"{doc}\n{extra}" if doc else extra
                 if f.variadic and (doc := lib.docs.get(("function", f.variadic))):
-                    lib.docs["function", f.name] = doc
+                    more = f"\nThis is another name for {f.variadic}." if f.name in self.alias_names else ""
+                    lib.docs["function", f.name] = doc + more
         return lib
