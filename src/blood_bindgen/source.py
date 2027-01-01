@@ -160,30 +160,30 @@ class Tokens:
             if self.take() in ("(", "[", "{"):
                 self.block()
 
-    def arguments(self) -> list[tuple[str, Type]]:
+    def arguments(self, tuples: bool = False) -> list[tuple[str, Type]]:
         """(mode, type) of each, up to the closing parenthesis."""
         args = []
         while not self.accept(")"):
-            args.append((self.take() if self.peek() in ("mut", "move") else "", self.type()))
+            args.append((self.take() if self.peek() in ("mut", "move") else "", self.type(tuples)))
             self.accept(",")
         return args
 
-    def type(self) -> Type:
+    def type(self, tuples: bool = False) -> Type:
         token = self.take()
         if token == "[":
-            element, length = self.type(), None
+            element, length = self.type(tuples), None
             if self.accept(";"):
                 length = _array_length(self.peek())
                 self.take()
             self.take("]")
             return Type("[]", (element,), length)
         if token == "(":
-            args = [a for _, a in self.arguments()]
+            args = [a for _, a in self.arguments(tuples)]
             if self.accept("->"):  # a Blood closure, which crosses to C in its own way
                 return Type("closure", tuple(args), self.type())
-            if args:
+            if args and not tuples:
                 raise Unreadable("tuple")
-            return Type("()")
+            return Type("()", tuple(args))
         if token == "fn":
             self.take("(")
             args = self.arguments()
@@ -478,7 +478,7 @@ def constant(t: Tokens) -> tuple[Constant, tuple | None, Type] | None:
     kind = Type("")
     try:
         if t.accept(":"):
-            kind = Type("()", tuple(x for _, x in t.arguments())) if t.accept("(") else t.type()
+            kind = t.type(True)
     except Unreadable:
         return None
     if not t.accept("=") or not t.peek():

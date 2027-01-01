@@ -188,6 +188,22 @@ def test_forward_constant_references(text, expected):
     assert values(text) == expected
 
 
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("const T: ((i32, i32), i32) = ((1i32, 2i32), 3i32); const X: i32 = T.0.1", 2),
+        ("const A: (i32, (i32, i32)) = (5, (6, 7)); const X: i32 = A.1.0", 6),
+        ("const X: i32 = T.0.1; const T: ((i32, i32), i32) = ((1, 2), 3)", 2),
+        ("const A: [(i32, i32); 2] = [(1, 2), (3, 4)]; const X: i32 = A[1].0", 3),
+        ("const T: ((i32,), i32) = ((2,), 3); const X: i32 = T.0.0", 2),
+        ("const T: ((i32, i32), i32) = ((1i32, 2i32), 3i32); const X: i32 = T.0.2", None),
+        ("const T: ((i32, i32), i32) = ((1i32, f()), 3i32); const X: i32 = T.0.0", None),
+    ],
+)
+def test_a_field_of_a_nested_tuple_constant(text, expected):
+    assert values(text)["X"] == expected
+
+
 def test_cross_namespace_forward_references():
     got = source.constants(
         [
