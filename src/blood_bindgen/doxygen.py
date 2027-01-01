@@ -317,9 +317,28 @@ def html_items(lines: list[str]) -> list[str]:
     return out
 
 
+def html_paragraphs(lines: list[str]) -> list[str]:
+    """Turn HTML `<p>` into paragraph breaks and drop `</p>` after code regions are set aside."""
+    out: list[str] = []
+    for line in lines:
+        if not re.search(r"</?p\b[^>]*>", line, re.I):
+            out.append(line)
+            continue
+        indent = line[: len(line) - len(line.lstrip())]
+        cleaned = re.sub(r"</p\s*>", "", line, flags=re.I)
+        parts = re.split(r"<p\b[^>]*>", cleaned, flags=re.I)
+        for i, part in enumerate(parts):
+            stripped = part.strip()
+            if i > 0 and out and out[-1].strip() and stripped:
+                out.append("")
+            if stripped:
+                out.append(indent + stripped)
+    return out
+
+
 def translated_prose(lines: list[str]) -> list[str]:
     """The text between the regions, first line by line and then inline."""
-    found = [block(part) for line in html_items(line_breaks(lines)) for part in items(line)]
+    found = [block(part) for line in html_items(html_paragraphs(line_breaks(lines))) for part in items(line)]
     text = "\n".join(x for x in found if x is not None)
     for pattern, write in INLINE:
         text = re.sub(pattern, write, text, flags=re.S)
