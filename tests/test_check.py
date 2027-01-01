@@ -3681,3 +3681,15 @@ def test_bit_field_layout_mismatch(tmp_path, raw, kind, reason):
     assert reason in results["bits"][1]
     assert results["S.tb"][0] == kind
     assert reason in results["S.tb"][1]
+
+
+def test_bit_field_two_fields_stay_unchecked(tmp_path):
+    results = judge(
+        tmp_path,
+        "struct bits { unsigned a:3, b:5; }; void tb(struct bits *b);",
+        struct("bits", "x: u32, y: u32") + one("fn tb(mut b: bits)"),
+    )
+    assert results["bits"][0] == "unchecked"
+    assert "bit-field member" in results["bits"][1]
+    assert results["S.tb"][0] == "unchecked"
+    assert "bit-field member" in results["S.tb"][1]

@@ -851,7 +851,7 @@ class Checker:
                 # A flexible record has no fixed stride. Compare its prefix below.
                 try:
                     fields = list(self.members(c))
-                except Unknown:
+                except FlexibleArray:
                     pass
                 else:
                     row = [(i * c_size + at, *x) for i in elements(count) for at, *x in fields]

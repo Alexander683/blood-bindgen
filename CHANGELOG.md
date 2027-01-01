@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep structs with bit-fields unchecked when a pointer-only Blood struct may hold several C records, while still reporting known size or alignment mismatches (by @benjimoa).
 - `generate` keeps both bold and italic text when their HTML tags are nested in a comment (by @4onv).
 - `check` now compares constants of refined types against the C value.
 - `generate` says in the documentation which pointers must not be null, from `nonnull` and `_Nonnull` (by @wuqi296441342).
