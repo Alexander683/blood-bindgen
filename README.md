@@ -188,7 +188,7 @@ A library that does not work is the best bug report.
 
 ## Contributors
 
-53 people have code in blood-bindgen. Want to be the next? Take a
+54 people have code in blood-bindgen. Want to be the next? Take a
 [good first issue](https://github.com/DiegoCraft26/blood-bindgen/labels/good%20first%20issue): each has the smallest case
 and where the code is, many need only Python, and pull requests are looked at when they arrive.
 
@@ -208,7 +208,7 @@ and where the code is, many need only Python, and pull requests are looked at wh
 [@ketpatil77](https://github.com/ketpatil77), [@Kummorrii](https://github.com/Kummorrii),
 [@mingqian-lab](https://github.com/mingqian-lab), [@mmelika](https://github.com/mmelika),
 [@mzbgq29-ui](https://github.com/mzbgq29-ui), [@nentopro-eng](https://github.com/nentopro-eng),
-[@nikhiljangid120](https://github.com/nikhiljangid120), [@rajatkolhapure](https://github.com/rajatkolhapure),
+[@nikhiljangid120](https://github.com/nikhiljangid120), [@pxlxn](https://github.com/pxlxn), [@rajatkolhapure](https://github.com/rajatkolhapure),
 [@rcodiamoutou05-bot](https://github.com/rcodiamoutou05-bot), [@Saksham576](https://github.com/Saksham576),
 [@sar-kaar](https://github.com/sar-kaar), [@SARTH-SINGH](https://github.com/SARTH-SINGH),
 [@sarthakshetty94](https://github.com/sarthakshetty94), [@SatyaA27](https://github.com/SatyaA27),
