@@ -37,6 +37,7 @@ VALUES = [
     ("i32", "match LOW { 1 => 10, n => n + 1 }", -4),
     ("i32", "match LOW { -5 => 10, n => n + 1 }", 10),
     ("i32", "match KIND { Shape.Dot => 1, Shape.Line => 2 }", 2),
+    ("i32", "match (1i32, 2i32) { (1i32, b) => b, _ => 0i32 }", 2),
     ("i32", "loop { break 7i32; }", 7),
     ("i32", "AT.x + ROW[1].to_i32()", 3),
     ("i32", "(1i32, (2i32, 3i32)).1.0", 2),
@@ -460,6 +461,12 @@ def test_a_struct_pattern_does_not_change_the_type_of_another_arm():
     text = "struct P { x: i32 }\nconst Q: P = P { x: 0i32 }\n"
     expr = "{ let x = 1i64; let y = match (P { x: 4i32 }) { Q => x, P { x } => 1 }; (y << 31) < 0 }"
     assert values(text + f"const X: bool = {expr}\n")["X"] == 0
+
+
+def test_a_struct_pattern_in_a_tuple_match_is_unchecked():
+    text = "struct P { x: i32 }\n"
+    text += "const X: i32 = match (P { x: 4i32 }, 1i32) { (P { x }, 1i32) => x, _ => 0i32 }\n"
+    assert values(text)["X"] is None
 
 
 def test_a_match_binding_does_not_take_type_from_an_outer_local():

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `check` now evaluates `match` on tuple constants, including binding patterns; nested struct patterns stay unchecked.
 - Evaluate match expressions whose final arm binds the matched value, leaving them unchecked when type inference would rely on shadowed bindings.
 - Constants that match a struct pattern now get their value instead of staying unchecked.
 - `check` now evaluates a `loop` that breaks with a value, as Blood does.
