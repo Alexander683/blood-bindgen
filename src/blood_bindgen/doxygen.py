@@ -163,6 +163,10 @@ def emphasis(m: re.Match) -> str:
     return f"{mark}{re.sub(EMPHASIS, emphasis, words)}{mark}"
 
 
+def entities(text: str) -> str:
+    return re.sub(r"&(lt|gt|quot|amp);", lambda m: {"lt": "<", "gt": ">", "quot": '"', "amp": "&"}[m[1]], text)
+
+
 # (pattern, what to write), in this order. Code spans, formulas and escapes such as `@@` are already set aside.
 INLINE = [
     (r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'|[-*]?\w+(?:(?:::|\.|->)\w+)*)", r"`\1`"),
@@ -173,7 +177,10 @@ INLINE = [
     (rf"(?<!\w){REF}", target),
     (r"\\(--|[%#&$\x22.=])", r"\1"),
     # Not around a code span, nor over a blank line.
-    (rf"(?i)<(?P<tag>tt|code|c)>\s*((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>", r"`\2`"),
+    (
+        rf"(?i:<(?P<tag>tt|code|c)>\s*((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp);",
+        lambda m: f"`{entities(m[2])}`" if m[2] else entities(m[0]),
+    ),
     (EMPHASIS, emphasis),
     (
         rf"""(?i)<a\s+href=(?P<q>["'])(?P<url>[^\s()"'<>`{ASIDE}]+)(?P=q)[^>]*>"""
