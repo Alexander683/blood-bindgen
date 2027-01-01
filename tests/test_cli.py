@@ -1155,6 +1155,6 @@ def test_unknown_type_hint_does_not_mislead_with_stdio(tmp_path, capsys, type_na
         main(["generate", str(header), "--name", "L", "-o", str(tmp_path / "out")])
     assert stopped.value.code != 0
     captured = capsys.readouterr()
-    payload = json.loads(captured.err or captured.out)
+    payload = json.loads(captured.out)
     assert expected_hint in payload["fix"]
     assert forbidden not in payload["fix"]
