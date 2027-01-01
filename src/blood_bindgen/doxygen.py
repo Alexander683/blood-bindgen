@@ -204,7 +204,7 @@ def numeric_entity(m: re.Match, *, angle: bool = False) -> str:
 
 
 def entities(text: str, *, angle: bool = True) -> str:
-    named = {"quot": '"', "amp": "&", **({"lt": "<", "gt": ">"} if angle else {})}
+    named = {"quot": '"', "amp": "&", "mdash": "-", "ndash": "-", **({"lt": "<", "gt": ">"} if angle else {})}
     return re.sub(
         rf"&({'|'.join(named)});|{NUMERIC_ENTITY}",
         lambda m: named[m[1]] if m[1] else numeric_entity(m, angle=angle),
@@ -224,7 +224,7 @@ INLINE = [
     # Not around a code span, nor over a blank line.
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
-        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp);",
+        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp|mdash|ndash);",
         lambda m: f"`{entities(m[2])}`" if m[2] else entities(m[0], angle=False),
     ),
     (EMPHASIS, emphasis),
