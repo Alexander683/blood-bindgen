@@ -154,6 +154,13 @@ def must_use_note(c) -> list[str]:
     return [f"The result must be used: {message}." if message and "\\" not in message else "The result must be used."]
 
 
+def noreturn_note(c) -> list[str]:
+    """What `noreturn`, `_Noreturn` and `[[noreturn]]` ask for, also through a macro."""
+    words = [t.spelling for a in c.get_children() if a.kind.is_attribute() for t in a.get_tokens()]
+    words += [t.spelling for t in itertools.takewhile(lambda t: t.spelling != c.spelling, c.get_tokens())]
+    return ["Does not return."] if any(w in ("noreturn", "_Noreturn", "__noreturn__") for w in words) else []
+
+
 def nonnull_notes(c, parameters: list, given: list[str]) -> list[str]:
     """The pointers that `nonnull` or `_Nonnull` says that must not be null."""
     marked = set()
@@ -793,7 +800,7 @@ class Reader:
                     arguments = list(d.get_arguments())
                     given = names.parameters([a.spelling for a in arguments])
                     notes = [note for x, a in zip(given, arguments, strict=True) if (note := parameter_note(x, a.type))]
-                    notes += nonnull_notes(c, arguments, given) + must_use_note(c)
+                    notes += nonnull_notes(c, arguments, given) + must_use_note(c) + noreturn_note(c)
                     if notes:
                         self.parameter_notes[name] = notes
                     if static or isinstance(f.result, Callback) or any(p.how == "out_callback" for p in f.params):
