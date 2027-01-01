@@ -29,6 +29,8 @@ In published Blood projects, and since fixed there:
 - [sudu](https://github.com/Bernardxu123/sudu/pull/2): C would take the length of one buffer as the address of the next
   one, and write there.
 
+[What came out of checking 968 Blood projects](https://github.com/DiegoCraft26/blood-bindgen/blob/main/docs/968-projects.md).
+
 [chdb-blood](https://github.com/thash/chdb-blood) runs `check` on its bindings to the ClickHouse engine. Do you use
 blood-bindgen too? [Tell us](https://github.com/DiegoCraft26/blood-bindgen/issues) and we add you here.
 
