@@ -2498,3 +2498,13 @@ def test_html_blockquote_dl_and_docbook_para():
     assert doxygen.translated(["<para>", "It resets the port.", "</para>"]) == ["It resets the port."]
     literal = ["`<blockquote>x</blockquote>`", "`<dl><dt>A</dt><dd>B</dd></dl>`", "`<para>x</para>`"]
     assert doxygen.translated(literal) == literal
+
+
+def test_javadoc_hidden_tag():
+    assert doxygen.translated(["@hidden", "Internal helper."]) == ["Internal helper."]
+    assert doxygen.translated([r"\hidden", "Internal helper."]) == ["Internal helper."]
+    assert doxygen.translated(["@HIDDEN", "Internal helper."]) == ["Internal helper."]
+    assert doxygen.translated(["@hidden: whether it is hidden"]) == ["@hidden: whether it is hidden"]
+    assert doxygen.translated(["`@hidden`"]) == ["`@hidden`"]
+    assert doxygen.translated(["```", "@hidden", "```"]) == ["```", "@hidden", "```"]
+    assert doxygen.translated(["@code", "@hidden", "@endcode"]) == ["```c", "@hidden", "```"]
