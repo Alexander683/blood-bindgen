@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Drop HeaderDoc `@header` and `@updated` metadata command lines when translating doc comments.
 - Doxygen `@arg` items render as Markdown list items in doc comments (by @jaxels1).
 - Doc comments now render `&nbsp;` as a space and `&hellip;` as three dots (by @TPOALOS).
 - Javadoc `{@index buffer size}` now reads as `buffer size` in generated documentation (by @Fl3xiGamer).
