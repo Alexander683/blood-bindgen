@@ -235,11 +235,17 @@ INLINE = [
     (rf"\[([^\[\]]+)\]\({REF}\)", r"\1"),
     (rf"(?<!\w){LINK}", target),
     (rf"(?<!\w){REF}", target),
+    (
+        rf"{SPAN}|(?is:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)+?</(?P=tag)\s*>)"
+        rf"""|(?i:href\s*=\s*"[^"\n]*"|href\s*=\s*'[^'\n]*'|https?://[^\s<>"']+)|(?<!\w)\[[^\[\]\n]+\]\([^)\s]+\)"""
+        rf"|(?<![\\\w%])%(?P<plain>[A-Za-z_]\w*)",
+        lambda m: m["plain"] or m[0],
+    ),
     (r"\\(--|::|[%#&$\x22.=])", lambda m: ESCAPED_AMP if m[1] == "&" else m[1]),
     # Not around a code span, nor over a blank line.
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
-        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)"
+        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
         rf"|(?i:</?(?:center|small|span){HTML_ATTRIBUTES}>)|&(?:{'|'.join(NAMED_ENTITIES)});",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else entities(m[0], angle=False),
     ),
@@ -249,7 +255,8 @@ INLINE = [
     ),
     (EMPHASIS, emphasis),
     (
-        rf"(?i)<(?P<tag>del|s|strike)>((?:(?!{BLANK}|</?(?:del|s|strike)>)[^`{ASIDE}])+)</(?P=tag)>",
+        rf"(?i)<(?P<tag>del|s|strike){HTML_ATTRIBUTES}>"
+        rf"((?:(?!{BLANK}|</?(?:del|s|strike)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>",
         lambda m: f"~~{m[2].strip()}~~" if m[2].strip() and "~~" not in m[2] else m[0],
     ),
     (
