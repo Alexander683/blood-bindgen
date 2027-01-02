@@ -34,6 +34,7 @@
 - Doc comments now show DocBook `<envar>` and `<option>` values as inline code.
 - Doc comments now translate HTML `<ul>`, `<ol>` and `<li>` tags with attributes into Markdown bullets (by @gaurikadalge).
 - Doc comments now italicize titles in `<cite>` and quote text in `<q>`.
+- Doxygen `@param` entries with a backticked name now render with a single code span around the name (by @TPOALOS).
 
 ## 1.0.2 (released 2027-01-01)
 
