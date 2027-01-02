@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Parameter names keep their array suffix in doc comments, including `out[]` and `out[4]`.
+
 - Doxygen inline formulas with `@f(` and `@f)` (or `\f(` and `\f)`) now become Markdown code spans in doc comments (by @loaff123).
 - Doxygen `@retval` drops the dash between a return value and its description, as in `@retval 0 - on success` (by @JoelObinnaEze).
 - HTML `&mdash;` and `&ndash;` entities now render as `-` in doc comments (by @JoelObinnaEze).
