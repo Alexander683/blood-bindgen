@@ -24,7 +24,6 @@ def repo(tmp_path):
     (tmp_path / "src").mkdir()
     (tmp_path / "tests").mkdir()
     (tmp_path / "src" / "thing.py").write_text("def number():\n    return 1\n")
-    (tmp_path / "CHANGELOG.md").write_text("# Changelog\n")
     (tmp_path / ".gitignore").write_text("__pycache__/\n")
     git(tmp_path, "init", "-q", "-b", "main")
     git(tmp_path, "add", ".")
@@ -41,16 +40,16 @@ def add_test(repo, expected: int):
     (repo / "tests" / "test_thing.py").write_text(body)
 
 
-def test_a_change_without_test_or_changelog_is_not_ready(repo):
+def test_a_change_without_a_test_is_not_ready(repo):
     (repo / "src" / "thing.py").write_text("def number():\n    return 2\n")
     r = preflight(repo)
     assert r.returncode == 1
-    assert "no CHANGELOG.md entry" in r.stdout and "no test did" in r.stdout
+    assert "no test did" in r.stdout
+    assert "CHANGELOG" not in r.stdout  # its line is written when it is merged
 
 
 def test_a_test_that_passes_without_the_change_is_not_ready(repo):
     (repo / "src" / "thing.py").write_text("def number():\n    return 1  # same\n")
-    (repo / "CHANGELOG.md").write_text("# Changelog\n\n- Same.\n")
     add_test(repo, 1)
     r = preflight(repo)
     assert r.returncode == 1 and "pass without your change" in r.stdout
@@ -58,7 +57,6 @@ def test_a_test_that_passes_without_the_change_is_not_ready(repo):
 
 def test_a_complete_change_is_ready(repo):
     (repo / "src" / "thing.py").write_text("def number():\n    return 2\n")
-    (repo / "CHANGELOG.md").write_text("# Changelog\n\n- Two.\n")
     add_test(repo, 2)
     r = preflight(repo)
     # The CI installs ruff after the tests: without it, that is the only thing that may fail.
