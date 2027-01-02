@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
 - Doxygen `@param` entries with a backticked name now render with a single code span around the name (by @TPOALOS).
 ## 1.0.2 (released 2027-01-01)
 
