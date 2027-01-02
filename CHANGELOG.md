@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Drop QDoc `\inmodule` metadata commands from prose in doc comments (by @Kswami3).
 - Javadoc `{@systemProperty ...}` tags now render as inline code spans in doc comments (by @PolishLithuanianCommonwealth).
 - DocBook `<replaceable>` tags now render as inline code in doc comments (by @PolishLithuanianCommonwealth).
 - Doxygen comments now decode the HTML &middot; entity to · in prose, while code spans and code blocks stay unchanged (by @nikhiljangid120).
@@ -15,7 +16,6 @@
 - Doc comments keep only the text of HTML `<bdi>` and `<bdo>` tags (by @nikhiljangid120).
 - Drop HeaderDoc `@header` and `@updated` metadata command lines when translating doc comments (by @Kswami3).
 
-- Drop QDoc `\inmodule` metadata commands from prose in doc comments.
 ## 1.0.3 (released 2027-01-02)
 
 - Doxygen `@arg` items render as Markdown list items in doc comments (by @jaxels1).
