@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- doxygen turns DocBook `<methodname>` and `<interfacename>` tags into inline code (by @mydraa).
 - Javadoc `{@return ...}` tags now become `Returns: ...` in generated documentation.
 - Qt braced parameter references such as `\a{count}` now become Markdown code spans.
 - `comment` keeps hyphens in `@ref` and `@subpage` targets, so `@subpage getting-started` renders as a full page link instead of stopping at the hyphen (by @Alexander683).
