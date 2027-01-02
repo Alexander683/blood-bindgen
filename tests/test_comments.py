@@ -1641,3 +1641,15 @@ def test_retval_dash_separator():
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_param_colon():
+    line = "@param n: the size"
+    assert doxygen.translated([line]) == ["`n`: the size"]
+    assert doxygen.translated(
+        [r"\param[in] n: the size", "@param a,b: the sizes", "@param ...: extra", "@tparam T: the type"]
+    ) == ["`n`: the size", "`a,b`: the sizes", "`...`: extra", "`T`: the type"]
+    assert doxygen.translated(["Sizes it. @param n: the size"]) == ["Sizes it.", "`n`: the size"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
