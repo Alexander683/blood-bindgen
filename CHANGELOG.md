@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `translated` renders Javadoc `@apiNote`, `@implSpec` and `@implNote` tags as `Note:` lines (by @priyanshuarc).
 - Doxygen `@retval` descriptions on the following line now appear beside the return value (by @pravint2006).
 - Doc comments now render HTML `&deg;` and `&micro;` entities as `°` and `µ` in generated documentation (by @ChandanSha-bit).
 - Javadoc `{@systemProperty ...}` tags now render as inline code spans in doc comments (by @PolishLithuanianCommonwealth).
