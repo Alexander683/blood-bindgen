@@ -2814,3 +2814,17 @@ def test_doxygen_subpage_hyphenated_page_id():
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
     assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_javadoc_serial_and_serial_data_tags():
+    assert doxygen.translated(["@serial The buffer length.", "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["@serialData Writes the header.", "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated([r"\serial include", r"\serialData raw bytes", "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["@SERIAL include", "@SERIALDATA raw bytes", "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["@serial: whether serial mode is enabled"]) == [
+        "@serial: whether serial mode is enabled"
+    ]
+    for tag in ("@serial The buffer length.", "@serialData Writes the header."):
+        assert doxygen.translated([f"`{tag}`"]) == [f"`{tag}`"]
+        assert doxygen.translated(["```", tag, "```"]) == ["```", tag, "```"]
+        assert doxygen.translated(["@code", tag, "@endcode"]) == ["```c", tag, "```"]
