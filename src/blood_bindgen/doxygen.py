@@ -276,6 +276,7 @@ DROPPED = set(
     groupgraph
     header
     headerfile
+    hidden
     hidecallergraph
     hidecallgraph
     hidecollaborationgraph
@@ -302,6 +303,7 @@ DROPPED = set(
     ingroup
     inheaderfile
     inheritancegraph
+    inmodule
     interface
     latexinclude
     license

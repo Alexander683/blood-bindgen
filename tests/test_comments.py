@@ -1152,6 +1152,14 @@ def test_headerdoc_metadata():
     assert doxygen.translated(code_block) == ["```c", *tags, "```"]
 
 
+def test_qdoc_inmodule_metadata():
+    tag = r"\inmodule QtCore"
+    assert doxygen.translated([tag, "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated([f"Use `{tag}`."]) == [f"Use `{tag}`."]
+    assert doxygen.translated(["```", tag, "```"]) == ["```", tag, "```"]
+    assert doxygen.translated(["@code", tag, "@endcode"]) == ["```c", tag, "```"]
+
+
 def test_raisewarning_dropped_but_kept_in_code():
     warning = "@raisewarning The text of a warning."
     assert doxygen.translated(["Reads the file.", "", warning]) == ["Reads the file.", ""]
@@ -2663,3 +2671,13 @@ def test_doxygen_param_pointer_arrow():
     assert doxygen.clean(["@code", "@param ctx->fd The file descriptor.", "@endcode"]) == (
         "```c\n@param ctx->fd The file descriptor.\n```"
     )
+
+
+def test_javadoc_hidden_tag():
+    assert doxygen.translated(["@hidden", "Internal helper."]) == ["Internal helper."]
+    assert doxygen.translated([r"\hidden", "Internal helper."]) == ["Internal helper."]
+    assert doxygen.translated(["@HIDDEN", "Internal helper."]) == ["Internal helper."]
+    assert doxygen.translated(["@hidden: whether it is hidden"]) == ["@hidden: whether it is hidden"]
+    assert doxygen.translated(["`@hidden`"]) == ["`@hidden`"]
+    assert doxygen.translated(["```", "@hidden", "```"]) == ["```", "@hidden", "```"]
+    assert doxygen.translated(["@code", "@hidden", "@endcode"]) == ["```c", "@hidden", "```"]
