@@ -2870,3 +2870,14 @@ def test_doxygen_escaped_at_sign():
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
     assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_doxygen_c_leading_tilde_destructor():
+    line = "Runs @c ~Buffer on exit."
+    assert doxygen.translated([line]) == ["Runs `~Buffer` on exit."]
+    assert doxygen.translated([r"Calls \c ~Buffer() and @c Buffer::~Buffer()."]) == [
+        "Calls `~Buffer()` and `Buffer::~Buffer()`."
+    ]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen inline `@c`, `@a` and `@p` now render destructor names such as `~Buffer` and `Buffer::~Buffer()` as code spans (by @Alexander683).
 - Doxygen `\@` escapes in comments now become a literal `@` in generated docs for inline text (by @Alexander683).
 - Javadoc `@serial` and `@serialData` lines are no longer copied into generated doc comments (by @Alexander683).
 - doxygen turns DocBook `<methodname>` and `<interfacename>` tags into inline code (by @mydraa).
