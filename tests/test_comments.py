@@ -2003,6 +2003,22 @@ def test_javadoc_value_inline_tag():
         "```",
         "```c",
         "Defaults to {@value MAX_LEN}.",
+
+def test_param_next_line():
+    assert doxygen.translated(["@param n", "The size of the buffer."]) == ["`n`: The size of the buffer."]
+    assert doxygen.translated(["@param[in] n", "    The size.", "Must be positive."]) == [
+        "`n`: The size.",
+        "Must be positive.",
+    ]
+    assert doxygen.translated(["@tparam T", "The element type."]) == ["`T`: The element type."]
+    assert doxygen.translated(["@param n", "", "After blank."]) == ["@param n", "", "After blank."]
+    assert doxygen.translated(["@param n", "@return zero"]) == ["@param n", "Returns: zero"]
+    literal = ["`@param n`", "```", "@param n", "The size.", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", "@param n", "The size.", "@endcode"]) == [
+        "```c",
+        "@param n",
+        "The size.",
         "```",
     ]
 
@@ -2035,3 +2051,23 @@ def test_html_ordered_lists():
     literal = [f"`{line}`", "```html", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+def test_param_next_line_keeps_markdown_blocks():
+    assert doxygen.translated(["@param n", "> Note"]) == ["@param n", "> Note"]
+    assert doxygen.translated(["@param n", "1. First"]) == ["@param n", "1. First"]
+    assert doxygen.translated(["@param n", "1) First"]) == ["@param n", "1) First"]
+    assert doxygen.translated(["@param n", "+ plus"]) == ["@param n", "+ plus"]
+    assert doxygen.translated(["@param n", "# Heading"]) == ["@param n", "# Heading"]
+    assert doxygen.translated(["@param n", "## Subheading"]) == ["@param n", "## Subheading"]
+    assert doxygen.translated(["@param n", "###### Small"]) == ["@param n", "###### Small"]
+    assert doxygen.translated(["@param n", "####### Not a heading"]) == ["`n`: ####### Not a heading"]
+    assert doxygen.translated(["@param n", "<h2>Heading</h2>"]) == ["@param n", "## Heading"]
+    assert doxygen.translated(["@param n", "-# First"]) == ["@param n", "1. First"]
+    table = ["@param n", "| a | b |", "| --- | --- |"]
+    assert doxygen.translated(table) == table
+    header = ["@param n", "a | b", "--- | ---"]
+    assert doxygen.translated(header) == header
+    assert doxygen.translated(["@param n", "a | b", "| | -"]) == ["`n`: a | b", "| | -"]
+    assert doxygen.translated(["@param n", "| FLAG_A"]) == ["`n`: | FLAG_A"]
+    assert doxygen.translated(["@param n", "1.5 seconds."]) == ["`n`: 1.5 seconds."]
+    assert doxygen.translated(["@param n", "-1 on error."]) == ["`n`: -1 on error."]
