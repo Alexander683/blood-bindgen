@@ -1738,6 +1738,15 @@ def test_html_math_entities():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
+def test_html_double_arrow_entities():
+    line = "A &rArr; B &lArr; C"
+    assert doxygen.translated([line]) == ["A => B <= C"]
+    assert doxygen.translated([f"<code>{line}</code>"]) == ["`A => B <= C`"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
     assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
