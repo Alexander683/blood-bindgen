@@ -2626,3 +2626,18 @@ def test_doxygen_p_keeps_double_pointer():
     assert doxygen.clean(["@code", "Writes result to @p **out on success.", "@endcode"]) == (
         "```c\nWrites result to @p **out on success.\n```"
     )
+
+
+def test_doxygen_param_pointer_arrow():
+    assert doxygen.translated(["@param ctx->fd The file descriptor."]) == ["`ctx->fd`: The file descriptor."]
+    assert doxygen.translated(["@param ctx->nested->id Identifier."]) == ["`ctx->nested->id`: Identifier."]
+    literal = [
+        "`@param ctx->fd The file descriptor.`",
+        "```c",
+        "@param ctx->fd The file descriptor.",
+        "```",
+    ]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "@param ctx->fd The file descriptor.", "@endcode"]) == (
+        "```c\n@param ctx->fd The file descriptor.\n```"
+    )

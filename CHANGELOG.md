@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `@param` and `@tparam` now read pointer arrow names such as `ctx->fd` and write them as a code span (by @omkhade75).
 - `@p **out` now becomes a code span as `**out`, while code spans, fences and `@code` blocks stay unchanged (by @omkhade75).
 - DocBook `<systemitem>` and `<uri>` tags in doc comments now render as inline code (by @Lucastrombini567).
 - Doc comments now render &laquo; and &raquo; as « and » (by @vraj537).
