@@ -27,6 +27,7 @@
 - Doxygen `@Deprecated` and `@Todo` commands in capitals are translated to `Deprecated:` and `Todo:` in doc comments (by @Sinchu-xD).
 - Doc comments render DocBook `<note>` and `<warning>` as `Note:` and `Warning:` outside code examples.
 - HTML math entities such as `&times;` and `&le;` now render as × and ≤ in doc comments (by @codewithshreyasshetty).
+- HTML `&ge;` and `&asymp;` entities now render as `≥` and `≈` in doc comments.
 
 ## 1.0.2 (released 2027-01-01)
 
