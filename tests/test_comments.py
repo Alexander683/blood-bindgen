@@ -1128,8 +1128,8 @@ def test_translated_prose_translates_arg_alias():
     from blood_bindgen.doxygen import translated_prose
 
     assert translated_prose(["@arg x value", r"\arg y other", "@argument stays"]) == [
-        "`x`: value",
-        "`y`: other",
+        "- x value",
+        "- y other",
         "@argument stays",
     ]
 
@@ -1741,6 +1741,19 @@ def test_param_colon():
         [r"\param[in] n: the size", "@param a,b: the sizes", "@param ...: extra", "@tparam T: the type"]
     ) == ["`n`: the size", "`a,b`: the sizes", "`...`: extra", "`T`: the type"]
     assert doxygen.translated(["Sizes it. @param n: the size"]) == ["Sizes it.", "`n`: the size"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_doxygen_arg_items():
+    line = "@arg one"
+    assert doxygen.translated([line, "@arg two"]) == ["- one", "- two"]
+    assert doxygen.translated([r"\arg First item.", "Intro. @arg Second item."]) == [
+        "- First item.",
+        "Intro.",
+        "- Second item.",
+    ]
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
