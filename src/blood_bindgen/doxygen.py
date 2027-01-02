@@ -82,6 +82,7 @@ REGIONS = [
     (r"@@|\\\\", "", same),
     # Not `@code: a parameter`, nor the `{@code ...}` of Java.
     (rf"(?<!\{{){AT}code(?![\w:])(?:\{{\.?(?P<language>[\w+-]*)[^}}\n]*\}})?", r"[@\\]endcode\b|\Z", code),
+    (r"\{@code[ \t]+(?P<jcode>[^}\n`]*?[^\s}\n`])[ \t]*\}", "", lambda m, _, aside: aside(f"`{m['jcode']}`")),
     (rf"{AT}verbatim\b", r"[@\\]endverbatim\b|\Z", verbatim),
     (r"""<[pP][rR][eE](?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>""", r"</[pP][rR][eE]\s*>", pre),
     # Notes for the authors of the library.

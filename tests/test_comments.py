@@ -1252,7 +1252,7 @@ def test_doxygen_structural_and_conditional_directives(prefix):
         ("@image: the image\n@struct:\n@note N", "@image: the image\nNote: N"),
         ("@note: Careful.\n@returns: 0", "Note: Careful.\nReturns: 0"),
         # Java has a `{@code x}` that needs no `@endcode`.
-        ("An array of {@code n} boxes.\n@param n how many", "An array of {@code n} boxes.\n`n`: how many"),
+        ("An array of {@code n} boxes.\n@param n how many", "An array of `n` boxes.\n`n`: how many"),
         ("@brief\nOpens it.", "Opens it."),
         ("@code\nreturn x@endcode\n@note N", "```c\nreturn x\n```\nNote: N"),
         # A region may begin and end in the middle of a line.
@@ -1283,6 +1283,16 @@ def test_doxygen_percent_and_hash_escapes():
     assert doxygen.translated([r"returns \%Foo and \#define"]) == ["returns %Foo and #define"]
     assert doxygen.translated([r"keep `\%Foo` and `\#define`"]) == [r"keep `\%Foo` and `\#define`"]
     assert doxygen.translated(["```c", r"\%Foo \#define", "```"]) == ["```c", r"\%Foo \#define", "```"]
+
+
+def test_javadoc_code_tag():
+    assert doxygen.translated(["Returns {@code NULL} at the end."]) == ["Returns `NULL` at the end."]
+    assert doxygen.translated(["See {@code a} and {@code b}."]) == ["See `a` and `b`."]
+    assert doxygen.translated(["Keep `{@code NULL}` literal."]) == ["Keep `{@code NULL}` literal."]
+    assert doxygen.translated(["```c", "{@code NULL}", "```"]) == ["```c", "{@code NULL}", "```"]
+    assert doxygen.clean(["@code", "{@code NULL}", "@endcode"]) == "```c\n{@code NULL}\n```"
+    assert doxygen.translated(["{@code <b>x</b>} and {@code @ref foo}"]) == ["`<b>x</b>` and `@ref foo`"]
+    assert doxygen.translated(["{@code } and {@code} and {@code a`b}"]) == ["{@code } and {@code} and {@code a`b}"]
     assert doxygen.clean(["@code", r"\%Foo \#define", "@endcode"]) == "```c\n\\%Foo \\#define\n```"
     assert doxygen.translated([r"keep @@internal and \%Bar"]) == ["keep @@internal and %Bar"]
 
