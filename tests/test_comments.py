@@ -2704,3 +2704,11 @@ def test_javadoc_hidden_tag():
     assert doxygen.translated(["`@hidden`"]) == ["`@hidden`"]
     assert doxygen.translated(["```", "@hidden", "```"]) == ["```", "@hidden", "```"]
     assert doxygen.translated(["@code", "@hidden", "@endcode"]) == ["```c", "@hidden", "```"]
+
+
+def test_html_middot_and_bull_entities():
+    line = "a &middot; b &bull; c"
+    assert doxygen.translated([line]) == ["a · b • c"]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
