@@ -164,6 +164,7 @@ TITLES = {
     "Throws": "throw throws raises exception",
     "See also": "see sa seealso",
 }
+RETVAL = r"\s+(?:#|::)?([^\s:]+):?"
 PARAM_PREFIX = r"(?:\s*(?:\[[\w, ]+\]|\{[\w, ]+\})\s*|\s+)"
 PARAM_DESCRIPTION = r":?\s+(?:-\s+)?(?=\S)"
 PARAM = PARAM_PREFIX + r"(?:\*(?=\w))?(\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.)" + PARAM_DESCRIPTION
@@ -172,8 +173,8 @@ HEADING = r"\s+(?:\S+\s+)?(\S.*?)\s*$"
 # (commands, what follows, what to write). Of two rows for a command, the first that matches counts.
 ITEMS = [  # each starts a line of its own, also after some text
     ("param tparam", PARAM, r"`\1`: "),
-    ("retval", r"\s+(?:#|::)?([^\s:]+):?$", r"Returns `\1`"),
-    ("retval", r"\s+(?:#|::)?([^\s:]+):?\s+(?:-\s+(?=\S))?", r"Returns `\1`: "),
+    ("retval", RETVAL + r"$", r"Returns `\1`"),
+    ("retval", RETVAL + r"\s+(?:-\s+(?=\S))?", r"Returns `\1`: "),
     ("li arg", r"\s+", "- "),
     *((names, r":?\s+-\s+(?=\S)", f"{title}: ") for title, names in TITLES.items()),
     *((name, r":?\s+-\s+(?=\S)", f"{name.capitalize()}: ") for name in SAME_TITLE.split()),
@@ -660,7 +661,8 @@ INLINE_TAG = re.compile(
 
 
 BARE_PARAM = re.compile(
-    rf"\s*[@\\](?:t?param{PARAM_PREFIX}(?:\*(?=\w))?(?:\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.):?(?:\s+-)?|li|arg)\s*$"
+    rf"\s*[@\\](?:t?param{PARAM_PREFIX}(?:\*(?=\w))?(?:\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.):?(?:\s+-)?"
+    rf"|(?i:retval){RETVAL}|li|arg)\s*$"
 )
 
 
@@ -670,7 +672,7 @@ def is_table(head: str, delim: str) -> bool:
 
 
 def join_params(parts: list[str]) -> list[str]:
-    """Join a bare `@param name` line with its description on the following line."""
+    """Join a bare parameter, return value or list command with its description on the following line."""
     out, i = [], 0
     while i < len(parts):
         part = parts[i]
