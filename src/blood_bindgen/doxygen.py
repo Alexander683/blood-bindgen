@@ -107,6 +107,7 @@ CODE_TAG = "|".join(CODE_TAGS)
 PLAIN_TAGS = (
     "abbr",
     "article",
+    "aside",
     "bdi",
     "bdo",
     "big",
@@ -114,6 +115,7 @@ PLAIN_TAGS = (
     "data",
     "dfn",
     "font",
+    "main",
     "mark",
     "section",
     "small",
