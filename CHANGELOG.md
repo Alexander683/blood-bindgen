@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- C comments with DocBook returnvalue or errorcode tags now render their contents as inline code.
 - Doxygen `@c/@p/@a` keep leading dots such as .env in code spans (by @omkhade75).
 - Strip HTML `<nav>` and `<address>` layout tags (by @nikhiljangid120).
 - Doxygen comments now render the HTML superscript entities &sup2; and &sup3; as ² and ³, while code stays unchanged (by @nikhiljangid120).

@@ -1507,6 +1507,15 @@ def test_keyboard_and_sample_output():
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
 
 
+def test_docbook_returnvalue_and_errorcode():
+    text = "Returns <returnvalue>-1</returnvalue> with <errorcode>EINVAL</errorcode>."
+    assert doxygen.translated([text]) == ["Returns `-1` with `EINVAL`."]
+    literal = [f"`{text}`", "```xml", text, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
+    assert doxygen.translated(["<returnvalue>one two</returnvalue>"]) == ["`one two`"]
+
+
 def test_docbook_constant_and_varname():
     text = "Returns <constant>EOF</constant> in <varname>err</varname>."
     assert doxygen.translated([text]) == ["Returns `EOF` in `err`."]

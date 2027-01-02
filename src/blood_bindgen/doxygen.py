@@ -85,6 +85,8 @@ CODE_TAGS = (
     "samp",
     "constant",
     "varname",
+    "returnvalue",
+    "errorcode",
     "envar",
     "option",
     "var",
