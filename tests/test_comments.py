@@ -1411,6 +1411,17 @@ def test_javadoc_code_tag():
     assert doxygen.translated(["{@code new int[]{1, 2}}"]) == ["`new int[]{1, 2}`"]
 
 
+def test_javadoc_system_property_tag():
+    line = "Controlled by {@systemProperty io.timeout}."
+    assert doxygen.translated([line]) == ["Controlled by `io.timeout`."]
+    assert doxygen.translated(["{@systemProperty } and {@systemProperty}"]) == [
+        "{@systemProperty } and {@systemProperty}"
+    ]
+    literal = [f"`{line}`", "```java", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
+
+
 def test_javadoc_literal_tag():
     assert doxygen.translated(["Is {@literal a and b} here."]) == ["Is a and b here."]
     assert doxygen.translated(["Keep `{@literal a and b}` literal."]) == ["Keep `{@literal a and b}` literal."]
