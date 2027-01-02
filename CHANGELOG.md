@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doc comments render DocBook `<citetitle>` in italics, like `<cite>`, while code spans, `@code` blocks and fences stay literal (by @kr1shhna).
 - Doxygen inline `@c`, `@a` and `@p` now render destructor names such as `~Buffer` and `Buffer::~Buffer()` as code spans (by @Alexander683).
 - Doxygen `\@` escapes in comments now become a literal `@` in generated docs for inline text (by @Alexander683).
 - Javadoc `@serial` and `@serialData` lines are no longer copied into generated doc comments (by @Alexander683).
