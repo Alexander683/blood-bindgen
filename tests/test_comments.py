@@ -2103,3 +2103,23 @@ def test_html_img_in_prose():
         assert line in doxygen.translated([start, line, end])
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
     assert doxygen.translated([f"<code>{line}</code>"]) == [f"`{line}`"]
+
+def test_capitalized_deprecated_and_todo_commands():
+    assert doxygen.translated(["@Deprecated Use v2.", "@Todo Optimize."]) == [
+        "Deprecated: Use v2.",
+        "Todo: Optimize.",
+    ]
+    assert doxygen.translated([r"\Deprecated Use v2.", r"\Todo Optimize."]) == [
+        "Deprecated: Use v2.",
+        "Todo: Optimize.",
+    ]
+    literal = ["`@Deprecated Use v2.`", "```", "@Todo Optimize.", "```", "@code", "@Deprecated Use v2.", "@endcode"]
+    assert doxygen.translated(literal) == [
+        "`@Deprecated Use v2.`",
+        "```",
+        "@Todo Optimize.",
+        "```",
+        "```c",
+        "@Deprecated Use v2.",
+        "```",
+    ]
