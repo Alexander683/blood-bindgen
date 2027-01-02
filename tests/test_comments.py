@@ -1588,6 +1588,15 @@ def test_doxygen_doxyconfig_dropped():
     assert doxygen.clean(["@code", "@doxyconfig PROJECT_NAME", "@endcode"]) == "```c\n@doxyconfig PROJECT_NAME\n```"
 
 
+def test_headerdoc_method_and_constant_dropped():
+    assert doxygen.translated(["@method io_read", "Reads bytes."]) == ["Reads bytes."]
+    assert doxygen.translated(["@constant kDefaultPort", "The default TCP port."]) == ["The default TCP port."]
+    assert doxygen.translated(["@method: the HTTP method"]) == ["@method: the HTTP method"]
+    literal = ["`@method io_read`", "`@constant kPort`", "```c", "@method io_read", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "@constant kPort", "@endcode"]) == "```c\n@constant kPort\n```"
+
+
 def test_html_strikethrough():
     tags = "<del>old</del> <s>older</s> <strike>oldest</strike>"
     assert doxygen.translated([tags]) == ["~~old~~ ~~older~~ ~~oldest~~"]
