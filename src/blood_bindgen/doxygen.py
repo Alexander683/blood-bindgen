@@ -433,15 +433,17 @@ def translated_prose(lines: list[str]) -> list[str]:
     # A Markdown table starts with a header and a delimiter row. Keep pipes escaped inside its cells.
     if any(r"\|" in line for line in lines):
         lines = lines.copy()
-        in_table = False
-        for i, line in enumerate(lines):
-            if not line.strip():
-                in_table = False
-            elif "|" in line and i + 1 < len(lines) and "|" in lines[i + 1]:
-                cells = lines[i + 1].strip().strip("|").split("|")
-                in_table |= all(re.fullmatch(r":?-+:?", cell.strip()) for cell in cells)
-            if not in_table:
-                lines[i] = line.replace(r"\|", "|")
+        rows = [(m[0].count(">"), line[m.end() :]) for line in lines if (m := re.match(r"[ \t]*(?:>[ \t]*)*", line))]
+        table = None
+        for i, (depth, body) in enumerate(rows):
+            if not body.strip() or depth != table:
+                table = None
+            if table is None and "|" in body and i + 1 < len(rows) and rows[i + 1][0] == depth:
+                cells = rows[i + 1][1].strip().strip("|").split("|")
+                if "|" in rows[i + 1][1] and all(re.fullmatch(r":?-+:?", c.strip()) for c in cells):
+                    table = depth
+            if table is None:
+                lines[i] = lines[i].replace(r"\|", "|")
     text = "\n".join(html_items(html_paragraphs(line_breaks(lines))))
     text = INLINE_TAG.sub(lambda m: m[0].replace("-#", CUT), text)
     found = [block(part) for line in text.split("\n") for part in items(line)]

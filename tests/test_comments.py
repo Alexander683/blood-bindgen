@@ -1677,3 +1677,19 @@ def test_doxygen_group_marks():
     literal = ["`@{`", "`@}`", "```", "@{", "@}", "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", "@{", "@}", "@endcode"]) == ["```c", "@{", "@}", "```"]
+
+
+def test_escaped_pipes_in_blockquoted_markdown_tables():
+    table = ["> Name | Value", "> --- | ---", r"> a | x \| y"]
+    prose = r"> Use a \| b."
+    assert doxygen.translated([prose, ">", *table, ">", prose]) == ["> Use a | b.", ">", *table, ">", "> Use a | b."]
+    nested = ["> > Name | Value", ">> --- | ---", r"> > a | x \| y"]
+    assert doxygen.translated([*nested, r"> Use a \| b."]) == [*nested, "> Use a | b."]
+    plain = ["Name | Value", "--- | ---", r"a | x \| y"]
+    assert doxygen.translated([*table, *plain]) == [*table, *plain]
+    assert doxygen.translated(["> Name | Value", "--- | ---", r"a | x \| y"]) == [
+        "> Name | Value",
+        "--- | ---",
+        "a | x | y",
+    ]
+    assert doxygen.translated([*table, r"Use a \| b."]) == [*table, "Use a | b."]
