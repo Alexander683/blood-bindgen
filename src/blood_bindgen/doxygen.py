@@ -207,6 +207,7 @@ DROPPED = set(
     showinitializer showinlinesource showrefby showrefs skip skipline snippet snippetdoc snippetlineno static struct
     subpage tableofcontents test typedef union until updated var verbinclude verifies vhdlflow weakgroup xmlinclude
     xrefitem
+    constant method
     """.split()
 )
 REF = r"""[@\\](?:ref|subpage)\s+((?:::|\#)?\w+(?:(?:::|\#|\.|->)\w+)*(?:\(\))?)(?:[ \t]+"([^"\n]+(?:\n[^"\n]+)?)")?"""
