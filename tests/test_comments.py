@@ -1633,6 +1633,10 @@ def test_html_lists_with_optional_end_tags():
         ("`<cite>x</cite> <q>y</q>`", "`<cite>x</cite> <q>y</q>`"),
         ("@code\n<q>x</q>\n@endcode", "```c\n<q>x</q>\n```"),
         ("~~~html\n<cite>x</cite>\n~~~", "~~~html\n<cite>x</cite>\n~~~"),
+        ("See <citetitle>POSIX.1-2017</citetitle> for rules.", "See *POSIX.1-2017* for rules."),
+        ("`<citetitle>x</citetitle>`", "`<citetitle>x</citetitle>`"),
+        ("@code\n<citetitle>x</citetitle>\n@endcode", "```c\n<citetitle>x</citetitle>\n```"),
+        ("~~~html\n<citetitle>x</citetitle>\n~~~", "~~~html\n<citetitle>x</citetitle>\n~~~"),
         ("<b>a <i>b</i> c</b>", "**a *b* c**"),
         ("<i><em>x</em></i>", "<i><em>x</em></i>"),
         ("<b><strong>x</strong></b>", "<b><strong>x</strong></b>"),
@@ -2858,3 +2862,26 @@ def test_javadoc_serial_and_serial_data_tags():
         assert doxygen.translated([f"`{tag}`"]) == [f"`{tag}`"]
         assert doxygen.translated(["```", tag, "```"]) == ["```", tag, "```"]
         assert doxygen.translated(["@code", tag, "@endcode"]) == ["```c", tag, "```"]
+
+
+def test_doxygen_escaped_at_sign():
+    line = r"Email user\@example.com for help."
+    assert doxygen.translated([line]) == ["Email user@example.com for help."]
+    assert doxygen.translated([r"Literal \@c foo and \@ref bar and {\@link baz}."]) == [
+        "Literal @c foo and @ref bar and {@link baz}."
+    ]
+    assert doxygen.translated([r"Keep \\@literal intact."]) == [r"Keep \\@literal intact."]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_doxygen_c_leading_tilde_destructor():
+    line = "Runs @c ~Buffer on exit."
+    assert doxygen.translated([line]) == ["Runs `~Buffer` on exit."]
+    assert doxygen.translated([r"Calls \c ~Buffer() and @c Buffer::~Buffer()."]) == [
+        "Calls `~Buffer()` and `Buffer::~Buffer()`."
+    ]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
