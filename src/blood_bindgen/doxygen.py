@@ -540,8 +540,17 @@ INLINE = [
     (
         rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:{PLAIN_TAG}){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z0-9]+);",
-        lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else NAMED_ENTITIES.get(m["ent"], m[0]),
+        rf"|(?i:</?(?:{PLAIN_TAG}){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z0-9]+);"
+        rf"|(?<!\w)[@\\]a\{{(?P<qt>[^{{}}\n`{ASIDE}]+)\}}",
+        lambda m: (
+            f"`{m['qt']}`"
+            if m["qt"]
+            else f"`{entities(m[2])}`"
+            if m[2]
+            else ""
+            if m[0][0] == "<"
+            else NAMED_ENTITIES.get(m["ent"], m[0])
+        ),
     ),
     (
         rf"{SPAN}|(?P<pre>[ \t]*)(?i:<img(?P<attrs>{HTML_ATTRIBUTES})>)(?P<post>[ \t]*)",
@@ -556,6 +565,7 @@ INLINE = [
         r"\{@link(plain)?[ \t]+(#?[\w$][\w.#$]*(?:\([^(){}\n]*\))?)(?:[ \t]+([^{}\n]*))?\}|" + SPAN,
         lambda m: javadoc_link(m) if m[2] else m[0],
     ),
+    (r"\{@return[ \t]+([^{}\n]+)\}|" + SPAN, lambda m: f"Returns: {m[1].strip()}" if m[1] and m[1].strip() else m[0]),
     (r"\{@index[ \t]+([^\s{}`][^{}\n`]*)\}|" + SPAN, lambda m: m[1].rstrip() if m[1] else m[0]),
     (r"\{@summary[ \t]+([^{}\n]+)\}|" + SPAN, lambda m: m[1].strip() or m[0] if m[1] is not None else m[0]),
     (r"\{@(?:inheritDoc|docRoot)\}|" + SPAN, lambda m: m[0] if m["ticks"] else ""),

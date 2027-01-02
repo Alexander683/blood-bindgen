@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Javadoc `{@return ...}` tags now become `Returns: ...` in generated documentation.
+- Qt braced parameter references such as `\a{count}` now become Markdown code spans.
 - `comment` keeps hyphens in `@ref` and `@subpage` targets, so `@subpage getting-started` renders as a full page link instead of stopping at the hyphen (by @Alexander683).
 - Qt inline links in doc comments now show their label or, when omitted, the target as inline code (by @pravint2006).
 - `check` renders the HTML entities `&permil;` and `&prime;` as `‰` and `′` in doc comments, outside code spans and code blocks (by @Alexander683).
