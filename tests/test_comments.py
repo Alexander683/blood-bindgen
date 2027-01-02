@@ -520,6 +520,29 @@ def test_section_headings():
     )
 
 
+@pytest.mark.parametrize("prefix", ["@", "\\"])
+def test_inline_anchor_is_hidden_outside_code(prefix):
+    line = f"Opens it. {prefix}anchor here Then reads."
+    html = f"foo {prefix}anchor bar"
+    bad = f"Opens it. {prefix}anchor foo--bar Then reads."
+    assert doxygen.translated([line]) == ["Opens it. Then reads."]
+    assert doxygen.translated([bad]) == [bad]
+    assert doxygen.translated([f"See {prefix}anchor part-1 `{line}`"]) == [f"See `{line}`"]
+    assert doxygen.translated([f"See <code>{html}</code>"]) == [f"See `{html}`"]
+    assert doxygen.translated([f'See <code class="x">{html}</code> {prefix}anchor gone']) == [f"See `{html}`"]
+    assert doxygen.translated([f"See <tt>{html}</tt>"]) == [f"See `{html}`"]
+    tick = f"<code>`x` {prefix}anchor bar</code>"
+    assert doxygen.translated([f"See {tick}"]) == [f"See {tick}"]
+    assert doxygen.translated(["@code", line, "@endcode", "```", line, "```"]) == [
+        "```c",
+        line,
+        "```",
+        "```",
+        line,
+        "```",
+    ]
+
+
 def test_anchor_and_headerfile_metadata_dropped():
     assert doxygen.translated(
         [

@@ -220,6 +220,11 @@ def entities(text: str, *, angle: bool = True) -> str:
 
 # (pattern, what to write), in this order. Code spans, formulas and escapes such as `@@` are already set aside.
 INLINE = [
+    (
+        rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)*?</(?P=tag)\s*>)"
+        r"|[ \t]+[@\\]anchor[ \t]+\w+(?:[.:-]\w+)*(?!\S)",
+        lambda m: m[0] if m[1] else "",
+    ),
     (r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'|[-*]?\w+(?:(?:::|\.|->)\w+)*)", r"`\1`"),
     (r"(?<!\w)[@\\]b (\w+(?:-\w+)*)", r"**\1**"),
     (r"(?<!\w)[@\\](?:em|e|i) (\w+(?:-\w+)*)", r"*\1*"),
