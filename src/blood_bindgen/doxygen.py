@@ -266,6 +266,7 @@ INLINE = [
         r"\{@link(plain)?[ \t]+(#?[\w$][\w.#$]*(?:\([^(){}\n]*\))?)(?:[ \t]+([^{}\n]*))?\}|" + SPAN,
         lambda m: javadoc_link(m) if m[2] else m[0],
     ),
+    (r"\{@index[ \t]+([^\s{}`][^{}\n`]*)\}|" + SPAN, lambda m: m[1].rstrip() if m[1] else m[0]),
     (EMPHASIS, emphasis),
     (
         rf"(?i)<(?P<tag>del|s|strike){HTML_ATTRIBUTES}>"

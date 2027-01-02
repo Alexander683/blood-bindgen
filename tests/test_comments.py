@@ -1763,6 +1763,19 @@ def test_return_dash_separator():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
+def test_javadoc_index():
+    tag = "{@index buffer size}"
+    assert doxygen.translated([f"See {tag} for limits."]) == ["See buffer size for limits."]
+    assert doxygen.translated(["{@index  bytes  } and {@index UTF-8}."]) == ["bytes and UTF-8."]
+    assert doxygen.translated([f"`{tag}` and <code>{tag}</code>"]) == [f"`{tag}` and `{tag}`"]
+    assert doxygen.translated(["@code", tag, "@endcode"]) == ["```c", tag, "```"]
+    for fence in ("```", "~~~"):
+        example = [fence + "text", tag, fence]
+        assert doxygen.translated([*example, tag]) == [*example, "buffer size"]
+    malformed = ["{@index   } and {@indexer term}", "{@index unfinished", "next line}"]
+    assert doxygen.translated(malformed) == malformed
+
+
 def test_javadoc_link():
     link = "{@link io_close}"
     assert doxygen.translated([f"Close it with {link}."]) == ["Close it with `io_close`."]
