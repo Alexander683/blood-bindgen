@@ -28,6 +28,7 @@
 - Doc comments render DocBook `<note>` and `<warning>` as `Note:` and `Warning:` outside code examples.
 - HTML math entities such as `&times;` and `&le;` now render as × and ≤ in doc comments (by @codewithshreyasshetty).
 - HTML `&ge;` and `&asymp;` entities now render as `≥` and `≈` in doc comments.
+- HeaderDoc `@discussion` keeps the description without the tag in generated docs, while code examples stay unchanged (by @PARKBTC123).
 
 ## 1.0.2 (released 2027-01-01)
 
