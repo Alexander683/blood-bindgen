@@ -1788,6 +1788,20 @@ def test_array_parameter_names():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
+def test_dotted_parameter_names():
+    line = "@param cfg.size The buffer size."
+    assert doxygen.translated([line]) == ["`cfg.size`: The buffer size."]
+    assert doxygen.translated(["@param cfg.size.x The first component."]) == ["`cfg.size.x`: The first component."]
+    assert doxygen.translated([r"\param cfg.values[3] The third value."]) == ["`cfg.values[3]`: The third value."]
+    assert doxygen.translated(["@param cfg.size, cfg.capacity The sizes."]) == ["`cfg.size, cfg.capacity`: The sizes."]
+    assert doxygen.translated(["@param[in] cfg.size The buffer size."]) == ["`cfg.size`: The buffer size."]
+    assert doxygen.translated(["@param cfg.size", "The buffer size."]) == ["`cfg.size`: The buffer size."]
+    assert doxygen.translated(["@param foo. The size."]) == ["@param foo. The size."]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_sections_without_titles():
     assert doxygen.translated(["@section errors", "It fails."]) == ["## errors", "It fails."]
     assert doxygen.translated([r"\subsection details"]) == ["### details"]

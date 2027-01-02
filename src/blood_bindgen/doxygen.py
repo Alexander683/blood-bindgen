@@ -211,7 +211,8 @@ TITLES = {
 RETVAL = r"\s+(?:#|::)?([^\s:]+):?"
 PARAM_PREFIX = r"(?:\s*(?:\[[\w, ]+\]|\{[\w, ]+\})\s*|\s+)"
 PARAM_DESCRIPTION = r":?\s+(?:-\s+)?(?=\S)"
-PARAM = PARAM_PREFIX + r"(?:\*(?=\w))?(\w+(?:->\w+)*(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.)" + PARAM_DESCRIPTION
+PARAM_NAME = r"\w+(?:(?:->|\.)\w+)*(?:\[\d*\])?(?:,[ \t]*\w+(?:(?:->|\.)\w+)*)*"
+PARAM = PARAM_PREFIX + rf"(?:\*(?=\w))?({PARAM_NAME}|\.\.\.)" + PARAM_DESCRIPTION
 TICKED_PARAM = re.compile(rf"{PARAM_PREFIX}({ASIDE}(\d+){ASIDE}){PARAM_DESCRIPTION}")
 HEADING = r"\s+(?:\S+\s+)?(\S.*?)\s*$"
 # (commands, what follows, what to write). Of two rows for a command, the first that matches counts.
@@ -845,9 +846,8 @@ INLINE_TAG = re.compile(
     rf"(?:(?!{BLANK}|(?(code)(?!)|<(?P=tag)(?=[ \t>]))).)*?</(?P=tag)>"
 )
 
-
 BARE_PARAM = re.compile(
-    rf"\s*[@\\](?:t?param{PARAM_PREFIX}(?:\*(?=\w))?(?:\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.):?(?:\s+-)?"
+    rf"\s*[@\\](?:t?param{PARAM_PREFIX}(?:\*(?=\w))?(?:{PARAM_NAME}|\.\.\.):?(?:\s+-)?"
     rf"|(?i:retval){RETVAL}|li|arg)\s*$"
 )
 
