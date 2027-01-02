@@ -9,6 +9,7 @@
 - Doxygen titles such as `@note` followed directly by an inline command like `@c` now keep a space after the title (by @nikhiljangid120).
 - Doxygen `%Word` link-suppression markers now drop the leading `%` in doc comments (by @JoelObinnaEze).
 - Doc comments translate HTML `<del>`, `<s>` and `<strike>` tags with attributes into Markdown strikethrough (by @zgndia).
+- Doc comments replace HTML `<img>` tags in prose with their `alt` text (leaving code spans, `@code` blocks, and fences unchanged).
 
 ## 1.0.2 (released 2027-01-01)
 
