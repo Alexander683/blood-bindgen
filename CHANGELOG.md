@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doc comments hide inline Doxygen `@anchor` labels outside code examples (by @ihprokinguni2042-crypto).
 - Doxygen inline formulas with `@f(` and `@f)` (or `\f(` and `\f)`) now become Markdown code spans in doc comments (by @loaff123).
 - Doxygen `@retval` drops the dash between a return value and its description, as in `@retval 0 - on success` (by @JoelObinnaEze).
 - HTML `&mdash;` and `&ndash;` entities now render as `-` in doc comments (by @JoelObinnaEze).
@@ -16,7 +17,6 @@
 - `generate` binds a struct that ends in a zero-length array, without the array and with a line that says so.
 - When an include is missing and it is next to the header or above it, the `fix` names the folder to pass with `-I`.
 - Added a `pcre` example that reads the groups of a match.
-- Doc comments hide inline Doxygen `@anchor` labels outside code examples.
 - Doxygen `-#` list items become numbered Markdown items (by @pxlxn).
 - HTML comments are hidden in translated documentation outside code examples (by @pxlxn).
 - Doc comments drop the dash between a parameter name and its description, as in `@param n - the size` (by @gravion-ux).
