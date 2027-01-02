@@ -44,8 +44,8 @@ If a function is missing, look for its name in `report.json`:
 | `variadic` | Add `--variadic 'FUNCTION=TYPE,...'` for each call that you need, with `i32`, `u32`, `i64`, `u64`, `f64`, `str` or `ptr`. The function is `FUNCTION_TYPE_...` |
 | `inline`, `static inline`, `variadic function that needs a wrapper`, `va_list`, `function-like macro`, `array parameter`, `returns a function pointer`, `pointer to a function pointer`, `no prototype`, `calling convention` | Write a C function with a plain signature that calls it (below) |
 | `packed or aligned struct`, `packed or aligned union`, `anonymous struct`, `bit-field NAME in a union`, `const bit-field NAME`, `unaligned member NAME`, `const unaligned member NAME`, `empty struct`, `empty union`, `over 256 KiB` | Write C functions that read and write the value |
-| `by-value struct with bit-fields or packed members` | Add `--wrap`. In a callback, write a C function that takes a pointer to it |
-| `callback without a fixed prototype`, `type NAME`, `by-value field of unsupported type NAME`, `zero-length array`, `clang loses bytes of this union when it is passed by value`, `transparent union that C passes as its first member` | Write a C function that takes a pointer or plain values |
+| `by-value struct with bit-fields or packed members`, `by-value struct with a zero-length array` | Add `--wrap`. In a callback, write a C function that takes a pointer to it |
+| `callback without a fixed prototype`, `type NAME`, `by-value field of unsupported type NAME`, `zero-length array`, `clang loses bytes of this union when it is passed by value`, `GCC and clang pass this struct in different registers`, `transparent union that C passes as its first member` | Write a C function that takes a pointer or plain values |
 | `unavailable` | Nothing to bind: C refuses to call it |
 | `hidden symbol` | Nothing to bind: the library does not export it |
 | `Blood has its own function with this symbol`, `symbol that Blood cannot write`, `name that C cannot refer to` | Write a C function with another name that calls it |

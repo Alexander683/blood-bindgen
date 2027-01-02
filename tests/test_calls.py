@@ -363,3 +363,54 @@ def test_verify_tells_apart_what_blood_refuses(tmp_path):
     edit(tmp_path / "out/src/bindings.blood", "pub extern", "pub fn s.copy(s: s) -> i32 { s.a }\npub extern")
     code, out, _ = cli("verify", "out", cwd=tmp_path)
     assert (code, out["error"]) == (1, "Blood rejects the bindings"), out
+
+
+BY_VALUE_HEADER = """
+struct flags { unsigned a : 3; unsigned b : 5; };
+struct __attribute__((packed)) tagged { char tag; int more[0]; };
+const struct flags make_flags(int a);
+#define make(a) make_flags(a)
+int read_flags(struct flags f, struct flags g);
+#define read_both read_flags
+struct tagged next(struct tagged t);
+int in_order(int a, struct tagged t, int b);
+"""
+
+BY_VALUE_SOURCE = """
+#include "byvalue.h"
+const struct flags make_flags(int a) { struct flags f = {a, a + 1}; return f; }
+int read_flags(struct flags f, struct flags g) { return f.a * 1000 + f.b * 100 + g.a * 10 + g.b; }
+struct tagged next(struct tagged t) { t.tag++; return t; }
+int in_order(int a, struct tagged t, int b) { return a * 100 + t.tag * 10 + b; }
+"""
+
+BY_VALUE_TESTS = """namespace byvalue
+
+test "structs that Blood passes through a pointer" {
+    provide { C } {
+        let (f, g) = (flags.zero(), flags.zero())
+        C.make_flags(1, mut f)
+        C.make(3, mut g)
+        assert C.read_both(f, g) == 1234
+        let t = tagged.zero()
+        C.next(tagged { tag: 4 }, mut t)
+        assert t.tag == 5 && C.in_order(1, t, 3) == 153
+    }
+}
+"""
+
+
+@needs_blood
+def test_wrappers_that_take_and_fill_structs(tmp_path):
+    (tmp_path / "byvalue.h").write_text(BY_VALUE_HEADER)
+    code, out, _ = cli("generate", "byvalue.h", "--name", "byvalue", "--wrap", "-o", "out", cwd=tmp_path)
+    assert (code, out["skipped"]) == (0, {}), out
+    code, out, _ = cli("verify", "out", cwd=tmp_path)
+    assert code == 0, out
+    package = tmp_path / "out"
+    edit(package / "package.blood", 'c_sources: ["', 'c_sources: ["byvalue.c", "')
+    (package / "byvalue.h").write_text(BY_VALUE_HEADER)
+    (package / "byvalue.c").write_text(BY_VALUE_SOURCE)
+    (package / "src/byvalue_tests.blood").write_text(BY_VALUE_TESTS)
+    r = subprocess.run(["blood", "test", "--db", tmp_path / ".store"], cwd=package, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr

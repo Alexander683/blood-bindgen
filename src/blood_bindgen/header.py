@@ -52,6 +52,7 @@ from .model import (
     Struct,
     Void,
     has_storage,
+    has_tail,
 )
 
 # A header may hold bytes that are not UTF-8, in a comment or a string, and reading such a token would raise.
@@ -524,6 +525,7 @@ class Reader:
                 members,
                 union,
                 unnamed,
+                name in self.trailing,
             )
         except Skip as e:
             # Nothing would check the types named inside a record that is left out.
@@ -565,7 +567,7 @@ class Reader:
                 value = fixed(self.scalar(f.type)) if field else None
             elif not union and f is last and len(members) > 1 and empty_array(f.type):
                 # Zero bytes at the end, where C puts more data: only who has the address of the struct can reach it.
-                self.trailing[name] = f"In C, the array `{field}` follows the last field."
+                self.trailing[name] = f"In C, the array `{field}` follows the last field, at byte {offset // 8}."
                 continue
             else:
                 value = self.value(f.type, True, (name, field), made)
@@ -622,6 +624,8 @@ class Reader:
             if name not in self.lib.structs:
                 raise Skip(f"by-value field of unsupported type {t.spelling}")
             if not in_struct and has_storage(self.lib.structs, Record(name)):
+                if has_tail(self.lib.structs, Record(name)):
+                    raise Skip("by-value struct with a zero-length array")
                 raise Skip("by-value struct with bit-fields or packed members")
             return Record(name)
         scalar = self.scalar(t)
@@ -633,8 +637,15 @@ class Reader:
         """A struct that C passes by value and Blood cannot: a wrapper can take or fill it through a pointer."""
         if t.get_canonical().kind != T.RECORD:
             return None
-        record = Record(self.record(t))
-        return record if record.name in self.lib.structs and has_storage(self.lib.structs, record) else None
+        record, structs = Record(self.record(t)), self.lib.structs
+        if record.name not in structs or not has_storage(structs, record):
+            return None
+        if not target.arm() and t.get_size() <= 16:
+            if layout.loses_bytes(structs, record):
+                raise Skip("clang loses bytes of this union when it is passed by value")
+            if layout.disputed(t):
+                raise Skip("GCC and clang pass this struct in different registers")
+        return record
 
     def callback(self, p) -> Callback:
         f = p.get_canonical()
@@ -749,7 +760,9 @@ class Reader:
         text = probes.preprocess(source, self.cflags) if macros else ""
         lines = re.findall(r'^"(\w+)" (\w+)$', text, re.M | re.ASCII)
         found = [(name, bound[target]) for name, target in lines if target in bound]
-        found += [(n, bound[t]) for n, t, c in wrappers if t in bound and len(bound[t].params) == c]
+        found += [
+            (n, bound[t]) for n, t, c in wrappers if t in bound and sum(p.how != "result" for p in bound[t].params) == c
+        ]
         # `variadic` is the C name that `verify` asks clang for: it #undefs every macro first.
         # A wrapped one gets a wrapper of its own, with the same call in it.
         taken = self.taken | self.linked | {f.symbol for f in self.lib.functions}
@@ -907,7 +920,7 @@ class Reader:
                     if static or isinstance(f.result, Callback) or indirect:
                         if name in self.shapes:  # a wrapper cannot pass on `...`
                             raise Skip("variadic function that needs a wrapper")
-                        wrap.function(self.package, d, f, self.taken, given_back)
+                        wrap.function(self.package, d, f, self.taken, given_back and lib.structs[given_back.name])
                     # `__asm__` can give any string; Blood takes less, and a quote would end the literal.
                     if names.unwritable(name) or not re.fullmatch(r"[A-Za-z_][\w.]*", f.symbol, re.ASCII):
                         raise Skip("symbol that Blood cannot write")
