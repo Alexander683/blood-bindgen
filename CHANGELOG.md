@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
 - Doxygen `@brief:` and `@short:` now keep just the summary text, as they do without the colon (by @TPOALOS).
 ## 1.0.2 (released 2027-01-01)
 
