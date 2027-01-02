@@ -143,7 +143,7 @@ ITEMS = [  # each starts a line of its own, also after some text
     *((name, ":?", f"{name.capitalize()}:") for name in SAME_TITLE.split()),
 ]
 LINES = [  # only at the start of a line
-    ("brief short", r"\s+|$", ""),
+    ("brief short", r":?(?:\s+|$)", ""),
     ("par", r"\s+(.+?)\s*$", r"**\1**"),
     ("par", r"$", ""),
     ("section", HEADING, r"## \1"),
@@ -231,11 +231,17 @@ INLINE = [
     (rf"\[([^\[\]]+)\]\({REF}\)", r"\1"),
     (rf"(?<!\w){LINK}", target),
     (rf"(?<!\w){REF}", target),
+    (
+        rf"{SPAN}|(?is:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)+?</(?P=tag)\s*>)"
+        rf"""|(?i:href\s*=\s*"[^"\n]*"|href\s*=\s*'[^'\n]*'|https?://[^\s<>"']+)|(?<!\w)\[[^\[\]\n]+\]\([^)\s]+\)"""
+        rf"|(?<![\\\w%])%(?P<plain>[A-Za-z_]\w*)",
+        lambda m: m["plain"] or m[0],
+    ),
     (r"\\(--|::|[%#&$\x22.=])", r"\1"),
     # Not around a code span, nor over a blank line.
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
-        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)"
+        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
         rf"|(?i:</?(?:center|small|span){HTML_ATTRIBUTES}>)|&(?:quot|amp|mdash|ndash);",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else entities(m[0], angle=False),
     ),
@@ -245,7 +251,8 @@ INLINE = [
     ),
     (EMPHASIS, emphasis),
     (
-        rf"(?i)<(?P<tag>del|s|strike)>((?:(?!{BLANK}|</?(?:del|s|strike)>)[^`{ASIDE}])+)</(?P=tag)>",
+        rf"(?i)<(?P<tag>del|s|strike){HTML_ATTRIBUTES}>"
+        rf"((?:(?!{BLANK}|</?(?:del|s|strike)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>",
         lambda m: f"~~{m[2].strip()}~~" if m[2].strip() and "~~" not in m[2] else m[0],
     ),
     (
@@ -398,7 +405,10 @@ def block(line: str) -> str | None:
             return None
         for follows, write in STARTS.get(m[2], ()):
             if found := follows.match(line, m.end()):
-                return block((m[1] + found.expand(write) + line[found.end() :]).rstrip())
+                rest = line[found.end() :]
+                if write.endswith(":") and rest.startswith(("@", "\\")):
+                    rest = " " + rest
+                return block((m[1] + found.expand(write) + rest).rstrip())
     return line
 
 

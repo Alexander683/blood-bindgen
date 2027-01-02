@@ -1277,6 +1277,12 @@ def test_doxygen_structural_and_conditional_directives(prefix):
         # Java has a `{@code x}` that needs no `@endcode`.
         ("An array of {@code n} boxes.\n@param n how many", "An array of `n` boxes.\n`n`: how many"),
         ("@brief\nOpens it.", "Opens it."),
+        ("@brief: Opens the file.", "Opens the file."),
+        ("\\brief:\nOpens it.", "Opens it."),
+        ("@short: Summary.", "Summary."),
+        ("@brief::name", "@brief::name"),
+        ("`@brief: example`\n```\n@brief: example\n```", "`@brief: example`\n```\n@brief: example\n```"),
+        ("@code\n@brief: example\n@endcode", "```c\n@brief: example\n```"),
         ("@code\nreturn x@endcode\n@note N", "```c\nreturn x\n```\nNote: N"),
         # A region may begin and end in the middle of a line.
         ("The line \\htmlonly<b>-1</b> to\n2\\endhtmlonly into two.", "The line\ninto two."),
@@ -1471,6 +1477,15 @@ def test_html_strikethrough():
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", tags, "@endcode"]) == ["```c", tags, "```"]
     assert doxygen.translated(["<s>one", "", "two</s>"]) == ["<s>one", "", "two</s>"]
+
+
+def test_html_strikethrough_with_attributes():
+    tags = '<del class="old">legacy</del> <s id="x">old</s> <strike data-k="a>b">older</strike>'
+    assert doxygen.translated([tags]) == ["~~legacy~~ ~~old~~ ~~older~~"]
+    assert doxygen.translated(['<s id="x">one', "", "two</s>"]) == ['<s id="x">one', "", "two</s>"]
+    literal = [f"`{tags}`", "```html", tags, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", tags, "@endcode"]) == ["```c", tags, "```"]
 
 
 def test_html_links():
@@ -1815,6 +1830,44 @@ def test_doxygen_c_array_index():
     assert doxygen.translated(["Keep `@c argv[1]` literal."]) == ["Keep `@c argv[1]` literal."]
     assert doxygen.clean(["@code", "@c argv[1]", "@endcode"]) == "```c\n@c argv[1]\n```"
     assert doxygen.translated(["```c", "@c argv[1]", "```"]) == ["```c", "@c argv[1]", "```"]
+
+
+def test_doxygen_note_before_inline_command():
+    assert doxygen.translated(["@note@c NULL is allowed."]) == ["Note: `NULL` is allowed."]
+    assert doxygen.translated([r"\note\c NULL is allowed."]) == ["Note: `NULL` is allowed."]
+    assert doxygen.translated(["@note @c NULL is allowed."]) == ["Note: `NULL` is allowed."]
+    assert doxygen.translated(["Keep `@note@c NULL` literal."]) == ["Keep `@note@c NULL` literal."]
+    assert doxygen.clean(["@code", "@note@c NULL", "@endcode"]) == "```c\n@note@c NULL\n```"
+    assert doxygen.translated(["```c", "@note@c NULL", "```"]) == ["```c", "@note@c NULL", "```"]
+
+
+def test_doxygen_percent_link_suppressor():
+    line = "Use %Buffer here."
+    assert doxygen.translated([line]) == ["Use Buffer here."]
+    assert doxygen.translated(
+        ["100% sure", r"\%Buffer", "<code>%d</code>", "<code>%Buffer</code>", "<code>%Buffer</code >"]
+    ) == [
+        "100% sure",
+        "%Buffer",
+        "`%d`",
+        "`%Buffer`",
+        "`%Buffer`",
+    ]
+    assert doxygen.translated(['@c "%d"', '@p "%s"', "[x](https://x.org/%foo)", "https://x.org/%foo"]) == [
+        '`"%d"`',
+        '`"%s"`',
+        "[x](https://x.org/%foo)",
+        "https://x.org/%foo",
+    ]
+    assert doxygen.translated(['<a href="https://x.org/%foo">%Bar</a>']) == ["[Bar](https://x.org/%foo)"]
+    assert doxygen.translated(['<a HREF="path/%Bar">link</a>', "[x](docs/%Bar.html)", "HTTPS://x.org/%Bar"]) == [
+        "[link](path/%Bar)",
+        "[x](docs/%Bar.html)",
+        "HTTPS://x.org/%Bar",
+    ]
+    literal = [f"`{line}`", "`%d`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
 def test_doxygen_arg_items():
