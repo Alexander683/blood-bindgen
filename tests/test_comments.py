@@ -2585,3 +2585,12 @@ def test_docbook_quote_tag():
     literal = [f"`{line}`", "```xml", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
+
+
+def test_docbook_keyboard_tags():
+    text = "Press <keycap>Enter</keycap> or <keysym>Esc</keysym>."
+    assert doxygen.translated([text]) == ["Press `Enter` or `Esc`."]
+    assert doxygen.translated(["<keycap>Esc</keysym>"]) == ["<keycap>Esc</keysym>"]
+    literal = [f"`{text}`", "```xml", text, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
