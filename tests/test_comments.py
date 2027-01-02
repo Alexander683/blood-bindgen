@@ -1884,3 +1884,26 @@ def test_doxygen_percent_link_suppressor():
     literal = [f"`{line}`", "`%d`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_javadoc_value_inline_tag():
+    assert doxygen.translated(["Defaults to {@value MAX_LEN}."]) == ["Defaults to `MAX_LEN`."]
+    assert doxygen.translated(["See {@value Foo#BAR} for details."]) == ["See `Foo#BAR` for details."]
+    literal = [
+        "`Defaults to {@value MAX_LEN}.`",
+        "```",
+        "Defaults to {@value MAX_LEN}.",
+        "```",
+        "@code",
+        "Defaults to {@value MAX_LEN}.",
+        "@endcode",
+    ]
+    assert doxygen.translated(literal) == [
+        "`Defaults to {@value MAX_LEN}.`",
+        "```",
+        "Defaults to {@value MAX_LEN}.",
+        "```",
+        "```c",
+        "Defaults to {@value MAX_LEN}.",
+        "```",
+    ]

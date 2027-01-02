@@ -12,6 +12,7 @@
 
 - Doxygen comments now render `<i>` and `<em>` tags with attributes as Markdown italics (by @Kswami3).
 
+- Javadoc `{@value ...}` tags now render as inline code spans in doc comments (by @Sinchu-xD).
 - Doc comments now render inline `@subpage` references like `@ref` in lists and prose (by @mmelika).
 ## 1.0.2 (released 2027-01-01)
 
