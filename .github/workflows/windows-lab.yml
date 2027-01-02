@@ -30,8 +30,27 @@ jobs:
         shell: bash
         run: |
           mkdir t && cd t && printf 'int f(_Bool a, unsigned char c, short s);\n_Bool g(void);\nstruct a { char x[3]; }; struct b { double d; float f; }; struct c { int x; };\nstruct a ga(struct a v); struct b gb(struct b v); struct c gc(struct c v);\n' > d.h
-          printf '#include "d.h"\nvoid *t[] = {f, g, ga, gb, gc};\n' | clang -S -emit-llvm -o - -x c - -I. | grep '^declare'
-          blood-bindgen generate d.h --name d -o out && blood-bindgen verify out || true
+          blood-bindgen generate d.h --name d -o out && blood-bindgen verify out
+          python - <<'PY'
+          import pathlib, tempfile
+          from blood_bindgen import probes, values
+          from blood_bindgen.header import Reader
+          import sys; sys.path.insert(0, "../tests")
+          from test_check import CPP_CONSTANTS, CPP_VALUES
+          with tempfile.TemporaryDirectory() as td:
+              p = pathlib.Path(td) / "x.hpp"
+              p.write_text(CPP_CONSTANTS, encoding="utf-8")
+              r = Reader(str(p), std="c++20")
+              cflags = [*r.cflags, "-x", r.language]
+              macros = {c.spelling: c for c in r.top if c.kind.name == "MACRO_DEFINITION" and c.location.file}
+              theirs, exprs, why = values.cpp_names(r, cflags, list(CPP_VALUES), macros)
+              print("exprs:", sorted(exprs.items())[:8], "why:", why)
+              try:
+                  vals, moved = probes.evaluate(r.header, cflags, list(dict.fromkeys(exprs.values())))
+                  print("vals:", len(vals), "moved:", moved)
+              except Exception as e:
+                  print("EVAL ERR:", type(e).__name__, e, getattr(e, "details", None))
+          PY
       - name: Suite
         shell: bash
         run: pytest -q -n auto -p no:cacheprovider --color=no --tb=short > suite.txt 2>&1; tail -3 suite.txt

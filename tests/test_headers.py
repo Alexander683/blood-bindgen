@@ -14,9 +14,11 @@ import sys
 import pytest
 from test_cli import cli, generated, needs_blood
 
+from blood_bindgen import target
+
 ARCH = {"amd64": "x86-64", "x86_64": "x86-64"}.get(platform.machine().lower(), platform.machine().replace("_", "-"))
 PLATFORM = "apple" if sys.platform == "darwin" else ARCH
-PLATFORMS = {"", PLATFORM, "windows" if sys.platform == "win32" else "unix"}
+PLATFORMS = {"", PLATFORM, "windows" if sys.platform == "win32" else "unix", *(["sysv"] if target.sysv() else [])}
 HEADERS = sorted((pathlib.Path(__file__).parent / "headers").glob("*.h"))
 LP64_ONLY = {"aligned_typedefs", "own_size_types", "packed_struct", "wrapped_in_other_registers"}
 

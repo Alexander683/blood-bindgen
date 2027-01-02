@@ -12,7 +12,7 @@ union bits { int a : 3; int b; };
 union __attribute__((packed)) packed { int i; char c[5]; };
 // skipped: none: empty union
 union none {};
-// skipped on x86-64: holes: clang loses bytes of this union when it is passed by value
+// skipped on sysv: holes: clang loses bytes of this union when it is passed by value
 typedef union { struct { float a; double b; } s; float f[4]; } holes;
 typedef union { struct { int a; long b; } s; int i[4]; } integer_holes;
 typedef union { struct { float a, b; double c; } s; float two[2]; float one; double d[2]; } no_holes;

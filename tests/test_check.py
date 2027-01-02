@@ -1690,7 +1690,7 @@ NO_COPY_T = f"struct T {{ {NO_COPY.replace('S', 'T')} int a; }};"
             "x.cpp",
             'enum id {}; extern "C" id f(id a);',
             "fn f(a: u32) -> u32" if sys.platform == "win32" else "fn f(a: i32) -> i32",
-            "unchecked",
+            "incorrect" if sys.platform == "win32" else "unchecked",
         ),
         (
             "x.cpp",
