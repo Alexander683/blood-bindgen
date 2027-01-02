@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen `@param` entries with a backticked name now render with a single code span around the name (by @TPOALOS).
 ## 1.0.2 (released 2027-01-01)
 
 - Official Windows (x86-64) support for `check`, `generate` and `verify`: LLP64 `long`/`off_t`/`wchar_t` sizes, Win64 ABI bool/struct rules, MSVC C++ constant evaluation, CRLF macro continuations, UTF-8 I/O, and `windows-2025` CI coverage (2,212 tests passing with Blood 0.0.30).
@@ -13,7 +14,6 @@
 - Doxygen `@return - the size` now renders as `Returns: the size` while `@return -1` keeps its minus sign (by @TPOALOS).
 - Doc comments hide inline Doxygen `@anchor` labels outside code examples (by @ihprokinguni2042-crypto).
 - Doxygen inline formulas with `@f(` and `@f)` (or `\f(` and `\f)`) now become Markdown code spans in doc comments (by @loaff123).
-- Doxygen `@param` entries with a backticked name now render with a single code span around the name.
 - Javadoc links such as `{@link io_close}` now show the target as inline code or the supplied label in doc comments (by @rishikrrontala-bot).
 - Doxygen `@retval` drops the dash between a return value and its description, as in `@retval 0 - on success` (by @JoelObinnaEze).
 - Parameter names keep their array suffix in doc comments, including `out[]` and `out[4]` (by @pxlxn).
