@@ -2155,3 +2155,10 @@ def test_html_underline_and_ins():
     literal = [f"`{line}`", "```html", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+def test_html_apos_entity():
+    assert doxygen.translated(["Write &quot; and &apos; here."]) == ["Write \" and ' here."]
+    assert doxygen.translated(["<code>it&apos;s</code>"]) == ["`it's`"]
+    assert doxygen.translated(["Keep `&apos;` literal."]) == ["Keep `&apos;` literal."]
+    assert doxygen.clean(["@code", "it&apos;s", "@endcode"]) == "```c\nit&apos;s\n```"
+    assert doxygen.translated(["```c", "it&apos;s", "```"]) == ["```c", "it&apos;s", "```"]
