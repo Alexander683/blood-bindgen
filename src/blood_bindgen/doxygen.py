@@ -303,7 +303,7 @@ INLINE = [
     (
         rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:center|font|mark|small|span){HTML_ATTRIBUTES}>)|&(?:{'|'.join(NAMED_ENTITIES)});",
+        rf"|(?i:</?(?:aside|main|center|font|mark|small|span){HTML_ATTRIBUTES}>)|&(?:{'|'.join(NAMED_ENTITIES)});",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else entities(m[0], angle=False),
     ),
     (
