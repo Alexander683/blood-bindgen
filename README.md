@@ -1,7 +1,7 @@
 # blood-bindgen
 
 [![ci](https://github.com/DiegoCraft26/blood-bindgen/actions/workflows/ci.yml/badge.svg)](https://github.com/DiegoCraft26/blood-bindgen/actions/workflows/ci.yml)
-[![pypi](https://img.shields.io/pypi/v/blood-bindgen)](https://pypi.org/project/blood-bindgen/)
+[![pypi](https://img.shields.io/pypi/v/blood-bindgen?cacheSeconds=3600)](https://pypi.org/project/blood-bindgen/)
 [![license](https://img.shields.io/github/license/DiegoCraft26/blood-bindgen)](https://github.com/DiegoCraft26/blood-bindgen/blob/main/LICENSE)
 
 **A wrong C binding can compile in [Blood](https://github.com/anomalyco/blood), run, and give wrong numbers.**

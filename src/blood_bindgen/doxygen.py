@@ -186,8 +186,28 @@ def emphasis(m: re.Match) -> str:
     return f"{mark}{re.sub(EMPHASIS, emphasis, words)}{mark}"
 
 
-def entities(text: str) -> str:
-    return re.sub(r"&(lt|gt|quot|amp);", lambda m: {"lt": "<", "gt": ">", "quot": '"', "amp": "&"}[m[1]], text)
+NUMERIC_ENTITY = r"&#(?:[0-9]+|[xX][0-9a-fA-F]+);"
+
+
+def numeric_entity(m: re.Match, *, angle: bool = False) -> str:
+    raw = m[0][2:-1]
+    is_hex = raw[0] in "xX"
+    digits = (raw[1:] if is_hex else raw).lstrip("0") or "0"
+    if len(digits) > 3:
+        return m[0]
+    code = int(digits, 16 if is_hex else 10)
+    if 32 <= code <= 126 and (angle or code not in (60, 62)) and not (angle and code == 96):
+        return chr(code)
+    return m[0]
+
+
+def entities(text: str, *, angle: bool = True) -> str:
+    named = {"quot": '"', "amp": "&", **({"lt": "<", "gt": ">"} if angle else {})}
+    return re.sub(
+        rf"&({'|'.join(named)});|{NUMERIC_ENTITY}",
+        lambda m: named[m[1]] if m[1] else numeric_entity(m, angle=angle),
+        text,
+    )
 
 
 # (pattern, what to write), in this order. Code spans, formulas and escapes such as `@@` are already set aside.
@@ -204,7 +224,7 @@ INLINE = [
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp);",
-        lambda m: f"`{entities(m[2])}`" if m[2] else entities(m[0]),
+        lambda m: f"`{entities(m[2])}`" if m[2] else entities(m[0], angle=False),
     ),
     (EMPHASIS, emphasis),
     (
@@ -215,6 +235,15 @@ INLINE = [
         rf"""(?i)<a\s+href=(?P<q>["'])(?P<url>[^\s()"'<>`{ASIDE}]+)(?P=q)[^>]*>"""
         rf"""(?P<text>(?:(?!{BLANK}|</a>)[^`{ASIDE}])+?)</a>""",
         lambda m: f"[{m['text'].strip()}]({m['url']})" if m["text"].strip() else m[0],
+    ),
+    (
+        rf"{SPAN}|(?P<link>(?<!\w)\[[^\[\]\n]+\])(?P<url>\([^)\s]+\))|{NUMERIC_ENTITY}",
+        lambda m: (
+            re.sub(rf"{SPAN}|{NUMERIC_ENTITY}", lambda x: numeric_entity(x) if x[0][0] == "&" else x[0], m["link"])
+            + m["url"]
+            if m["link"]
+            else (numeric_entity(m) if m[0][0] == "&" else m[0])
+        ),
     ),
 ]
 
