@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
+- Doxygen headings without a title use the section name (by @pxlxn).
 - Doc comments keep the text inside HTML `<mark>` and `<font>` without the formatting tags (by @mohitkatal).
 ## 1.0.2 (released 2027-01-01)
 
