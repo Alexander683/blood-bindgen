@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Strip HTML `<div>` and `<wbr>` tags (by @nikhiljangid120).
 - Doc comments keep only the text inside HTML `<header>` and `<footer>` tags (by @PolishLithuanianCommonwealth).
 - Strip HTML `<figure>` and `<figcaption>` tags (by @nikhiljangid120).
 - Strip HTML `<aside>` and `<main>` layout tags (by @nikhiljangid120).

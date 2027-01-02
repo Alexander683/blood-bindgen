@@ -116,6 +116,7 @@ PLAIN_TAGS = (
     "dfn",
     "figcaption",
     "figure",
+    "div",
     "font",
     "main",
     "footer",
@@ -125,6 +126,7 @@ PLAIN_TAGS = (
     "small",
     "span",
     "time",
+    "wbr",
 )
 PLAIN_TAG = "|".join(PLAIN_TAGS)
 # Quoted attribute values can contain a greater-than sign.
