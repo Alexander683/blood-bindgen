@@ -130,7 +130,7 @@ TITLES = {
     "See also": "see sa seealso",
 }
 PARAM = r"(?:\s*\[[\w, ]+\]\s*|\s+)(?:\*(?=\w))?(\w+(?:\[\d*\])?(?:,\w+)*|\.\.\.):?\s+(?:-\s+)?(?=\S)"
-HEADING = r"\s+\S+\s+(.+?)\s*$"
+HEADING = r"\s+(?:\S+\s+)?(\S.*?)\s*$"
 # (commands, what follows, what to write). Of two rows for a command, the first that matches counts.
 ITEMS = [  # each starts a line of its own, also after some text
     ("param tparam", PARAM, r"`\1`: "),
@@ -225,7 +225,7 @@ INLINE = [
         r"|[ \t]+[@\\]anchor[ \t]+\w+(?:[.:-]\w+)*(?!\S)",
         lambda m: m[0] if m[1] else "",
     ),
-    (r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'|[-*]?\w+(?:(?:::|\.|->|/)\w+)*)", r"`\1`"),
+    (r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'|[-*]?\w+(?:(?:::|\.|->|/)\w+|\[\w*\])*)", r"`\1`"),
     (r"(?<!\w)[@\\]b (\w+(?:-\w+)*)", r"**\1**"),
     (r"(?<!\w)[@\\](?:em|e|i) (\w+(?:-\w+)*)", r"*\1*"),
     (rf"\[([^\[\]]+)\]\({REF}\)", r"\1"),
