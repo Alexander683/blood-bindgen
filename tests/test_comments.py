@@ -1788,3 +1788,13 @@ def test_presentational_html_in_prose():
     assert doxygen.translated(['<code><span class="x">file</span></code>']) == ['`<span class="x">file</span>`']
     assert doxygen.translated(["<code>users' &lt;span&gt;</code>"]) == ["`users' <span>`"]
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+
+
+def test_html_list_tags_with_attributes():
+    line = '<ul class="compact"><li id="a">First</li><li>Second</li></ul>'
+    assert doxygen.translated([line]) == ["- First", "- Second"]
+    ordered = '<OL start="2"><li value="5" data-x="a>b">Five</li></OL>'
+    assert doxygen.translated([ordered]) == ["- Five"]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    for start, end in [("@code", "@endcode"), ("```", "```")]:
+        assert line in doxygen.translated([start, line, end])

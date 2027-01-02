@@ -404,14 +404,15 @@ def block(line: str) -> str | None:
 
 def html_items(lines: list[str]) -> list[str]:
     """Split HTML list items after code regions have been set aside."""
+    attrs = r"""(?:\s+(?:[^>"']|"[^"]*"|'[^']*')*)?"""
     out = []
     for line in lines:
-        if not re.search(r"</?(?:ul|ol|li)>", line, re.I):
+        if not re.search(rf"</?(?:ul|ol|li){attrs}>", line, re.I):
             out.append(line)
             continue
         indent = line[: len(line) - len(line.lstrip())]
-        text = re.sub(r"</?(?:ul|ol)>|</li>", "\n", line, flags=re.I)
-        text = re.sub(r"<li>[ \t]*", "\n- ", text, flags=re.I)
+        text = re.sub(rf"</?(?:ul|ol){attrs}>|</li>", "\n", line, flags=re.I)
+        text = re.sub(rf"<li{attrs}>[ \t]*", "\n- ", text, flags=re.I)
         out.extend(indent + part.strip() for part in text.splitlines() if part.strip())
     return out
 
