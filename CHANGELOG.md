@@ -10,6 +10,8 @@
 - Doxygen `%Word` link-suppression markers now drop the leading `%` in doc comments (by @JoelObinnaEze).
 - Doc comments translate HTML `<del>`, `<s>` and `<strike>` tags with attributes into Markdown strikethrough (by @zgndia).
 
+- Doxygen comments now render `<i>` and `<em>` tags with attributes as Markdown italics (by @Kswami3).
+
 - Doxygen `@param` and `@tparam` with the description on the next line are formatted as parameter entries (by @jaxels1).
 ## 1.0.2 (released 2027-01-01)
 
