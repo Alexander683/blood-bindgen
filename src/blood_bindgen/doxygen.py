@@ -94,6 +94,8 @@ CODE_TAGS = (
     "command",
     "classname",
     "structname",
+    "systemitem",
+    "uri",
 )
 CODE_TAG = "|".join(CODE_TAGS)
 # Quoted attribute values can contain a greater-than sign.
