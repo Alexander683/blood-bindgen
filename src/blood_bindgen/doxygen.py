@@ -118,6 +118,8 @@ PLAIN_TAGS = (
     "figure",
     "font",
     "main",
+    "footer",
+    "header",
     "mark",
     "section",
     "small",
