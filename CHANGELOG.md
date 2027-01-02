@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- DocBook `<quote>` tags now wrap their text in double quotes in doc comments, like `<q>` (by @PolishLithuanianCommonwealth).
 - Apple HeaderDoc `@method` and `@constant` header lines are omitted from generated doc comments, like `@function` (by @PolishLithuanianCommonwealth).
 - Apple HeaderDoc `@textblock` / `@/textblock` regions now render as fenced code blocks in doc comments (by @PolishLithuanianCommonwealth).
 - Doc comments render DocBook `<signal>` and `<property>` names as inline code (by @priyanshuarc).

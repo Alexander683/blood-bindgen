@@ -2573,3 +2573,15 @@ def test_retval_next_line():
         "On error.",
         "```",
     ]
+
+
+def test_docbook_quote_tag():
+    line = "Called <quote>safe mode</quote>."
+    assert doxygen.translated([line]) == ['Called "safe mode".']
+    assert doxygen.translated(['<QUOTE role="term"> raw </quote>']) == ['"raw"']
+    assert doxygen.translated(["<quote>safe</q>"]) == ["<quote>safe</q>"]
+    assert doxygen.translated(["<quote>a <q>b</q> c</quote>"]) == ['<quote>a "b" c</quote>']
+    assert doxygen.translated(["<quote>a</q> b</quote>"]) == ["<quote>a</q> b</quote>"]
+    literal = [f"`{line}`", "```xml", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
