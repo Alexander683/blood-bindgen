@@ -2822,3 +2822,12 @@ def test_qt_braced_parameter_reference(prefix):
     assert doxygen.translated([line]) == ["Copies `count` bytes."]
     literal = [f"`{line}`", "```", line, "```", "@code", line, "@endcode"]
     assert doxygen.translated(literal) == [f"`{line}`", "```", line, "```", "```c", line, "```"]
+
+
+def test_javadoc_inline_return():
+    tag = "{@return the number of bytes read}"
+    assert doxygen.translated([tag]) == ["Returns: the number of bytes read"]
+    assert doxygen.translated([f"Reads it. {tag}."]) == ["Reads it. Returns: the number of bytes read."]
+    literal = [f"`{tag}`", "@code", tag, "@endcode", "```", tag, "```"]
+    assert doxygen.translated(literal) == [f"`{tag}`", "```c", tag, "```", "```", tag, "```"]
+    assert doxygen.translated(["{@return {@code x} bytes}"]) == ["Returns: `x` bytes"]
