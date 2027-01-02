@@ -35,4 +35,7 @@ jobs:
           blood build app.main --emit ir -o e.ll || true; blood build --help | head -60; grep -E '^(declare|target)|= type' e.ll | head -40 || true
       - name: Suite
         shell: bash
-        run: pytest -q -n auto -p no:cacheprovider 2>&1 | tail -150
+        run: pytest -q -n auto -p no:cacheprovider --color=no --tb=short > suite.txt 2>&1; tail -3 suite.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: suite, path: suite.txt}
