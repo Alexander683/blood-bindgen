@@ -180,7 +180,7 @@ def target(m: re.Match) -> str:
 
 
 EMPHASIS = (
-    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em)(?(bold){HTML_ATTRIBUTES})>"
+    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em){HTML_ATTRIBUTES}>"
     rf"(?P<words>(?:(?!{BLANK}|</?(?P=tag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>"
 )
 
@@ -188,8 +188,8 @@ EMPHASIS = (
 def emphasis(m: re.Match) -> str:
     mark = "**" if m["bold"] else "*"
     words = m["words"].strip()
-    same = r"(?i)<(?:i|em)>" if mark == "*" else rf"(?i)<(?:b|strong){HTML_ATTRIBUTES}>"
-    if not words or "*" in words or re.search(same, words):
+    same = "b|strong" if m["bold"] else "i|em"
+    if not words or "*" in words or re.search(rf"(?i)<(?:{same}){HTML_ATTRIBUTES}>", words):
         return m[0]
     # Check for literal stars before adding any for the inner tags. Each match excludes its own tag inside.
     return f"{mark}{re.sub(EMPHASIS, emphasis, words)}{mark}"
@@ -232,11 +232,17 @@ INLINE = [
     (rf"\[([^\[\]]+)\]\({REF}\)", r"\1"),
     (rf"(?<!\w){LINK}", target),
     (rf"(?<!\w){REF}", target),
+    (
+        rf"{SPAN}|(?is:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)+?</(?P=tag)\s*>)"
+        rf"""|(?i:href\s*=\s*"[^"\n]*"|href\s*=\s*'[^'\n]*'|https?://[^\s<>"']+)|(?<!\w)\[[^\[\]\n]+\]\([^)\s]+\)"""
+        rf"|(?<![\\\w%])%(?P<plain>[A-Za-z_]\w*)",
+        lambda m: m["plain"] or m[0],
+    ),
     (r"\\(--|::|[%#&$\x22.=])", r"\1"),
     # Not around a code span, nor over a blank line.
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
-        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)"
+        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
         rf"|(?i:</?(?:center|small|span){HTML_ATTRIBUTES}>)|&(?:quot|amp|mdash|ndash);",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else entities(m[0], angle=False),
     ),
@@ -246,7 +252,8 @@ INLINE = [
     ),
     (EMPHASIS, emphasis),
     (
-        rf"(?i)<(?P<tag>del|s|strike)>((?:(?!{BLANK}|</?(?:del|s|strike)>)[^`{ASIDE}])+)</(?P=tag)>",
+        rf"(?i)<(?P<tag>del|s|strike){HTML_ATTRIBUTES}>"
+        rf"((?:(?!{BLANK}|</?(?:del|s|strike)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>",
         lambda m: f"~~{m[2].strip()}~~" if m[2].strip() and "~~" not in m[2] else m[0],
     ),
     (

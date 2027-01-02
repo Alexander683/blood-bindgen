@@ -1410,6 +1410,12 @@ def test_html_lists_with_optional_end_tags():
     "source, expected",
     [
         ("<b>Not</b> thread safe, <em>see</em> below.", "**Not** thread safe, *see* below."),
+        ('A <em class="x">fast</em> and <i class="y">safe</i> call.', "A *fast* and *safe* call."),
+        ("<I title='a > b'>Read <b>this</b></i>", "*Read **this***"),
+        ("<em><i class=x>nested</i></em>", "<em><i class=x>nested</i></em>"),
+        ("Keep `<i id=x>literal</i>`.", "Keep `<i id=x>literal</i>`."),
+        ("@code\n<em id=x>literal</em>\n@endcode", "```c\n<em id=x>literal</em>\n```"),
+        ("~~~html\n<i class=x>literal</i>\n~~~", "~~~html\n<i class=x>literal</i>\n~~~"),
         ('<strong class="x">Never</strong> call it twice.', "**Never** call it twice."),
         ("<B id='a' title='a > b'>Read <em>this</em></b>", "**Read *this***"),
         ("<b><strong class=x>nested</strong></b>", "<b><strong class=x>nested</strong></b>"),
@@ -1477,6 +1483,15 @@ def test_html_strikethrough():
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", tags, "@endcode"]) == ["```c", tags, "```"]
     assert doxygen.translated(["<s>one", "", "two</s>"]) == ["<s>one", "", "two</s>"]
+
+
+def test_html_strikethrough_with_attributes():
+    tags = '<del class="old">legacy</del> <s id="x">old</s> <strike data-k="a>b">older</strike>'
+    assert doxygen.translated([tags]) == ["~~legacy~~ ~~old~~ ~~older~~"]
+    assert doxygen.translated(['<s id="x">one', "", "two</s>"]) == ['<s id="x">one', "", "two</s>"]
+    literal = [f"`{tags}`", "```html", tags, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", tags, "@endcode"]) == ["```c", tags, "```"]
 
 
 def test_html_links():
@@ -1830,6 +1845,35 @@ def test_doxygen_note_before_inline_command():
     assert doxygen.translated(["Keep `@note@c NULL` literal."]) == ["Keep `@note@c NULL` literal."]
     assert doxygen.clean(["@code", "@note@c NULL", "@endcode"]) == "```c\n@note@c NULL\n```"
     assert doxygen.translated(["```c", "@note@c NULL", "```"]) == ["```c", "@note@c NULL", "```"]
+
+
+def test_doxygen_percent_link_suppressor():
+    line = "Use %Buffer here."
+    assert doxygen.translated([line]) == ["Use Buffer here."]
+    assert doxygen.translated(
+        ["100% sure", r"\%Buffer", "<code>%d</code>", "<code>%Buffer</code>", "<code>%Buffer</code >"]
+    ) == [
+        "100% sure",
+        "%Buffer",
+        "`%d`",
+        "`%Buffer`",
+        "`%Buffer`",
+    ]
+    assert doxygen.translated(['@c "%d"', '@p "%s"', "[x](https://x.org/%foo)", "https://x.org/%foo"]) == [
+        '`"%d"`',
+        '`"%s"`',
+        "[x](https://x.org/%foo)",
+        "https://x.org/%foo",
+    ]
+    assert doxygen.translated(['<a href="https://x.org/%foo">%Bar</a>']) == ["[Bar](https://x.org/%foo)"]
+    assert doxygen.translated(['<a HREF="path/%Bar">link</a>', "[x](docs/%Bar.html)", "HTTPS://x.org/%Bar"]) == [
+        "[link](path/%Bar)",
+        "[x](docs/%Bar.html)",
+        "HTTPS://x.org/%Bar",
+    ]
+    literal = [f"`{line}`", "`%d`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
 def test_at_c_with_leading_colons():
