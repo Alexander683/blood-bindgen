@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Javadoc links such as `{@link io_close}` now show the target as inline code or the supplied label in doc comments.
 - A struct that ends in another one with a zero-length array is no longer lent as a copy, and `--wrap` leaves out the structs and
   unions that clang and GCC pass in different ways.
 - `check` leaves `unchecked`, with the reason, what it cannot compare fairly: a constant that only shares its name with one of an
