@@ -300,7 +300,7 @@ def by_command(rows) -> dict[str, list]:
 
 
 STARTS = by_command(ITEMS + LINES)
-ITEM = re.compile(rf"\s+(?=[@\\]({'|'.join(by_command(ITEMS))})\b)")
+ITEM = re.compile(rf"\s+(?=[@\\]({'|'.join(by_command(ITEMS))})\b)", re.IGNORECASE)
 # `\n` and `@n` are line breaks, but not where they begin another command, such as `\note`.
 OTHER_N = "|".join(x[1:] for x in sorted([*DROPPED, *STARTS, "noexcept", "noreturn", "nullptr"]) if x[0] == "n")
 LINE_BREAK = re.compile(
@@ -399,7 +399,7 @@ def items(line: str) -> list[str]:
                 start = m.end()
             continue
         # `if @return == 0` talks about the value, not a Returns line.
-        if m[1] in ("return", "returns", "result") and not (
+        if m[1].lower() in ("return", "returns", "result") and not (
             before.endswith((".", "!", "?", ";")) or re.search(r"[@\\]t?param\b", before)
         ):
             continue
@@ -419,10 +419,11 @@ def block(line: str) -> str | None:
     if re.fullmatch(r"\s*[@\\][{}]\s*", line):
         return None
     if m := re.match(r"(\s*)[@\\](\w+)", line):
+        command = m[2].lower()
         # `@name: its name` is a parameter in the comments of Linux and GLib, not a command.
-        if m[2] in DROPPED and not re.match(r":[ \t]*\S", line[m.end() :]):
+        if command in DROPPED and not re.match(r":[ \t]*\S", line[m.end() :]):
             return None
-        for follows, write in STARTS.get(m[2], ()):
+        for follows, write in STARTS.get(command, ()):
             if found := follows.match(line, m.end()):
                 rest = line[found.end() :]
                 if write.endswith(":") and rest.startswith(("@", "\\")):

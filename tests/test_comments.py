@@ -1550,6 +1550,23 @@ def test_html_entities():
     assert doxygen.translated(["```c", literal, "```"]) == ["```c", literal, "```"]
 
 
+@pytest.mark.parametrize("prefix", ["@", "\\"])
+def test_capitalised_doxygen_commands(prefix):
+    assert doxygen.translated(
+        [
+            f"{prefix}Throws EINVAL On bad input.",
+            f"{prefix}Exception ENOMEM Out of memory.",
+        ]
+    ) == ["Throws: EINVAL On bad input.", "Throws: ENOMEM Out of memory."]
+    assert doxygen.translated([f"Summary. {prefix}Throws EINVAL On bad input."]) == [
+        "Summary.",
+        "Throws: EINVAL On bad input.",
+    ]
+    assert doxygen.translated([f"Use `{prefix}Throws EINVAL` here."]) == [f"Use `{prefix}Throws EINVAL` here."]
+    fence = ["```", f"{prefix}Throws EINVAL On bad input.", "```"]
+    assert doxygen.translated(fence) == fence
+
+
 def test_html_pre_blocks():
     assert doxygen.translated(["<pre>", "a  b", "</pre>"]) == ["```", "a  b", "```"]
     assert doxygen.translated(["Before.", "<PRE>", "@note raw", "</PRE>", "After."]) == [
