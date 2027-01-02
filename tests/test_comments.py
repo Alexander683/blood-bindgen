@@ -1832,6 +1832,35 @@ def test_doxygen_note_before_inline_command():
     assert doxygen.translated(["```c", "@note@c NULL", "```"]) == ["```c", "@note@c NULL", "```"]
 
 
+def test_doxygen_percent_link_suppressor():
+    line = "Use %Buffer here."
+    assert doxygen.translated([line]) == ["Use Buffer here."]
+    assert doxygen.translated(
+        ["100% sure", r"\%Buffer", "<code>%d</code>", "<code>%Buffer</code>", "<code>%Buffer</code >"]
+    ) == [
+        "100% sure",
+        "%Buffer",
+        "`%d`",
+        "`%Buffer`",
+        "`%Buffer`",
+    ]
+    assert doxygen.translated(['@c "%d"', '@p "%s"', "[x](https://x.org/%foo)", "https://x.org/%foo"]) == [
+        '`"%d"`',
+        '`"%s"`',
+        "[x](https://x.org/%foo)",
+        "https://x.org/%foo",
+    ]
+    assert doxygen.translated(['<a href="https://x.org/%foo">%Bar</a>']) == ["[Bar](https://x.org/%foo)"]
+    assert doxygen.translated(['<a HREF="path/%Bar">link</a>', "[x](docs/%Bar.html)", "HTTPS://x.org/%Bar"]) == [
+        "[link](path/%Bar)",
+        "[x](docs/%Bar.html)",
+        "HTTPS://x.org/%Bar",
+    ]
+    literal = [f"`{line}`", "`%d`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_javadoc_value_inline_tag():
     assert doxygen.translated(["Defaults to {@value MAX_LEN}."]) == ["Defaults to `MAX_LEN`."]
     assert doxygen.translated(["See {@value Foo#BAR} for details."]) == ["See `Foo#BAR` for details."]
