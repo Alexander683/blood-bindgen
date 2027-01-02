@@ -1516,6 +1516,16 @@ def test_docbook_returnvalue_and_errorcode():
     assert doxygen.translated(["<returnvalue>one two</returnvalue>"]) == ["`one two`"]
 
 
+def test_docbook_symbol_and_token_tags():
+    line = "Matches <symbol>EOF</symbol> or <token>IDENT</token>."
+    assert doxygen.translated([line]) == ["Matches `EOF` or `IDENT`."]
+    assert doxygen.translated(["<SYMBOL>NULL</SYMBOL> <token role='kw'>if</token>"]) == ["`NULL` `if`"]
+    assert doxygen.translated(["<symbol>EOF</token>"]) == ["<symbol>EOF</token>"]
+    literal = [f"`{line}`", "```xml", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
+
+
 def test_docbook_constant_and_varname():
     text = "Returns <constant>EOF</constant> in <varname>err</varname>."
     assert doxygen.translated([text]) == ["Returns `EOF` in `err`."]
@@ -1783,6 +1793,21 @@ def test_array_parameter_names():
     assert doxygen.translated([line]) == ["`out[]`: The results"]
     assert doxygen.translated([r"\param[out] out[4] The results"]) == ["`out[4]`: The results"]
     assert doxygen.translated(["@param out[4 Missing bracket"]) == ["@param out[4 Missing bracket"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_dotted_parameter_names():
+    line = "@param cfg.size The buffer size."
+    assert doxygen.translated([line]) == ["`cfg.size`: The buffer size."]
+    assert doxygen.translated(["@param cfg.size.x The first component."]) == ["`cfg.size.x`: The first component."]
+    assert doxygen.translated([r"\param cfg.values[3] The third value."]) == ["`cfg.values[3]`: The third value."]
+    assert doxygen.translated(["@param cfg.size, cfg.capacity The sizes."]) == ["`cfg.size, cfg.capacity`: The sizes."]
+    assert doxygen.translated(["@param[in] cfg.size The buffer size."]) == ["`cfg.size`: The buffer size."]
+    assert doxygen.translated(["@param cfg.size", "The buffer size."]) == ["`cfg.size`: The buffer size."]
+    assert doxygen.translated(["@param foo. The size."]) == ["@param foo. The size."]
+    assert doxygen.translated(["@param cfg->buf.len The length."]) == ["`cfg->buf.len`: The length."]
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
