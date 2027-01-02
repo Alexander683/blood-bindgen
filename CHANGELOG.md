@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Apple HeaderDoc `@textblock` / `@/textblock` regions now render as fenced code blocks in doc comments (by @PolishLithuanianCommonwealth).
 - Doc comments render DocBook `<signal>` and `<property>` names as inline code (by @priyanshuarc).
 - `translated` renders Javadoc `@apiNote`, `@implSpec` and `@implNote` tags as `Note:` lines (by @priyanshuarc).
 - Doxygen `@retval` descriptions on the following line now appear beside the return value (by @pravint2006).

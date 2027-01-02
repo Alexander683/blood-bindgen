@@ -144,10 +144,16 @@ REGIONS = [
         lambda m, _, aside: aside(m["jliteral"]),
     ),
     (rf"{AT}verbatim\b", r"[@\\]endverbatim\b|\Z", verbatim),
+    (rf"{AT}textblock\b", r"[@\\]/textblock\b|\Z", verbatim),
     (r"""<[pP][rR][eE](?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>""", r"</[pP][rR][eE]\s*>", pre),
     # Notes for the authors of the library.
     *(
-        (rf"(?i:<{name}{HTML_ATTRIBUTES}>)(?=(?:(?!(?i:</{name}\s*>)).)*<!--)", rf"(?i:</{name}\s*>)", span)
+        (
+            rf"(?i:<{name}{HTML_ATTRIBUTES}>)(?=(?:(?!(?i:</{name}\s*>)).)*"
+            rf"(?:<!--|{AT}textblock\b))",
+            rf"(?i:</{name}\s*>)",
+            span,
+        )
         for name in CODE_TAGS
     ),
     (r"<!--", r"-->", comment),
