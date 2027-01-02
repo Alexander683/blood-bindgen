@@ -94,6 +94,7 @@ CODE_TAGS = (
     "command",
     "classname",
     "structname",
+    "replaceable",
 )
 CODE_TAG = "|".join(CODE_TAGS)
 # Quoted attribute values can contain a greater-than sign.
@@ -112,7 +113,8 @@ REGIONS = [
         code,
     ),
     (
-        r"\{@(?:code|value)[ \t]+(?P<jcode>(?:\{[^{}\n`]*\}|[^\s{}`])(?:[ \t]*(?:\{[^{}\n`]*\}|[^\s{}`]))*)[ \t]*\}",
+        r"\{@(?:code|value|systemProperty)[ \t]+"
+        r"(?P<jcode>(?:\{[^{}\n`]*\}|[^\s{}`])(?:[ \t]*(?:\{[^{}\n`]*\}|[^\s{}`]))*)[ \t]*\}",
         "",
         lambda m, _, aside: aside(f"`{m['jcode']}`"),
     ),
@@ -129,7 +131,7 @@ REGIONS = [
         for name in CODE_TAGS
     ),
     (r"<!--", r"-->", comment),
-    (r"""(?i:<a[ \t]+name[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s<>"']+)[ \t]*>[ \t]*</a>)""", "", cut),
+    (r"""(?i:<a[ \t]+(?:name|id)[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s<>"']+)[ \t]*>[ \t]*</a>)""", "", cut),
     (rf"{AT}internal\b", r"[@\\]endinternal\b|\Z", cut),
     (rf"{AT}endinternal\b", "", cut),
     (rf"{AT}f\$\s*[@\\]f\$", "", same),
@@ -268,6 +270,9 @@ NAMED_ENTITIES = {
     "asymp": "≈",
     "infin": "∞",
     "equiv": "≡",
+    "trade": "™",
+    "sect": "§",
+    "middot": "·",
     "rarr": "->",
     "larr": "<-",
     "harr": "<->",
