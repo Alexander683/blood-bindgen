@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
 - Doc comments translate HTML `<del>`, `<s>` and `<strike>` tags with attributes into Markdown strikethrough (by @zgndia).
 
 ## 1.0.2 (released 2027-01-01)
