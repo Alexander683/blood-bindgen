@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doc comments now render HTML `&rArr;` and `&lArr;` double arrow entities as `=>` and `<=` in generated documentation (by @ChandanSha-bit).
 ## 1.0.3 (released 2027-01-02)
 
 - Doxygen `@arg` items render as Markdown list items in doc comments (by @jaxels1).
