@@ -1790,6 +1790,14 @@ def test_presentational_html_in_prose():
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
 
 
+def test_doxygen_c_array_index():
+    assert doxygen.translated(["Reads @c argv[1] only."]) == ["Reads `argv[1]` only."]
+    assert doxygen.translated(["Reads @c buf[i][0]."]) == ["Reads `buf[i][0]`."]
+    assert doxygen.translated(["Keep `@c argv[1]` literal."]) == ["Keep `@c argv[1]` literal."]
+    assert doxygen.clean(["@code", "@c argv[1]", "@endcode"]) == "```c\n@c argv[1]\n```"
+    assert doxygen.translated(["```c", "@c argv[1]", "```"]) == ["```c", "@c argv[1]", "```"]
+
+
 def test_javadoc_value_inline_tag():
     assert doxygen.translated(["Defaults to {@value MAX_LEN}."]) == ["Defaults to `MAX_LEN`."]
     assert doxygen.translated(["See {@value Foo#BAR} for details."]) == ["See `Foo#BAR` for details."]
