@@ -2397,6 +2397,8 @@ def test_mark_and_font_html_in_prose():
     assert doxygen.translated(["<FONT SIZE=2><b>Stop</b></FONT>"]) == ["**Stop**"]
     assert doxygen.translated(["&radic;x &sum;i"]) == ["√x ∑i"]
     assert doxygen.translated(["`&radic;`"]) == ["`&radic;`"]
+    assert doxygen.translated(["&uarr; &darr;"]) == ["↑ ↓"]
+    assert doxygen.translated(["`&uarr;`"]) == ["`&uarr;`"]
     assert doxygen.translated(["<bdi>user</bdi>"]) == ["user"]
     assert doxygen.translated(['<bdo dir="rtl">text</bdo>']) == ["text"]
     assert doxygen.translated(["`<bdi>raw</bdi>`"]) == ["`<bdi>raw</bdi>`"]

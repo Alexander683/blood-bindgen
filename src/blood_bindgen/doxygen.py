@@ -429,6 +429,8 @@ NAMED_ENTITIES = {
     "equiv": "≡",
     "radic": "√",
     "sum": "∑",
+    "uarr": "↑",
+    "darr": "↓",
     "trade": "™",
     "sect": "§",
     "middot": "·",

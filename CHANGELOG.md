@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `translated` decodes `&uarr;` and `&darr;` to `↑` and `↓` in comment prose while leaving code spans unchanged (by @nikhiljangid120).
 - Decode HTML `&radic;` and `&sum;` entities to `√` and `∑` in Doxygen prose while leaving code spans unchanged (by @nikhiljangid120).
 - `@param` and `@tparam` now read pointer arrow names such as `ctx->fd` and write them as a code span (by @omkhade75).
 - `@p **out` now becomes a code span as `**out`, while code spans, fences and `@code` blocks stay unchanged (by @omkhade75).
