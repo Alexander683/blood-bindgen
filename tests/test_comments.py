@@ -1793,10 +1793,13 @@ def test_presentational_html_in_prose():
 def test_doxygen_percent_link_suppressor():
     line = "Use %Buffer here."
     assert doxygen.translated([line]) == ["Use Buffer here."]
-    assert doxygen.translated(["100% sure", r"\%Buffer", "<code>%d</code>", "<code>%Buffer</code>"]) == [
+    assert doxygen.translated(
+        ["100% sure", r"\%Buffer", "<code>%d</code>", "<code>%Buffer</code>", "<code>%Buffer</code >"]
+    ) == [
         "100% sure",
         "%Buffer",
         "`%d`",
+        "`%Buffer`",
         "`%Buffer`",
     ]
     assert doxygen.translated(['@c "%d"', '@p "%s"', "[x](https://x.org/%foo)", "https://x.org/%foo"]) == [
