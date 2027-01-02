@@ -244,6 +244,7 @@ INLINE = [
         r"\{@link[ \t]+(#?[\w$][\w.#$]*(?:\([^(){}\n]*\))?)(?:[ \t]+([^{}\n]*))?\}|" + SPAN,
         lambda m: target(m) if m[1] else m[0],
     ),
+    (r"\{@index[ \t]+([^\s{}`][^{}\n`]*)\}|" + SPAN, lambda m: m[1].rstrip() if m[1] else m[0]),
     (EMPHASIS, emphasis),
     (
         rf"(?i)<(?P<tag>del|s|strike)>((?:(?!{BLANK}|</?(?:del|s|strike)>)[^`{ASIDE}])+)</(?P=tag)>",
