@@ -2255,3 +2255,11 @@ def test_html_list_tags_with_attributes():
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
     for start, end in [("@code", "@endcode"), ("```", "```")]:
         assert line in doxygen.translated([start, line, end])
+
+def test_at_c_with_slash():
+    line = "Reads @c dir/file at the start."
+    assert doxygen.translated([line]) == ["Reads `dir/file` at the start."]
+    assert doxygen.translated(["See @c a/b/c.h, @c dir/file."]) == ["See `a/b/c.h`, `dir/file`."]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]

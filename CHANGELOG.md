@@ -6,6 +6,7 @@
 - Javadoc `{@index buffer size}` now reads as `buffer size` in generated documentation (by @Fl3xiGamer).
 - DocBook `<ulink url="…">` links in C comments now render as Markdown links (by @priyanshuarc).
 - Doxygen commands are matched regardless of case, so capitalized `@Throws` and `@Exception` become `Throws:` like their lowercase forms.
+- Doxygen `@c` (and `@a`, `@p`) now keeps slash-separated words such as `dir/file` together (by @JoelObinnaEze).
 - Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
 - Doxygen headings without a title use the section name (by @pxlxn).
 - Empty HTML named anchors no longer appear in translated prose (by @pxlxn).
