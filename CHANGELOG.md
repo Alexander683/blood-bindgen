@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doc comments now translate `\::` and `\|` in prose, keeping escaped pipes in Markdown table rows (by @Fl3xiGamer).
 - Doc comments keep the text inside HTML `<small>`, `<center>` and `<span>` without the formatting tags (by @77sorryz).
 - Doxygen group marks `@{` and `@}` (and `\{` and `\}`) are dropped from doc comments (by @jaxels1).
 - Doxygen `@param` and `@tparam` with a colon after the name are formatted as parameter entries (by @jaxels1).
