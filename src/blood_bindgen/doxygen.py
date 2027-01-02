@@ -113,7 +113,8 @@ REGIONS = [
         code,
     ),
     (
-        r"\{@(?:code|value)[ \t]+(?P<jcode>(?:\{[^{}\n`]*\}|[^\s{}`])(?:[ \t]*(?:\{[^{}\n`]*\}|[^\s{}`]))*)[ \t]*\}",
+        r"\{@(?:code|value|systemProperty)[ \t]+"
+        r"(?P<jcode>(?:\{[^{}\n`]*\}|[^\s{}`])(?:[ \t]*(?:\{[^{}\n`]*\}|[^\s{}`]))*)[ \t]*\}",
         "",
         lambda m, _, aside: aside(f"`{m['jcode']}`"),
     ),
