@@ -2194,3 +2194,13 @@ def test_html_apos_entity():
     assert doxygen.translated(["Keep `&apos;` literal."]) == ["Keep `&apos;` literal."]
     assert doxygen.clean(["@code", "it&apos;s", "@endcode"]) == "```c\nit&apos;s\n```"
     assert doxygen.translated(["```c", "it&apos;s", "```"]) == ["```c", "it&apos;s", "```"]
+
+def test_mark_and_font_html_in_prose():
+    line = '<mark>Important</mark> <font color="red">value</font>.'
+    assert doxygen.translated([line]) == ["Important value."]
+    assert doxygen.translated(["<FONT SIZE=2><b>Stop</b></FONT>"]) == ["**Stop**"]
+    # Code stays as it is, and so does a name that only starts like a tag.
+    for start, end in [("@code", "@endcode"), ("```", "```")]:
+        assert line in doxygen.translated([start, line, end])
+    for same in (f"`{line}`", "a <marker> b"):
+        assert doxygen.translated([same]) == [same]
