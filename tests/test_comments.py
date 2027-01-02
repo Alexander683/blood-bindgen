@@ -1744,3 +1744,22 @@ def test_param_colon():
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_param_next_line():
+    assert doxygen.translated(["@param n", "The size of the buffer."]) == ["`n`: The size of the buffer."]
+    assert doxygen.translated(["@param[in] n", "    The size.", "Must be positive."]) == [
+        "`n`: The size.",
+        "Must be positive.",
+    ]
+    assert doxygen.translated(["@tparam T", "The element type."]) == ["`T`: The element type."]
+    assert doxygen.translated(["@param n", "", "After blank."]) == ["@param n", "", "After blank."]
+    assert doxygen.translated(["@param n", "@return zero"]) == ["@param n", "Returns: zero"]
+    literal = ["`@param n`", "```", "@param n", "The size.", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", "@param n", "The size.", "@endcode"]) == [
+        "```c",
+        "@param n",
+        "The size.",
+        "```",
+    ]

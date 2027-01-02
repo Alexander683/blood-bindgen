@@ -443,11 +443,39 @@ INLINE_TAG = re.compile(
 )
 
 
+BARE_PARAM = re.compile(
+    r"\s*[@\\]t?param(?:\s*\[[\w, ]+\]\s*|\s+)(?:\*(?=\w))?(?:\w+(?:\[\d*\])?(?:,\w+)*|\.\.\.):?(?:\s+-)?\s*$"
+)
+
+
+def join_params(parts: list[str]) -> list[str]:
+    """Join a bare `@param name` line with its description on the following line."""
+    out, i = [], 0
+    while i < len(parts):
+        part = parts[i]
+        if i + 1 < len(parts) and BARE_PARAM.fullmatch(part):
+            nxt = parts[i + 1]
+            cm = re.match(r"\s*[@\\](\w+)", nxt)
+            if (
+                nxt.strip()
+                and not RULE.fullmatch(nxt.strip())
+                and not re.fullmatch(rf"\s*(?:[@\\][{{}}]|{ASIDE}\d+{ASIDE})\s*", nxt)
+                and not re.match(r"\s*(?:[-*]\s+|-#\s+|<h[1-6]\b)", nxt, re.I)
+                and not (cm and (cm[1] in STARTS or cm[1] in DROPPED))
+            ):
+                out.append(part.rstrip() + " " + nxt.lstrip())
+                i += 2
+                continue
+        out.append(part)
+        i += 1
+    return out
+
+
 def translated_prose(lines: list[str]) -> list[str]:
     """The text between the regions, first line by line and then inline."""
     text = "\n".join(html_items(html_paragraphs(line_breaks(lines))))
     text = INLINE_TAG.sub(lambda m: m[0].replace("-#", CUT), text)
-    found = [block(part) for line in text.split("\n") for part in items(line)]
+    found = [block(part) for part in join_params([part for line in text.split("\n") for part in items(line)])]
     text = "\n".join(x for x in found if x is not None).replace(CUT, "-#")
     for pattern, write in INLINE:
         text = re.sub(pattern, write, text, flags=re.S)
