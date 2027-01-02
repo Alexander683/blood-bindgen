@@ -220,7 +220,7 @@ INLINE = [
     (rf"\[([^\[\]]+)\]\({REF}\)", r"\1"),
     (rf"(?<!\w){LINK}", target),
     (rf"(?<!\w){REF}", target),
-    (r"\\(--|[%#&$\x22.=])", r"\1"),
+    (r"\\(--|::|[%#&$\x22.=])", r"\1"),
     # Not around a code span, nor over a blank line.
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
@@ -430,6 +430,18 @@ INLINE_TAG = re.compile(
 
 def translated_prose(lines: list[str]) -> list[str]:
     """The text between the regions, first line by line and then inline."""
+    # A Markdown table starts with a header and a delimiter row. Keep pipes escaped inside its cells.
+    if any(r"\|" in line for line in lines):
+        lines = lines.copy()
+        in_table = False
+        for i, line in enumerate(lines):
+            if not line.strip():
+                in_table = False
+            elif "|" in line and i + 1 < len(lines) and "|" in lines[i + 1]:
+                cells = lines[i + 1].strip().strip("|").split("|")
+                in_table |= all(re.fullmatch(r":?-+:?", cell.strip()) for cell in cells)
+            if not in_table:
+                lines[i] = line.replace(r"\|", "|")
     text = "\n".join(html_items(html_paragraphs(line_breaks(lines))))
     text = INLINE_TAG.sub(lambda m: m[0].replace("-#", CUT), text)
     found = [block(part) for line in text.split("\n") for part in items(line)]
