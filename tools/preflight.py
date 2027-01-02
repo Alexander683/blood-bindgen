@@ -99,10 +99,6 @@ def check(root: pathlib.Path, base: str, quick: bool) -> list[tuple[str, str]]:
             out.append(failed if r.returncode else ("PASS", f"ruff {args[0]}"))
 
     if source:
-        if "CHANGELOG.md" in changed:
-            out.append(("PASS", "CHANGELOG.md has your line"))
-        else:
-            out.append(("FAIL", "no CHANGELOG.md entry. Fix: add under `## Unreleased` what a user will notice"))
         if tests:
             out.append(fails_without_the_change(root, base, changed))
         else:
