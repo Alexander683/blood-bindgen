@@ -101,9 +101,9 @@ CASES = {
     ),
     "a register, and a void": (
         """#ifdef __aarch64__
-        register unsigned long stack __asm__("sp");
+        register unsigned long long stack __asm__("sp");
         #else
-        register unsigned long stack __asm__("rsp");
+        register unsigned long long stack __asm__("rsp");
         #endif
         extern void end;""",
         {"stack": ("variable", "register variable"), "end": ("variable", "type void")},
@@ -243,7 +243,7 @@ def test_a_variadic_function_that_needs_a_wrapper(tmp_path):
 
 
 @needs_blood
-@pytest.mark.skipif(platform.system() == "Darwin", reason="Mach-O wrappers share one section")
+@pytest.mark.skipif(platform.system() in ("Darwin", "Windows"), reason="Mach-O and COFF wrappers share one section")
 def test_a_variable_that_the_library_lacks_spares_the_other_wrappers(tmp_path):
     generate(tmp_path, "extern int missing;\nstatic inline int one(void) { return 1; }")
     package = tmp_path / "out"

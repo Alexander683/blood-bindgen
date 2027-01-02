@@ -69,7 +69,7 @@ for number in (*range(32, 40), *range(161, 164)):
 
 def body(macro) -> list[str]:
     """The tokens after the name. libclang leaves a line continuation on the token that follows it."""
-    return [t.spelling.replace("\\\n", "").strip() for t in macro.get_tokens()][1:]
+    return [t.spelling.replace("\\\r\n", "").replace("\\\n", "").strip() for t in macro.get_tokens()][1:]
 
 
 def balanced(name: str, definitions: dict, known: dict) -> bool:

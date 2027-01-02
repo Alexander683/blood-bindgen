@@ -58,7 +58,7 @@ void bindgen_constants(void) {
 # A variable in the IR. An address, as in `(long)&errno`, is not a number, so it does not match.
 # C++ mangles its name.
 VARIABLE = (
-    r"^@(?:bindgen_constants\.|_ZZ17bindgen_constantsE\d+|\"\?)bindgen_{}(\d+)(?:@\?[^\"]*bindgen_constants@[^\"]*\")?"
+    r'^@(?:bindgen_constants\.|_ZZ17bindgen_constantsE\d+|"\?)bindgen_{}(\d+)(?:@\?[^"]*bindgen_constants@[^"]*")?'
     r" = internal (?:global|constant) "
 )
 

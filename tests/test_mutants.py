@@ -72,7 +72,7 @@ DECLARATIONS = """
 typedef struct { long a, b; } l2;
 typedef struct { unsigned long a, b; } u2;
 typedef struct { unsigned char flag; } flags;
-typedef struct { long x; } wide;
+typedef struct { long long x; } wide;
 typedef struct { unsigned char on; } lone;
 typedef struct { short list[3]; long end; } padded;
 typedef struct { int grid[2][1]; } matrix;

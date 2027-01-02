@@ -7,6 +7,8 @@ import re
 import subprocess
 import sys
 
+import pytest
+
 ROOT = pathlib.Path(__file__).parent.parent
 STEP = ROOT / ".github/action/annotate.py"
 
@@ -54,6 +56,7 @@ def test_a_call_without_a_result_is_an_error(tmp_path):
         assert code == 2 and lines[0].startswith("::error::") and message in lines[0], lines
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="action.yml invokes python3 under bash on POSIX runners")
 def test_python_files_of_the_repository_are_not_imported(tmp_path):
     (tmp_path / "x.h").write_text("int f(int a);\n")
     (tmp_path / "x.blood").write_text("extern service L {\n    fn f(a: i32) -> i32\n}\n")
@@ -296,6 +299,7 @@ def test_only_and_exclude_inputs_and_separator(tmp_path):
     assert code_bad == 2 and any("only" in line for line in lines_bad), lines_bad
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="NTFS forbids newlines and colons in file names")
 def test_text_of_a_pull_request_is_not_a_command(tmp_path):
     """The runner reads commands from stdout and stderr: `::name::` at the start of a line, `##[name]` anywhere."""
     (tmp_path / "x.h").write_text("int f(int a);\n")

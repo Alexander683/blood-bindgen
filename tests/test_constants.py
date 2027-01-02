@@ -1,6 +1,7 @@
 """Constants: C receives each one from Blood and compares it, and `verify` rejects a changed one."""
 
 import json
+import sys
 import threading
 
 import pytest
@@ -47,10 +48,10 @@ test "C gets the same constants back" {
 
 @pytest.fixture
 def package(tmp_path):
-    (tmp_path / "values.h").write_text(HEADER)
+    (tmp_path / "values.h").write_text(HEADER, encoding="utf-8")
     code, out, _ = cli("generate", "values.h", "--name", "values", "-o", "out", cwd=tmp_path)
     assert code == 0, out
-    assert json.loads((tmp_path / "out/report.json").read_text())["skipped"] == []
+    assert json.loads((tmp_path / "out/report.json").read_text(encoding="utf-8"))["skipped"] == []
     return tmp_path / "out"
 
 
@@ -95,13 +96,14 @@ def test_constants_have_what_c_code_gets(tmp_path, monkeypatch):
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
     code, out, _ = cli("generate", "shadow.h", "--name", "shadow", "-o", "out", cwd=tmp_path)
     assert code == 0, out
-    lines = (tmp_path / "out/src/bindings.blood").read_text().splitlines()
+    lines = (tmp_path / "out/src/bindings.blood").read_text(encoding="utf-8").splitlines()
+    enum_ty = "i32" if sys.platform == "win32" else "u32"
     assert sorted(x for x in lines if x.startswith("pub const")) == [
-        "pub const GONE: u32 = 5",
-        "pub const GROUPED: u32 = 4",
+        f"pub const GONE: {enum_ty} = 5",
+        f"pub const GROUPED: {enum_ty} = 4",
         "pub const HALF: f64 = std.f64.from_bits(0x3fe0000000000000u64)",
         "pub const NO: bool = false",
-        "pub const SELF: u32 = 3",
+        f"pub const SELF: {enum_ty} = 3",
         "pub const TWO: i32 = 2",
         "pub const YES: bool = true",
     ]
@@ -142,7 +144,8 @@ def test_enumerators_have_the_values_of_clang(tmp_path, monkeypatch):
     code, out, _ = cli("generate", "e.h", "--name", "e", "-o", "out", cwd=tmp_path)
     assert code == 0, out
     patch = probes.preprocess("__clang_patchlevel__\n", []).split()[-1]
-    assert f"pub const PATCH: u32 = {patch}\n" in (tmp_path / "out/src/bindings.blood").read_text()
+    enum_ty = "i32" if sys.platform == "win32" else "u32"
+    assert f"pub const PATCH: {enum_ty} = {patch}\n" in (tmp_path / "out/src/bindings.blood").read_text(encoding="utf-8")
     skipped = json.loads((tmp_path / "out/report.json").read_text())["skipped"]
     assert skipped == [
         dict(name="SECOND", kind="enum", why="depends on where it is used", file=str(tmp_path / "e.h"), line=1)

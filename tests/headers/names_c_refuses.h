@@ -1,4 +1,5 @@
-// skipped: overloaded: name that C cannot refer to
+// skipped on unix: overloaded: name that C cannot refer to
+// skipped on windows: overloaded: symbol that Blood cannot write
 // skipped: sized: name that C cannot refer to
 // skipped: poisoned: name that C cannot refer to
 int overloaded(int a) __attribute__((overloadable));

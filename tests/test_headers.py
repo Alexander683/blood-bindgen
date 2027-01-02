@@ -14,23 +14,31 @@ import sys
 import pytest
 from test_cli import cli, generated, needs_blood
 
-PLATFORM = "apple" if sys.platform == "darwin" else platform.machine().replace("_", "-")
+ARCH = {"amd64": "x86-64", "x86_64": "x86-64"}.get(platform.machine().lower(), platform.machine().replace("_", "-"))
+PLATFORM = "apple" if sys.platform == "darwin" else ARCH
+PLATFORMS = {"", PLATFORM, "windows" if sys.platform == "win32" else "unix"}
 HEADERS = sorted((pathlib.Path(__file__).parent / "headers").glob("*.h"))
+LP64_ONLY = {"aligned_typedefs", "own_size_types", "packed_struct", "wrapped_in_other_registers"}
 
 
 @needs_blood
 @pytest.mark.parametrize("header", HEADERS, ids=lambda p: p.stem)
 def test_header(header, tmp_path):
-    skipped = re.findall(r"^// skipped(?: on ([\w-]+))?: (\w+): (.+)$", header.read_text(), re.M)
-    expected = {name: why for on, name, why in skipped if on in ("", PLATFORM)}
-    flags = re.findall(r"^// flags: (.+)$", header.read_text(), re.M)
+    if sys.platform == "win32" and header.stem in LP64_ONLY:
+        pytest.skip("header assumes 64-bit long (LP64)")
+    src_text = header.read_text(encoding="utf-8")
+    skipped = re.findall(r"^// skipped(?: on ([\w-]+))?: (\w+): (.+)$", src_text, re.M)
+    expected = {name: why for on, name, why in skipped if on in PLATFORMS}
+    flags = re.findall(r"^// flags: (.+)$", src_text, re.M)
     code, out, _ = cli("generate", header, "--name", "case", "-o", tmp_path, *" ".join(flags).split())
     assert code == 0, out
-    report = json.loads((tmp_path / "report.json").read_text())
+    report = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
     assert {s["name"]: s["why"] for s in report["skipped"]} == expected
-    bindings = (tmp_path / "src/bindings.blood").read_text()
+    bindings = (tmp_path / "src/bindings.blood").read_text(encoding="utf-8")
     text = re.sub(r"(?m)^ *///.*", "", bindings)  # a has: comment may itself become a doc there
-    for line in re.findall(r"^// has: (.+)$", header.read_text(), re.M):
+    for on, line in re.findall(r"^// has(?: on ([\w-]+))?: (.+)$", src_text, re.M):
+        if on not in PLATFORMS:
+            continue
         if line.startswith("///"):
             assert line in {s.lstrip() for s in bindings.splitlines()}
         else:
@@ -57,14 +65,15 @@ def test_enum_parameter_doc_lines(tmp_path):
     header = pathlib.Path(__file__).parent / "headers" / "enum_parameter_doc.h"
     code, out, _ = cli("generate", header, "--name", "case", "-o", tmp_path)
     assert code == 0, out
-    bindings = (tmp_path / "src/bindings.blood").read_text()
+    bindings = (tmp_path / "src/bindings.blood").read_text(encoding="utf-8")
     lines = bindings.splitlines()
     stripped = {line.lstrip() for line in lines}
     for line in ("/// `c` is an `enum color`.", "/// `t` is an `enum color`.", "/// `a` is an `enum anon_t`."):
         assert line in stripped
-    assert '    fn paint(c: u32) -> i32 = "paint"' in lines
-    assert '    fn paint_typedef(t: u32) -> i32 = "paint_typedef"' in lines
-    assert '    fn paint_anon(a: u32) -> i32 = "paint_anon"' in lines
+    enum_ty = "i32" if sys.platform == "win32" else "u32"
+    assert f'    fn paint(c: {enum_ty}) -> i32 = "paint"' in lines
+    assert f'    fn paint_typedef(t: {enum_ty}) -> i32 = "paint_typedef"' in lines
+    assert f'    fn paint_anon(a: {enum_ty}) -> i32 = "paint_anon"' in lines
     count = lines.index('    fn paint_count(n: i32) -> i32 = "paint_count"')
     assert "enum" not in lines[count - 1]
 

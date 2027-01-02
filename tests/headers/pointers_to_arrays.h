@@ -1,5 +1,6 @@
 // has: fn run(n: i32, in: Option<std.ffi.MutPtr<[f64; 2]>>, out: Option<std.ffi.Ptr<[f64; 2]>>) = "run"
-// has: fn grid(m: Option<std.ffi.MutPtr<[[i32; 4]; 3]>>) -> Option<std.ffi.Ptr<[i64; 2]>> = "grid"
+// has on unix: fn grid(m: Option<std.ffi.MutPtr<[[i32; 4]; 3]>>) -> Option<std.ffi.Ptr<[i64; 2]>> = "grid"
+// has on windows: fn grid(m: Option<std.ffi.MutPtr<[[i32; 4]; 3]>>) -> Option<std.ffi.Ptr<[i32; 2]>> = "grid"
 // has: fn points(p: Option<std.ffi.MutPtr<[point; 2]>>) = "points"
 // has: fn set_matrix(m: Option<std.ffi.MutPtr<[f32; 4]>>) = "set_matrix"
 // has: fn read_matrix(m: Option<std.ffi.Ptr<[f32; 4]>>) = "read_matrix"

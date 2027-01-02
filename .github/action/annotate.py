@@ -102,7 +102,7 @@ def main():
         *bindings,
         *options[end:],
     ]
-    r = subprocess.run(command, capture_output=True, text=True, errors="replace")
+    r = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace")
     print(inert(r.stderr), end="", file=sys.stderr, flush=True)
     if not r.stdout.startswith("{"):  # `--help`, or libclang crashed
         fail(f"blood-bindgen check gave no result (exit code {r.returncode})")
@@ -110,7 +110,7 @@ def main():
     if "error" in out:
         fail(". ".join([out["error"], *out["details"], out["fix"]]), r.returncode)
     for entry in (*out["incorrect"], *out["unchecked"]):
-        entry["file"] = os.path.relpath(entry["file"])
+        entry["file"] = os.path.relpath(entry["file"]).replace("\\", "/")
     warn_on_unchecked = os.environ.get("WARN_ON_UNCHECKED", "").strip().lower() == "true"
     for entry in out["incorrect"]:
         print(annotation("error", entry, f"{name(entry)}: {'; '.join(entry['differences'])}"))
