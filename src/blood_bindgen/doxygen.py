@@ -96,6 +96,8 @@ CODE_TAGS = (
     "command",
     "classname",
     "structname",
+    "systemitem",
+    "uri",
     "replaceable",
     "signal",
     "property",

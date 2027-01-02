@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- DocBook `<systemitem>` and `<uri>` tags in doc comments now render as inline code (by @Lucastrombini567).
 - Doc comments now render &laquo; and &raquo; as « and » (by @vraj537).
 - `translated` now renders DocBook `<keycap>` and `<keysym>` tags as inline code (by @GudavalliAchyuth).
 - DocBook `<quote>` tags now wrap their text in double quotes in doc comments, like `<q>` (by @PolishLithuanianCommonwealth).
