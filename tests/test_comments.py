@@ -2399,6 +2399,9 @@ def test_mark_and_font_html_in_prose():
     assert doxygen.translated(["`&radic;`"]) == ["`&radic;`"]
     assert doxygen.translated(["&uarr; &darr;"]) == ["↑ ↓"]
     assert doxygen.translated(["`&uarr;`"]) == ["`&uarr;`"]
+    assert doxygen.translated(["<div>Block text.</div>"]) == ["Block text."]
+    assert doxygen.translated(["super<wbr>long"]) == ["superlong"]
+    assert doxygen.translated(["`<div>raw</div>`"]) == ["`<div>raw</div>`"]
     assert doxygen.translated(["<bdi>user</bdi>"]) == ["user"]
     assert doxygen.translated(['<bdo dir="rtl">text</bdo>']) == ["text"]
     assert doxygen.translated(["`<bdi>raw</bdi>`"]) == ["`<bdi>raw</bdi>`"]
@@ -2413,6 +2416,12 @@ def test_mark_and_font_html_in_prose():
     assert doxygen.translated(["`&trade;`"]) == ["`&trade;`"]
     assert doxygen.translated(["10 &divide; 2 &middot; ok"]) == ["10 ÷ 2 · ok"]
     assert doxygen.translated(["`&middot;`"]) == ["`&middot;`"]
+    assert doxygen.translated(["<aside>Side note.</aside>"]) == ["Side note."]
+    assert doxygen.translated(["<main>Core text.</main>"]) == ["Core text."]
+    assert doxygen.translated(["`<aside>raw</aside>`"]) == ["`<aside>raw</aside>`"]
+    assert doxygen.translated(["<figure>Chart caption.</figure>"]) == ["Chart caption."]
+    assert doxygen.translated(["<figcaption>Axis label.</figcaption>"]) == ["Axis label."]
+    assert doxygen.translated(["`<figure>raw</figure>`"]) == ["`<figure>raw</figure>`"]
     # Code stays as it is, and so does a name that only starts like a tag.
     for start, end in [("@code", "@endcode"), ("```", "```")]:
         assert line in doxygen.translated([start, line, end])
@@ -2557,6 +2566,15 @@ def test_docbook_and_html_inline_tags_and_entities():
     assert doxygen.translated(["Input &rarr; Output &larr; Back"]) == ["Input -> Output <- Back"]
     assert doxygen.translated(["Acme &copy; 2026 &reg;"]) == ["Acme © 2026 ®"]
     assert doxygen.translated(["&ldquo;hello&rdquo; and &lsquo;world&rsquo;"]) == ["\"hello\" and 'world'"]
+
+
+def test_html_header_and_footer_tags_stripped():
+    line = "<header>Overview</header> <footer>End of section</footer>"
+    assert doxygen.translated([line]) == ["Overview End of section"]
+    assert doxygen.translated(['<HEADER class="top">Intro</header> <footer id="f">Out</FOOTER>']) == ["Intro Out"]
+    literal = [f"`{line}`", "```html", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
 
 
 def test_html_blockquote_dl_and_docbook_para():

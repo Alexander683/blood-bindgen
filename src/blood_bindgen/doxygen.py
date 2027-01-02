@@ -107,18 +107,26 @@ CODE_TAG = "|".join(CODE_TAGS)
 PLAIN_TAGS = (
     "abbr",
     "article",
+    "aside",
     "bdi",
     "bdo",
     "big",
     "center",
     "data",
     "dfn",
+    "figcaption",
+    "figure",
+    "div",
     "font",
+    "main",
+    "footer",
+    "header",
     "mark",
     "section",
     "small",
     "span",
     "time",
+    "wbr",
 )
 PLAIN_TAG = "|".join(PLAIN_TAGS)
 # Quoted attribute values can contain a greater-than sign.
