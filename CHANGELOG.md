@@ -9,6 +9,8 @@
 - Doxygen `@brief:` and `@short:` now keep just the summary text, as they do without the colon (by @TPOALOS).
 - Doxygen titles such as `@note` followed directly by an inline command like `@c` now keep a space after the title (by @nikhiljangid120).
 - Doxygen `%Word` link-suppression markers now drop the leading `%` in doc comments (by @JoelObinnaEze).
+- Doc comments translate HTML `<del>`, `<s>` and `<strike>` tags with attributes into Markdown strikethrough (by @zgndia).
+
 ## 1.0.2 (released 2027-01-01)
 
 - Official Windows (x86-64) support for `check`, `generate` and `verify`: LLP64 `long`/`off_t`/`wchar_t` sizes, Win64 ABI bool/struct rules, MSVC C++ constant evaluation, CRLF macro continuations, UTF-8 I/O, and `windows-2025` CI coverage (2,212 tests passing with Blood 0.0.30).
