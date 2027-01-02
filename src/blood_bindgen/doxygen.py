@@ -130,7 +130,7 @@ HEADING = r"\s+\S+\s+(.+?)\s*$"
 ITEMS = [  # each starts a line of its own, also after some text
     ("param tparam", PARAM, r"`\1`: "),
     ("retval", r"\s+(?:#|::)?([^\s:]+):?$", r"Returns `\1`"),
-    ("retval", r"\s+(?:#|::)?([^\s:]+):?\s+", r"Returns `\1`: "),
+    ("retval", r"\s+(?:#|::)?([^\s:]+):?\s+(?:-\s+(?=\S))?", r"Returns `\1`: "),
     ("li", r"\s+", "- "),
     *((names, ":?", f"{title}:") for title, names in TITLES.items()),
     *((name, ":?", f"{name.capitalize()}:") for name in SAME_TITLE.split()),
