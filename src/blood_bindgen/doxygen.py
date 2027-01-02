@@ -97,6 +97,24 @@ CODE_TAGS = (
     "replaceable",
 )
 CODE_TAG = "|".join(CODE_TAGS)
+# Only their text stays. One per line, here and above: two people who add one each do not collide.
+PLAIN_TAGS = (
+    "abbr",
+    "article",
+    "bdi",
+    "bdo",
+    "big",
+    "center",
+    "data",
+    "dfn",
+    "font",
+    "mark",
+    "section",
+    "small",
+    "span",
+    "time",
+)
+PLAIN_TAG = "|".join(PLAIN_TAGS)
 # Quoted attribute values can contain a greater-than sign.
 HTML_ATTRIBUTES = r"""(?:[ \t](?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*)?"""
 # (opening mark, closing mark, what to do). The first row that matches counts. A region that is never closed is text,
@@ -194,20 +212,142 @@ LINES = [  # only at the start of a line
     ("paragraph subparagraph subsubparagraph", HEADING, r"###### \1"),
 ]
 # The whole line goes: it says nothing to who calls the function.
+# One per line, for the same reason.
 DROPPED = set(
     """
-    addindex addtogroup anchor bibliography callergraph callgraph category cite class collaborationgraph
-    concept cond copybrief copydetails copydoc def defgroup dir directorygraph docbookinclude dontinclude doxyconfig
-    else elseif emoji endcond endif endparblock enum example extends field file fileinfo final fn function groupgraph
-    header headerfile hidecallergraph hidecallgraph hidecollaborationgraph hidedirectorygraph hideenumvalues
-    hidegroupgraph hideincludedbygraph hideincludegraph hideinheritancegraph hideinitializer hideinlinesource hiderefby
-    hiderefs htmlinclude idlexcept if ifnot implements include includedbygraph includedoc includegraph includelineno
-    ingroup inheritancegraph inheaderfile interface latexinclude license line lineinfo mainpage maninclude memberof
-    module name namespace newpage noop nosubgrouping overload override package page parblock private privatesection
-    property protected protectedsection protocol public publicsection pure qualifier raisevalue raisewarning record
-    refitem related relatedalso relates relatesalso requirement rtfinclude satisfies sealed showdate showenumvalues
-    showinitializer showinlinesource showrefby showrefs skip skipline snippet snippetdoc snippetlineno static struct
-    subpage tableofcontents test typedef union until updated var verbinclude verifies vhdlflow weakgroup xmlinclude
+    addindex
+    addtogroup
+    anchor
+    bibliography
+    callergraph
+    callgraph
+    category
+    cite
+    class
+    collaborationgraph
+    concept
+    cond
+    copybrief
+    copydetails
+    copydoc
+    def
+    defgroup
+    dir
+    directorygraph
+    docbookinclude
+    dontinclude
+    doxyconfig
+    else
+    elseif
+    emoji
+    endcond
+    endif
+    endparblock
+    enum
+    example
+    extends
+    field
+    file
+    fileinfo
+    final
+    fn
+    function
+    groupgraph
+    header
+    headerfile
+    hidecallergraph
+    hidecallgraph
+    hidecollaborationgraph
+    hidedirectorygraph
+    hideenumvalues
+    hidegroupgraph
+    hideincludedbygraph
+    hideincludegraph
+    hideinheritancegraph
+    hideinitializer
+    hideinlinesource
+    hiderefby
+    hiderefs
+    htmlinclude
+    idlexcept
+    if
+    ifnot
+    implements
+    include
+    includedbygraph
+    includedoc
+    includegraph
+    includelineno
+    ingroup
+    inheaderfile
+    inheritancegraph
+    interface
+    latexinclude
+    license
+    line
+    lineinfo
+    mainpage
+    maninclude
+    memberof
+    module
+    name
+    namespace
+    newpage
+    noop
+    nosubgrouping
+    overload
+    override
+    package
+    page
+    parblock
+    private
+    privatesection
+    property
+    protected
+    protectedsection
+    protocol
+    public
+    publicsection
+    pure
+    qualifier
+    raisevalue
+    raisewarning
+    record
+    refitem
+    related
+    relatedalso
+    relates
+    relatesalso
+    requirement
+    rtfinclude
+    satisfies
+    sealed
+    showdate
+    showenumvalues
+    showinitializer
+    showinlinesource
+    showrefby
+    showrefs
+    skip
+    skipline
+    snippet
+    snippetdoc
+    snippetlineno
+    static
+    struct
+    subpage
+    tableofcontents
+    test
+    typedef
+    union
+    until
+    updated
+    var
+    verbinclude
+    verifies
+    vhdlflow
+    weakgroup
+    xmlinclude
     xrefitem
     """.split()
 )
@@ -354,8 +494,7 @@ INLINE = [
     (
         rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:abbr|article|bdi|bdo|big|center|data|dfn|font|mark|section|small|span|time)"
-        rf"{HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z]+);",
+        rf"|(?i:</?(?:{PLAIN_TAG}){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z]+);",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else NAMED_ENTITIES.get(m["ent"], m[0]),
     ),
     (
