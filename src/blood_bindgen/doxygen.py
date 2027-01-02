@@ -132,6 +132,7 @@ ITEMS = [  # each starts a line of its own, also after some text
     ("retval", r"\s+(?:#|::)?([^\s:]+):?$", r"Returns `\1`"),
     ("retval", r"\s+(?:#|::)?([^\s:]+):?\s+(?:-\s+(?=\S))?", r"Returns `\1`: "),
     ("li", r"\s+", "- "),
+    (TITLES["Returns"], r":?\s+-\s+(?=\S)", "Returns: "),
     *((names, ":?", f"{title}:") for title, names in TITLES.items()),
     *((name, ":?", f"{name.capitalize()}:") for name in SAME_TITLE.split()),
 ]
