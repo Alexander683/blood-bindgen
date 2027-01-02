@@ -38,6 +38,7 @@
 - Doc comments now italicize titles in `<cite>` and quote text in `<q>`.
 - Doxygen `@param` entries with a backticked name now render with a single code span around the name (by @TPOALOS).
 - Doxygen `@c` (and `@a`, `@p`) now accepts a leading `#`, as in `@c #define` (by @JoelObinnaEze).
+- Doxygen `@p` (and `@a`/`@c`) now wraps address tokens with leading `&`, such as `@p &cfg`, in backticks (by @Sinchu-xD).
 
 ## 1.0.2 (released 2027-01-01)
 

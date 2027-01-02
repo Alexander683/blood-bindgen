@@ -2287,3 +2287,17 @@ def test_doxygen_c_hyphen():
     assert doxygen.translated(["Keep `@c NULL-terminated` literal."]) == ["Keep `@c NULL-terminated` literal."]
     assert doxygen.clean(["@code", "@c NULL-terminated", "@endcode"]) == "```c\n@c NULL-terminated\n```"
     assert doxygen.translated(["```c", "@c NULL-terminated", "```"]) == ["```c", "@c NULL-terminated", "```"]
+
+def test_p_with_address_of_operator():
+    assert doxygen.translated(["Pass @p &cfg here."]) == ["Pass `&cfg` here."]
+    assert doxygen.translated([r"Pass \p &cfg->field here."]) == ["Pass `&cfg->field` here."]
+    literal = ["`Pass @p &cfg here.`", "```", "Pass @p &cfg here.", "```", "@code", "Pass @p &cfg here.", "@endcode"]
+    assert doxygen.translated(literal) == [
+        "`Pass @p &cfg here.`",
+        "```",
+        "Pass @p &cfg here.",
+        "```",
+        "```c",
+        "Pass @p &cfg here.",
+        "```",
+    ]
