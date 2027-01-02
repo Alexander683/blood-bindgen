@@ -1128,8 +1128,8 @@ def test_translated_prose_translates_arg_alias():
     from blood_bindgen.doxygen import translated_prose
 
     assert translated_prose(["@arg x value", r"\arg y other", "@argument stays"]) == [
-        "`x`: value",
-        "`y`: other",
+        "- x value",
+        "- y other",
         "@argument stays",
     ]
 
@@ -1788,3 +1788,16 @@ def test_presentational_html_in_prose():
     assert doxygen.translated(['<code><span class="x">file</span></code>']) == ['`<span class="x">file</span>`']
     assert doxygen.translated(["<code>users' &lt;span&gt;</code>"]) == ["`users' <span>`"]
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+
+
+def test_doxygen_arg_items():
+    line = "@arg one"
+    assert doxygen.translated([line, "@arg two"]) == ["- one", "- two"]
+    assert doxygen.translated([r"\arg First item.", "Intro. @arg Second item."]) == [
+        "- First item.",
+        "Intro.",
+        "- Second item.",
+    ]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
