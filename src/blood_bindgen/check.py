@@ -65,7 +65,7 @@ class Suspect(Unknown):
 def integer(c) -> str | None:
     """As `INTS`, and also the character types of C++, which C has as typedefs of integers."""
     if c.kind == T.WCHAR:
-        return "u32" if target.arm() and not target.apple() else "i32"
+        return "u16" if target.windows() else "u32" if target.arm() and not target.apple() else "i32"
     if c.kind == T.UNEXPOSED and c.spelling.split()[-1] == "char8_t":  # libclang does not name it
         return "u8"
     return {T.CHAR16: "u16", T.CHAR32: "u32"}.get(c.kind, INTS.get(c.kind))
@@ -128,7 +128,10 @@ def functions(cursor) -> list:
 def apart(header: str, file: str) -> str:
     """Why a Blood file and the C file are for different systems, if their paths say so, or ""."""
     paths = [os.path.realpath(path) for path in (file, header)]
-    root = os.path.commonpath([os.path.dirname(path) for path in paths])
+    try:
+        root = os.path.commonpath([os.path.dirname(path) for path in paths])
+    except ValueError:  # two drives of Windows
+        return ""
     words = (re.split(r"[\W_]+", os.path.relpath(path, root).lower()) for path in paths)
     ours, theirs = ({SYSTEMS[w] for w in found if w in SYSTEMS} for found in words)
     if not ours or not theirs or ours & theirs:
@@ -280,7 +283,9 @@ class Checker:
         self.reader, self.structs, self.enums = reader, structs, enums
         self.refined = bases
         self.strict = strict  # for a file that `generate` wrote
-        SCALARS["CNfds"] = SCALARS["u32" if target.apple() else "u64"]
+        SCALARS["CNfds"] = SCALARS["u32" if target.apple() or target.windows() else "u64"]
+        if target.windows():
+            SCALARS.update(CLong=SCALARS["i32"], COff=SCALARS["i32"], CULong=SCALARS["u32"])
         self.tokens = "\0".join(["", *tokens, ""])
         self.functions, typedefs, tags = {}, {}, {}  # symbol -> cursor; C name -> type
         self.parameters: dict[str, list] = {}  # symbol -> names, from the last declaration that has them all

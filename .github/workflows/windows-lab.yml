@@ -26,13 +26,12 @@ jobs:
         run: |
           blood --version; clang --version; clang -dumpmachine; clang -print-resource-dir; which clang
           pip install '.[test]'
-      - name: One header
+      - name: Bool
         shell: bash
         run: |
-          mkdir t && cd t && printf '#include <stdint.h>\nstruct point { int32_t x; double y; };\ndouble dist(const struct point *a, struct point b);\nlong wide(long a, unsigned long *b);\nint sum(const int *v, size_t n);\n' | sed 's/stdint.h>/stdint.h>\n#include <stddef.h>/' > demo.h
-          blood-bindgen generate demo.h --name demo -o out || true; cat out/src/bindings.blood || true; blood-bindgen verify out || true; blood-bindgen check demo.h out/src/bindings.blood || true
-          printf 'namespace app\nextern service L {\n    fn take(a: [u8], b: [i32]) -> i32\n}\npub fn main() needs { std.Unsafe } { provide { L } { let x: [u8] = "abc"\n let y: [i32] = [1]\n let _ = L.take(x, y) } }\n' > e.blood
-          blood build app.main --emit ir -o e.ll || true; blood build --help | head -60; grep -E '^(declare|target)|= type' e.ll | head -40 || true
+          mkdir t && cd t && printf 'int f(_Bool a, unsigned char c, short s);\n_Bool g(void);\nstruct a { char x[3]; }; struct b { double d; float f; }; struct c { int x; };\nstruct a ga(struct a v); struct b gb(struct b v); struct c gc(struct c v);\n' > d.h
+          printf '#include "d.h"\nvoid *t[] = {f, g, ga, gb, gc};\n' | clang -S -emit-llvm -o - -x c - -I. | grep '^declare'
+          blood-bindgen generate d.h --name d -o out && blood-bindgen verify out || true
       - name: Suite
         shell: bash
         run: pytest -q -n auto -p no:cacheprovider --color=no --tb=short > suite.txt 2>&1; tail -3 suite.txt

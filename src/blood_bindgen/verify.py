@@ -21,7 +21,7 @@ REGENERATE = (
 
 def needs(lib: Library, f) -> tuple:
     """What `abi.same` must know about one function."""
-    if target.arm():  # there, Blood and clang spell every struct the same
+    if not target.sysv():  # there, Blood and clang spell every struct the same
         return (0, 0), [(0, 0)] * len(f.params)
     result = layout.eightbytes(lib.structs, f.result) if isinstance(f.result, Record) else (0, 0)
     return result, [layout.eightbytes(lib.structs, p.type) if p.how == "move" else (0, 0) for p in f.params]
@@ -74,8 +74,9 @@ def verify(folder: pathlib.Path, name: str, reader, libs: list[str], lib: Librar
 
 
 MISSING = re.compile(
-    r"undefined (?:reference to|symbol:) [`']?([\w.$]+)|^\s*\"_([\w.$]+)\", referenced from", re.M
-)  # GNU ld and gold, lld, Apple's
+    r"(?:undefined (?:reference to|symbol:)|unresolved external symbol) [`']?([\w.$]+)|^\s*\"_([\w.$]+)\", referenced from",
+    re.M,
+)  # GNU ld and gold, lld, Microsoft's, Apple's
 
 
 def weak(program: str, flags: list[str]) -> dict[str, str]:
@@ -111,14 +112,14 @@ def link(header: str, cflags: list[str], libs: list[str], folders: list[str], li
         uses = "".join(f"to[{i}] = bindgen_{i}; " for i in range(len(found)))
         call = f"void *to[{len(found)}]; bindgen_strong(to); return !to[0];" if found else "return 0;"
         strong += f"void bindgen_strong(void **to) {{ {uses}}}\nint main(void) {{ {call} }}\n"
-        pathlib.Path(tmp, "main.i").write_text("int main(void) { return 0; }\n")
+        pathlib.Path(tmp, "main.i").write_text("int main(void) { return 0; }\n", encoding="utf-8")
         second = ["-x", "cpp-output", f"{tmp}/main.i"]  # no -include of the user gets in
         arguments = [*flags, "-x", "c", "-", *second, "-x", "none", "-o", f"{tmp}/linked", *given]
         env = {**os.environ, "LC_ALL": "C"}
         r = probes.clang(*arguments, source=program, env=env)
         rc, stderr = r.returncode, r.stderr
         if found:
-            pathlib.Path(tmp, "strong.i").write_text(strong)
+            pathlib.Path(tmp, "strong.i").write_text(strong, encoding="utf-8")
             check_strong = [*flags, "-x", "cpp-output", f"{tmp}/strong.i", "-x", "none", "-o", f"{tmp}/strong", *given]
             r2 = probes.clang(*check_strong, env=env)
             rc = rc or r2.returncode
@@ -204,7 +205,7 @@ def compare(text: str, head: str, name: str, header: str, cflags: list[str], lib
                     raise Failure(error if ran else "Blood rejects the bindings", REGENERATE, blood.problems(out), 1)
         wrong = []
         if lib.functions:
-            ir = "\n".join(p.read_text() for p in sorted(pathlib.Path(tmp, "ir").glob("*.ll")))
+            ir = "\n".join(p.read_text(encoding="utf-8") for p in sorted(pathlib.Path(tmp, "ir").glob("*.ll")))
             # Blood calls a wrapper, so C declares the wrapper: its types are those of the header.
             prototypes = "".join(f"{f.prototype};\n" for f in lib.functions if f.prototype)
             for prefix, group in zip(prefixes, groups, strict=True):

@@ -160,7 +160,7 @@ def union_fields(structs, t, named):
     if (t.get_size(), t.get_align()) != (round_up(size, widest), widest) or typedef_aligned(t):
         raise Skip("packed or aligned union")
     by_value = not any(has_storage(structs, x) for _, x in fields)
-    if by_value and not target.arm() and t.get_size() <= 16 and drops_bytes(structs, [x for _, x in fields]):
+    if by_value and target.sysv() and t.get_size() <= 16 and drops_bytes(structs, [x for _, x in fields]):
         raise Skip("clang loses bytes of this union when it is passed by value")
     # Only an integer or pointer of its own size, and not under 4 bytes, goes as the union does.
     first = named[0][0].type.get_canonical()

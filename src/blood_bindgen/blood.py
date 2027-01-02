@@ -461,7 +461,7 @@ def write(folder: pathlib.Path, files: dict[str, str]):
     for name, content in files.items():
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8", errors="surrogateescape")
+        path.write_text(content, encoding="utf-8", errors="surrogateescape", newline="\n")
 
 
 def publish(folder: pathlib.Path, files: dict[str, str]):
@@ -487,7 +487,7 @@ def run(folder: pathlib.Path, *args: str) -> dict:
         # Without --db, Blood would keep about 80 MB in ~/.cache for every temporary folder.
         command = ["blood", *args, "--db", f"{folder}/.store"]
         r = subprocess.run(
-            command, cwd=folder, capture_output=True, text=True, errors="replace", timeout=probes.TIMEOUT
+            command, cwd=folder, capture_output=True, encoding="utf-8", errors="replace", timeout=probes.TIMEOUT
         )
     except FileNotFoundError as e:
         raise Failure("blood is not available", "install Blood and add ~/.blood/bin to PATH", [str(e)]) from e
@@ -502,7 +502,7 @@ def run(folder: pathlib.Path, *args: str) -> dict:
 def version_doubt() -> str | None:
     """Why the installed Blood may be what makes `verify` fail."""
     try:
-        r = subprocess.run(["blood", "--version"], cwd=tempfile.gettempdir(), capture_output=True, text=True)
+        r = subprocess.run(["blood", "--version"], cwd=tempfile.gettempdir(), capture_output=True, encoding="utf-8")
     except OSError:
         return None  # `run` reports it
     version = (r.stdout.split() + ["", "unknown"])[1]

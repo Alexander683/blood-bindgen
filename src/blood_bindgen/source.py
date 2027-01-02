@@ -270,7 +270,7 @@ INDIRECT = "@indirect calls a function pointer, not a symbol"
 def off_system(inside: list[str]) -> bool:
     """Whether `@target(...)` leaves out the system whose C headers we read."""
     systems = [quoted(inside[i + 2]) for i, x in enumerate(inside[:-2]) if x == "os"]
-    return bool(systems) and ("macos" if sys.platform == "darwin" else "linux") not in systems
+    return bool(systems) and {"darwin": "macos", "win32": "windows"}.get(sys.platform, "linux") not in systems
 
 
 def service(t: Tokens, name: str) -> list[Function]:

@@ -57,7 +57,10 @@ void bindgen_constants(void) {
 """
 # A variable in the IR. An address, as in `(long)&errno`, is not a number, so it does not match.
 # C++ mangles its name.
-VARIABLE = r"^@(?:bindgen_constants\.|_ZZ17bindgen_constantsE\d+)bindgen_{}(\d+) = internal (?:global|constant) "
+VARIABLE = (
+    r"^@(?:bindgen_constants\.|_ZZ17bindgen_constantsE\d+|\"\?)bindgen_{}(\d+)(?:@\?[^\"]*bindgen_constants@[^\"]*\")?"
+    r" = internal (?:global|constant) "
+)
 
 
 def evaluate(header: str, cflags: list[str], names: list[str]) -> tuple[dict, set]:
@@ -82,7 +85,14 @@ def evaluate_constants(header: str, cflags: list[str], names: list[str]):
 
 
 def clang(*args: str, source: str | None = None, errors: str = "replace", env: dict | None = None):
-    run = {"input": source, "errors": errors, "env": env, "capture_output": True, "text": True, "timeout": TIMEOUT}
+    run = {
+        "input": source,
+        "encoding": "utf-8",
+        "errors": errors,
+        "env": env,
+        "capture_output": True,
+        "timeout": TIMEOUT,
+    }
     return subprocess.run(["clang", "-w", *args], **run)
 
 
@@ -121,10 +131,10 @@ def compile_constants(header: str, cflags: list[str], names: list[str], macro: s
         def build(some):
             body = "".join(f"{macro}({i}, {n})\n" for i, n in enumerate(some)) + "}\n"
             if moved:
-                source.write_text(f'{head}(void)__COUNTER__;\n#include "elsewhere.h"\n')
-                lines_file.write_text("#line 9000\n" + body)
+                source.write_text(f'{head}(void)__COUNTER__;\n#include "elsewhere.h"\n', encoding="utf-8")
+                lines_file.write_text("#line 9000\n" + body, encoding="utf-8")
             else:
-                source.write_text(head + body)
+                source.write_text(head + body, encoding="utf-8")
             return clang("-ferror-limit=0", *cflags, "-S", "-emit-llvm", "-O0", str(source), "-o", "-", env=env)
 
         def orphans(some, r):

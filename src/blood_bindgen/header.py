@@ -34,6 +34,7 @@ from .ctype import (
     innermost,
     is_va_list,
     read_only,
+    settle,
 )
 from .model import (
     FIXED,
@@ -250,6 +251,7 @@ class Reader:
         if not os.path.isfile(header):
             fix = "pass the path of an existing C header, such as " + (elsewhere(header) or "/usr/include/zlib.h")
             raise Failure("header not found", fix, [header])
+        settle()
         # Absolute, because the C probes are compiled from other folders.
         self.header = os.path.abspath(header)
         # Both go inside `#include "..."`, where a quote would end the name and include another file.
@@ -304,13 +306,17 @@ class Reader:
     def parse(self, intrinsics: tuple = ("-D__IMMINTRIN_H", "-D__ARM_NEON_H")):
         try:
             resources = subprocess.run(
-                ["clang", "-print-resource-dir"], capture_output=True, text=True, check=True, timeout=probes.TIMEOUT
+                ["clang", "-print-resource-dir"],
+                capture_output=True,
+                encoding="utf-8",
+                check=True,
+                timeout=probes.TIMEOUT,
             ).stdout.strip()
             flags = target.libclang_args()
         except (OSError, subprocess.CalledProcessError) as e:
             raise Failure(
                 "clang is not available",
-                "install clang and put it on PATH; on macOS, run xcode-select --install",
+                "install clang and put it on PATH; on macOS, run xcode-select --install; on Windows, winget install LLVM.LLVM",
                 [str(e)],
             ) from e
         # Included, not parsed as the main file: `#pragma once` and __INCLUDE_LEVEL__ guards need that.
@@ -640,7 +646,7 @@ class Reader:
         record, structs = Record(self.record(t)), self.lib.structs
         if record.name not in structs or not has_storage(structs, record):
             return None
-        if not target.arm() and t.get_size() <= 16:
+        if target.sysv() and t.get_size() <= 16:
             if layout.loses_bytes(structs, record):
                 raise Skip("clang loses bytes of this union when it is passed by value")
             if layout.disputed(t):
