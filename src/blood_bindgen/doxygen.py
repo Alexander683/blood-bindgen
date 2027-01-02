@@ -239,6 +239,7 @@ NAMED_ENTITIES = {
     "asymp": "≈",
     "infin": "∞",
     "equiv": "≡",
+    "middot": "·",
 }
 NUMERIC_ENTITY = r"&#(?:[0-9]+|[xX][0-9a-fA-F]+);"
 

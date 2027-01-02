@@ -2257,6 +2257,8 @@ def test_mark_and_font_html_in_prose():
     line = '<mark>Important</mark> <font color="red">value</font>.'
     assert doxygen.translated([line]) == ["Important value."]
     assert doxygen.translated(["<FONT SIZE=2><b>Stop</b></FONT>"]) == ["**Stop**"]
+    assert doxygen.translated(["10 &divide; 2 &middot; ok"]) == ["10 ÷ 2 · ok"]
+    assert doxygen.translated(["`&middot;`"]) == ["`&middot;`"]
     # Code stays as it is, and so does a name that only starts like a tag.
     for start, end in [("@code", "@endcode"), ("```", "```")]:
         assert line in doxygen.translated([start, line, end])
