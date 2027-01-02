@@ -2498,3 +2498,16 @@ def test_html_blockquote_dl_and_docbook_para():
     assert doxygen.translated(["<para>", "It resets the port.", "</para>"]) == ["It resets the port."]
     literal = ["`<blockquote>x</blockquote>`", "`<dl><dt>A</dt><dd>B</dd></dl>`", "`<para>x</para>`"]
     assert doxygen.translated(literal) == literal
+
+
+def test_doxygen_c_leading_dot():
+    assert doxygen.translated(["Reads @c .env from cwd."]) == ["Reads `.env` from cwd."]
+    assert doxygen.translated(["Parses @p .json and @c .conf files."]) == ["Parses `.json` and `.conf` files."]
+    literal = [
+        "`Reads @c .env from cwd.`",
+        "```c",
+        "Reads @c .env from cwd.",
+        "```",
+    ]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "Reads @c .env from cwd.", "@endcode"]) == ("```c\nReads @c .env from cwd.\n```")
