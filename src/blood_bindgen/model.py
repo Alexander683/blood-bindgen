@@ -123,6 +123,7 @@ class Struct:
     members: list[Member] = field(default_factory=list)
     union: bool = False
     unnamed: frozenset[str] = frozenset()  # fields that hold a C anonymous member, so C paths skip them
+    tail: bool = False  # an empty array at its end is left out, which C may count to choose the registers
 
 
 def holds(structs, t, wanted) -> bool:
@@ -136,7 +137,14 @@ def holds(structs, t, wanted) -> bool:
 
 def has_storage(structs, t) -> bool:
     """Such a struct is bound behind pointers only: C may pass it in other registers than Blood."""
-    return holds(structs, t, lambda x: isinstance(x, Storage))
+    return holds(structs, t, lambda x: isinstance(x, Storage)) or has_tail(structs, t)
+
+
+def has_tail(structs, t) -> bool:
+    if isinstance(t, Array):
+        return has_tail(structs, t.element)
+    s = structs[t.name] if isinstance(t, Record) else None
+    return s is not None and (s.tail or any(has_tail(structs, x) for _, x in s.fields))
 
 
 @dataclass

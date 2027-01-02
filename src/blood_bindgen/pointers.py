@@ -6,7 +6,7 @@ import re
 from clang.cindex import TypeKind as T
 
 from . import names
-from .ctype import ARRAY_TYPES, CHARS, FUNCTION_TYPES, INTS, Skip, contains, fixed, is_va_list, read_only
+from .ctype import ARRAY_TYPES, CHARS, FUNCTION_TYPES, INTS, Skip, contains, fixed, is_va_list, open_ended, read_only
 from .model import CString, Failure, Param, Pointer, Record
 
 # An integer with one of these names counts the pointer next to it.
@@ -108,9 +108,9 @@ def lendable(reader, p, const: bool) -> bool:
     fields = [f.type.get_canonical() for f in p.get_fields()]
     # One that ends in text, like `sockaddr`, or in `T data[1]` starts a longer one.
     last = fields[-1] if fields and fields[-1].kind == T.CONSTANTARRAY else None
-    longer = last and (last.element_type.kind in CHARS or last.element_count <= 1)
+    longer = last and (last.element_type.kind in CHARS or last.element_count == 1)
     # C remembers a table of functions, as `sqlite3_create_module` does.
-    if usr in reader.lent or longer or const and holds_callback(p):
+    if usr in reader.lent or longer or open_ended(p) or const and holds_callback(p):
         return False
     # C may remember a struct that it writes and that holds pointers. Its readers get the same pointer.
     return not ((not const or usr in reader.written) and holds_pointer(p))

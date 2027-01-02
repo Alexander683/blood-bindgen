@@ -303,3 +303,10 @@ def test_verify_wants_wrappers_c_in_the_manifest(tmp_path):
     manifest.write_text(manifest.read_text().replace("common: Link {", "common: Link { // ") + "// ")
     code, out, _ = cli("verify", "out", cwd=tmp_path)
     assert (code, out["error"]) == (1, "the package is not what generate writes"), out
+
+
+def test_an_alias_does_not_change_a_type_named_like_the_wrapper(tmp_path):
+    source = "struct s { unsigned a : 3; };\ntypedef struct s case_wrap_f_t;\nint f(case_wrap_f_t x);\n#define g f\n"
+    assert generate(tmp_path, source) == {}
+    wrappers = (tmp_path / "out/native/wrappers.c").read_text()
+    assert "case_wrap_g(__typeof__(case_wrap_f_t) *bindgen_0)" in wrappers

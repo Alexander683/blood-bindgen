@@ -4,7 +4,7 @@ from clang.cindex import CursorKind as K
 from clang.cindex import TypeKind as T
 
 from . import names, target
-from .ctype import ARRAY_TYPES, Skip, anonymous, transparent, typedef_aligned
+from .ctype import ARRAY_TYPES, Skip, anonymous, innermost, transparent, typedef_aligned
 from .model import Address, Array, Member, Record, Scalar, Storage, has_storage
 
 
@@ -17,6 +17,8 @@ def extent(structs, t) -> tuple[int, int]:
     if isinstance(t, Array):
         size, align = extent(structs, t.element)
         return t.count * size, align
+    if isinstance(t, Storage):
+        return t.count * t.unit, t.unit
     return (structs[t.name].size, structs[t.name].align) if isinstance(t, Record) else (t.size, t.size)
 
 
@@ -40,8 +42,15 @@ def scalars(structs, t, at: int = 0):
     elif isinstance(t, Record):
         s = structs[t.name]
         where = offsets([extent(structs, x) for _, x in s.fields], s.union)[0]
-        for offset, (_, member) in zip(where, s.fields, strict=True):
-            yield from scalars(structs, member, at + offset)
+        for offset, (field, member) in zip(where, s.fields, strict=True):
+            if not isinstance(member, Storage):
+                yield from scalars(structs, member, at + offset)
+                continue
+            for m in s.members:  # the rest of the storage is padding
+                if m.storage == field:
+                    kind, count = (m.type.element, m.type.count) if isinstance(m.type, Array) else (m.type, 1)
+                    first, last = at + offset + m.offset // 8, at + offset - (-(m.offset + m.width * count) // 8)
+                    yield first, last, getattr(kind, "kind", "") in ("f32", "f64")
     else:
         yield at, at + t.size, getattr(t, "kind", "") in ("f32", "f64")
 
@@ -96,7 +105,49 @@ def drops_bytes(structs, members: list) -> bool:
         floats = all(u.get(i, True) for u in used for i in range(start, start + 8))
         high = start + 4
         holes = any(extent(structs, t)[0] > high and high not in u for t, u in zip(members, used, strict=True))
+        # clang goes by the most aligned member, which a packed one may be longer than.
+        holes |= high not in used[max(range(len(members)), key=lambda i: extent(structs, members[i])[::-1])]
         if floats and holes and any(high in u for u in used):
+            return True
+    return False
+
+
+def loses_bytes(structs, t) -> bool:
+    """Whether a wrapper that passes `t` by value may lose bytes of a union in it."""
+    if isinstance(t, Array):
+        return loses_bytes(structs, t.element)
+    if not isinstance(t, Record):
+        return False
+    types = [x for _, x in structs[t.name].fields]
+    return structs[t.name].union and drops_bytes(structs, types) or any(loses_bytes(structs, x) for x in types)
+
+
+def kinds(t, at: int = 0):
+    """(first bit, end, kind) of each member at any depth: kind is "float", "other", or None if it holds no data."""
+    for f in t.get_canonical().get_fields():
+        c, start = f.type.get_canonical(), at + f.get_field_offsetof()
+        if f.is_bitfield():
+            yield start, start + f.get_bitfield_width(), "other" if f.spelling else None
+            continue
+        element, count = innermost(c)[0], c.get_size() // max(innermost(c)[0].get_size(), 1)
+        if element.kind == T.RECORD and count:
+            for i in range(min(count, 16)):
+                yield from kinds(element, start + 8 * i * element.get_size())
+        elif element.kind in (T.FLOAT, T.DOUBLE):
+            yield start, start + 8 * c.get_size(), "float"
+        else:
+            yield start, start + max(8 * c.get_size(), 1), "other" if count else None
+
+
+def disputed(t) -> bool:
+    """Whether GCC may pass a struct of up to 16 bytes in other x86-64 registers than clang, which compiles the wrapper.
+
+    For GCC, a nameless bit-field or an empty array is an integer. clang looks only at what holds data.
+    """
+    found = list(kinds(t))
+    for start in range(0, 8 * t.get_size(), 64):
+        here = {kind for a, b, kind in found if a < start + 64 and b > max(a, start)}
+        if None in here and "other" not in here:
             return True
     return False
 

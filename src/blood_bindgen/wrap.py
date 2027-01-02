@@ -5,7 +5,7 @@ import re
 from dataclasses import replace
 
 from . import names, probes, target
-from .model import CString, Failure, First, Function, Param, Pointer, Record
+from .model import CString, Failure, First, Function, Param, Pointer, Record, Struct
 
 SOURCE = "native/wrappers.c"
 
@@ -30,7 +30,7 @@ def symbol(package: str, name: str) -> str:
     return f"{package}_wrap_{name}"
 
 
-def function(package: str, c, f: Function, taken: set[str], given_back: Record | None = None):
+def function(package: str, c, f: Function, taken: set[str], given_back: Struct | None = None):
     """Make `f` call the C function through a wrapper, which writes a result of type `given_back` through a pointer."""
     f.symbol = symbol(package, f.name)
     *args, out = arguments(len(f.params) + 1, taken)
@@ -42,8 +42,11 @@ def function(package: str, c, f: Function, taken: set[str], given_back: Record |
     call = f"({f.name})({', '.join('*' + n if by else n for n, by in zip(args, address, strict=True))});"
     result = "void" if f.result is None else typeof(c.result_type)
     if given_back:
-        declared.append(f"{typeof(c.result_type)} *{out}")
-        f.params.append(Param(names.unique(["result"], {p.name for p in f.params})[0], "result", given_back))
+        # Not `typeof(c.result_type)`: nothing can be written to the `const struct s` that a function may return.
+        declared.append(f"__typeof__({given_back.c_name}) *{out}")
+        f.params.append(
+            Param(names.unique(["result"], {p.name for p in f.params})[0], "result", Record(given_back.name))
+        )
     f.prototype = f"{result} {f.symbol}({', '.join(declared) or 'void'})"
     f.body = f"*{out} = {call}" if given_back else call if f.result is None else f"return {call}"
 
@@ -53,7 +56,9 @@ def alias(package: str | None, f: Function, name: str) -> Function:
     if not f.body:
         return replace(f, name=name, variadic=f.name)
     own = symbol(package, name)
-    return replace(f, name=name, variadic=f.name, symbol=own, prototype=f.prototype.replace(f.symbol, own))
+    return replace(
+        f, name=name, variadic=f.name, symbol=own, prototype=f.prototype.replace(f" {f.symbol}(", f" {own}(", 1)
+    )
 
 
 def getter(package: str, c, result, sizes: str = "") -> Function:

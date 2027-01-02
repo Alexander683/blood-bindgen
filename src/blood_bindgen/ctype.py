@@ -104,6 +104,14 @@ def empty_array(t) -> bool:
     return c.kind == T.CONSTANTARRAY and not c.element_count
 
 
+def open_ended(t) -> bool:
+    """Whether it ends, at any depth, in an empty array, after which C puts more data."""
+    c = innermost(t)[0]
+    fields = [f.type for f in c.get_fields()]
+    last = fields if c.get_declaration().kind == K.UNION_DECL else fields[-1:]
+    return empty_array(t) or any(map(open_ended, last))
+
+
 def fixed(t):
     """Blood refuses a typed pointer to CLong, CSize or COff, or to a struct that has one."""
     if isinstance(t, Array):
