@@ -86,6 +86,10 @@ pass the `-I` that its includes need. The JSON has three lists: `correct`, `inco
 1 only if something is incorrect, unless you pass `--fail-on-unchecked`: read `unchecked` too. A correct entry says that the types agree, not who frees a
 pointer or how long a buffer lives. [AGENTS.md](../AGENTS.md#details) says how `check` pairs functions and structs.
 
+What only looks like the same declaration is `unchecked` too, with the difference in its reason: an enumerator of a
+source file, if the Blood file binds no function of it and shares at most two names with it; files for two systems, as
+in `linux/os.c` and `macos/os.blood`; and a function that a macro defines without parameters, as in `STUB(name)`.
+
 For a field of a refined scalar type such as `type Percent = i32 where self <= 100`, `check` compares
 the field as `i32`. It does not evaluate the condition. A field refined from a non-scalar stays `unchecked`.
 

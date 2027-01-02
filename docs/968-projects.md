@@ -1,6 +1,7 @@
 # I compared the C bindings of 968 Blood projects with their headers
 
-*1 January 2027*
+*1 January 2027. Corrected the same day: the first version said that none of the differences needed a new fix. That was wrong,
+see [What I had missed](#what-i-had-missed).*
 
 To call a C library from [Blood](https://github.com/anomalyco/blood), you declare its functions by hand. The compiler
 cannot see the C side, so it believes you. Here C has `double`, and the declaration says `f32`:
@@ -41,12 +42,28 @@ The other 136 had at least one. A project can be in several rows:
 | The layout of a struct | 15 |
 | A length that C does not expect | 12 |
 
-**Most of those are not bugs either.** I read the code of about 30, the ones whose kind of difference can corrupt memory.
-Almost all were harmless: code for macOS compared with a header of Linux, a constant that only shares its name with another
-one, a signed type for an unsigned one of the same size, or an extra last argument that C never looks at. I did not read the
-others one by one.
+**Most of those are not bugs either.** Together they are 615 differences. 324 are real but harmless, such as a signed type for
+an unsigned one of the same size, or an extra last argument that C never looks at. 283 were false alarms: code for macOS
+compared with a header of Linux, or a constant that only shares its name with another one. The next version reports about half
+of those as `unchecked` instead.
 
-None of the 30 needed a new fix. The bugs that were worth reporting had come up in smaller runs, the week before.
+**Eight are bugs**: seven mistakes, in six projects.
+
+## What I had missed
+
+I first read only about 30 of the differences, and wrote here that none needed a new fix. A second pass over all
+615 found these. I read each one in the code of its project, and did not run the projects:
+
+| Project | What happens | In use? |
+|---|---|---|
+| [spurt](https://github.com/tosage05/spurt) | A function is linked to another one with one more argument, so the text of a JavaScript error is always empty | Yes |
+| [zelda-blood-recomp](https://github.com/IgorWarzocha/zelda-blood-recomp/pull/428) | `@ptr` drops the length, so C takes the size of a buffer from whatever is in the register | Yes |
+| [sideglide](https://github.com/Johnnycarriere215/sideglide/pull/1) | The length of a buffer lands in the timeout: 16 ms instead of no wait | Yes |
+| [lysis](https://github.com/Timmy6942025/lysis) | `fcntl` returns an `int`, declared as `i64`: -1 arrives as 4294967295, so the error is not seen. Also, a wrong `memcpy` | `fcntl` yes, `memcpy` no |
+| [rhage](https://github.com/Zingzy/rhage) | A `CStr` field takes 16 bytes and the `const char *` of C takes 8, so the other fields move | Not yet |
+| [moss](https://github.com/jrmd/moss) | The same, in an array of strings | Not yet |
+
+They all compile, and those in use go on with a wrong value instead of stopping.
 
 ## The mistake worth knowing
 
