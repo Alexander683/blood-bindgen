@@ -1732,6 +1732,17 @@ def test_retval_dash_separator():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
+def test_html_space_and_ellipsis_entities():
+    line = "Wait&nbsp;here&hellip;"
+    assert doxygen.translated([line]) == ["Wait here..."]
+    assert doxygen.translated([f"<center><small><span>{line}</span></small></center>"]) == ["Wait here..."]
+    assert doxygen.translated([f"<code>{line}</code>"]) == ["`Wait here...`"]
+    assert doxygen.translated(["&amp;nbsp; &amp;hellip;"]) == ["&nbsp; &hellip;"]
+    literal = [f"`{line}`", "```", line, "```", "~~~", line, "~~~"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_html_dash_entities():
     line = "A &mdash; B &ndash; C"
     assert doxygen.translated([line]) == ["A - B - C"]
