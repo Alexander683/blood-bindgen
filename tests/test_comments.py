@@ -1705,10 +1705,13 @@ def test_sections_without_titles():
     assert doxygen.translated(["@code", "@section errors", "@endcode"]) == ["```c", "@section errors", "```"]
 
 
-def test_empty_named_anchors():
-    anchor = '<a name="open"></a>'
+@pytest.mark.parametrize("attr", ["name", "id"])
+def test_empty_named_anchors(attr):
+    anchor = f'<a {attr}="open"></a>'
     assert doxygen.translated([f"{anchor}Opens the file."]) == ["Opens the file."]
-    assert doxygen.translated(["First", "<A NAME='read'></A>", "Next"]) == ["First", "Next"]
+    assert doxygen.translated(["First", f"<A {attr.upper()}='read'></A>", "Next"]) == ["First", "Next"]
+    visible = f'<a {attr}="open">Open</a>'
+    assert doxygen.translated([visible]) == [visible]
     assert doxygen.translated(['<a href="file.html">Read</a>']) == ["[Read](file.html)"]
     literal = [f"`{anchor}`", "```html", anchor, "```"]
     assert doxygen.translated(literal) == literal
