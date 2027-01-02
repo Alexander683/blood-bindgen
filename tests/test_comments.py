@@ -2746,3 +2746,16 @@ def test_javadoc_inherit_doc_and_doc_root_tags():
     for tag in ("{@inheritDoc}", "{@docRoot}"):
         lines = [f"`{tag}`", "```", tag, "```", "@code", tag, "@endcode"]
         assert doxygen.translated(lines) == [f"`{tag}`", "```", tag, "```", "```c", tag, "```"]
+
+
+def test_doxygen_subpage_hyphenated_page_id():
+    line = "See @subpage getting-started for setup."
+    assert doxygen.translated([line]) == ["See `getting-started` for setup."]
+    assert doxygen.translated([r"See \subpage multi-part-guide for details."]) == [
+        "See `multi-part-guide` for details."
+    ]
+    assert doxygen.translated(['See @subpage getting-started "Getting Started".']) == ["See Getting Started."]
+    assert doxygen.translated(["See @subpage intro - overview."]) == ["See `intro` - overview."]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
