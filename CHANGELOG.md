@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
+- Doxygen headings without a title use the section name (by @pxlxn).
 - DocBook `<constant>` and `<varname>` tags now render as inline code in doc comments (by @Elementhydrogen).
 ## 1.0.2 (released 2027-01-01)
 
