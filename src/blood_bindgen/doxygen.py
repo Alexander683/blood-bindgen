@@ -325,7 +325,7 @@ INLINE = [
     ),
     (
         r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'"
-        r"|(?:[-*#]|::|&(?!lt;|gt;|amp;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;))?\w+(?:(?:::|\.|->|/|=|-)\w+|\[\w*\])*)",
+        r"|(?:[-*#]|::|&(?!lt;|gt;|amp;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;))?\w+(?:(?:::|\.|->|/|=|-)\w+|\[\w*\])*(?:\(\))?)",
         r"`\1`",
     ),
     (r"(?<!\w)[@\\]b (\w+(?:-\w+)*)", r"**\1**"),
@@ -349,7 +349,7 @@ INLINE = [
     (
         rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:abbr|aside|bdi|bdo|big|center|data|dfn|font|main|mark|small|span|time)"
+        rf"|(?i:</?(?:abbr|article|aside|bdi|bdo|big|center|data|dfn|font|main|mark|section|small|span|time)"
         rf"{HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z]+);",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else NAMED_ENTITIES.get(m["ent"], m[0]),
     ),
