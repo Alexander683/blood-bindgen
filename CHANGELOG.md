@@ -8,7 +8,7 @@
 - Doxygen commands are matched regardless of case, so capitalized `@Throws` and `@Exception` become `Throws:` like their lowercase forms.
 - Doxygen `@c` (and `@a`, `@p`) now keeps slash-separated words such as `dir/file` together (by @JoelObinnaEze).
 - Doxygen `@c` (and `@a`, `@p`) now accepts a leading `::`, as in `@c ::open` (by @JoelObinnaEze).
-- Doc comments keep only the text of HTML `<time>` and `<data>` tags, as they do for `<span>` and `<small>`.
+- Doc comments keep only the text of HTML `<time>` and `<data>` tags, as they do for `<span>` and `<small>` (by @AmiNilay).
 - Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
 - Doxygen headings without a title use the section name (by @pxlxn).
 - Empty HTML named anchors no longer appear in translated prose (by @pxlxn).
