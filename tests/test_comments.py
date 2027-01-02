@@ -520,6 +520,21 @@ def test_section_headings():
     )
 
 
+@pytest.mark.parametrize("prefix", ["@", "\\"])
+def test_inline_anchor_is_hidden_outside_code(prefix):
+    line = f"Opens it. {prefix}anchor here Then reads."
+    assert doxygen.translated([line]) == ["Opens it. Then reads."]
+    assert doxygen.translated([f"See {prefix}anchor part-1 `{line}`"]) == [f"See `{line}`"]
+    assert doxygen.translated(["@code", line, "@endcode", "```", line, "```"]) == [
+        "```c",
+        line,
+        "```",
+        "```",
+        line,
+        "```",
+    ]
+
+
 def test_anchor_and_headerfile_metadata_dropped():
     assert doxygen.translated(
         [

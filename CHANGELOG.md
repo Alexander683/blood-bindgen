@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doc comments hide inline Doxygen `@anchor` labels outside code examples.
 - `generate --wrap` binds functions that take or return a struct with bit-fields or packed members: the wrapper takes it, and
   writes the result, through a pointer.
 - `generate --wrap` binds a macro that renames a wrapped function, as `#define twice twice_c`.
