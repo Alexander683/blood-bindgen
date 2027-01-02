@@ -1527,6 +1527,17 @@ def test_html_links():
     assert doxygen.translated(["```html", literal, "```"]) == ["```html", literal, "```"]
 
 
+def test_docbook_ulinks():
+    link = '<ulink url="https://example.com">the spec</ulink>'
+    assert doxygen.translated([f"See {link}."]) == ["See [the spec](https://example.com)."]
+    assert doxygen.translated(["<ulink url='guide.html'>Guide</ulink>"]) == ["[Guide](guide.html)"]
+    for literal in ['<ulink href="x">bad</ulink>', '<ulink url="x">bad</a>', '<ulink url="x"></ulink>']:
+        assert doxygen.translated([literal]) == [literal]
+    assert doxygen.translated([f"`{link}`"]) == [f"`{link}`"]
+    assert doxygen.translated(["@code", link, "@endcode"]) == ["```c", link, "```"]
+    assert doxygen.translated(["```xml", link, "```"]) == ["```xml", link, "```"]
+
+
 def test_html_entities():
     assert doxygen.translated(["<tt>a &lt; b &amp;&amp; c &gt; d</tt>"]) == ["`a < b && c > d`"]
     assert doxygen.translated(["<code>&quot;hi&quot;</code>"]) == ['`"hi"`']
