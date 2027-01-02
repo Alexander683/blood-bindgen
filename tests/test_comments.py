@@ -1456,6 +1456,29 @@ def test_html_br_line_breaks():
     assert doxygen.clean(["@code", "a<br/>b", "@endcode"]) == "```c\na<br/>b\n```"
 
 
+@pytest.mark.parametrize(
+    "tag",
+    [
+        '<br class="clear">',
+        "<BR id='line' />",
+        "<br clear=all/>",
+        '<Br title="a > b" data-x=one>',
+    ],
+)
+def test_html_br_with_attributes(tag):
+    assert doxygen.translated([f"First.{tag}Second."]) == ["First.", "Second."]
+    literal = f"a{tag}b"
+    assert doxygen.translated([f"`{literal}`"]) == [f"`{literal}`"]
+    assert doxygen.translated(["```html", literal, "```"]) == ["```html", literal, "```"]
+    assert doxygen.clean(["@code", literal, "@endcode"]) == f"```c\n{literal}\n```"
+
+
+def test_html_br_with_attributes_incomplete_or_other_tag():
+    for tag in ('<br title="unfinished>', '<br title="ok"', '<break class="clear">'):
+        text = f"First.{tag}Second."
+        assert doxygen.translated([text]) == [text]
+
+
 def test_docbook_environment_variables_and_options():
     text = "Set <envar>PATH</envar> or pass <option>--fast</option>."
     assert doxygen.translated([text]) == ["Set `PATH` or pass `--fast`."]
