@@ -2771,3 +2771,11 @@ def test_javadoc_inherit_doc_and_doc_root_tags():
     for tag in ("{@inheritDoc}", "{@docRoot}"):
         lines = [f"`{tag}`", "```", tag, "```", "@code", tag, "@endcode"]
         assert doxygen.translated(lines) == [f"`{tag}`", "```", tag, "```", "```c", tag, "```"]
+
+
+@pytest.mark.parametrize("prefix", ["@", "\\"])
+def test_qt_braced_parameter_reference(prefix):
+    line = f"Copies {prefix}a{{count}} bytes."
+    assert doxygen.translated([line]) == ["Copies `count` bytes."]
+    literal = [f"`{line}`", "```", line, "```", "@code", line, "@endcode"]
+    assert doxygen.translated(literal) == [f"`{line}`", "```", line, "```", "```c", line, "```"]

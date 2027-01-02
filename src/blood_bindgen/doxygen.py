@@ -535,8 +535,17 @@ INLINE = [
     (
         rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:{PLAIN_TAG}){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z0-9]+);",
-        lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else NAMED_ENTITIES.get(m["ent"], m[0]),
+        rf"|(?i:</?(?:{PLAIN_TAG}){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z0-9]+);"
+        rf"|(?<!\w)[@\\]a\{{(?P<qt>[^{{}}\n`{ASIDE}]+)\}}",
+        lambda m: (
+            f"`{m['qt']}`"
+            if m["qt"]
+            else f"`{entities(m[2])}`"
+            if m[2]
+            else ""
+            if m[0][0] == "<"
+            else NAMED_ENTITIES.get(m["ent"], m[0])
+        ),
     ),
     (
         rf"{SPAN}|(?P<pre>[ \t]*)(?i:<img(?P<attrs>{HTML_ATTRIBUTES})>)(?P<post>[ \t]*)",
