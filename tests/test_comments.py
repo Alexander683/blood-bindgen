@@ -1295,7 +1295,9 @@ def test_javadoc_code_tag():
     assert doxygen.clean(["@code", "{@code NULL}", "@endcode"]) == "```c\n{@code NULL}\n```"
     assert doxygen.translated(["{@code <b>x</b>} and {@code @ref foo}"]) == ["`<b>x</b>` and `@ref foo`"]
     assert doxygen.translated(["{@code } and {@code} and {@code a`b}"]) == ["{@code } and {@code} and {@code a`b}"]
-    assert doxygen.translated(["{@code {a, b}}"]) == ["{@code {a, b}}"]
+    assert doxygen.translated(["{@code {a, b}}"]) == ["`{a, b}`"]
+    assert doxygen.translated(["{@code {@code x}}"]) == ["`{@code x}`"]
+    assert doxygen.translated(["{@code new int[]{1, 2}}"]) == ["`new int[]{1, 2}`"]
 
 
 def test_html_br_line_breaks():
