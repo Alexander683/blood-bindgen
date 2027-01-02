@@ -1485,6 +1485,15 @@ def test_html_strikethrough():
     assert doxygen.translated(["<s>one", "", "two</s>"]) == ["<s>one", "", "two</s>"]
 
 
+def test_html_strikethrough_with_attributes():
+    tags = '<del class="old">legacy</del> <s id="x">old</s> <strike data-k="a>b">older</strike>'
+    assert doxygen.translated([tags]) == ["~~legacy~~ ~~old~~ ~~older~~"]
+    assert doxygen.translated(['<s id="x">one', "", "two</s>"]) == ['<s id="x">one', "", "two</s>"]
+    literal = [f"`{tags}`", "```html", tags, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", tags, "@endcode"]) == ["```c", tags, "```"]
+
+
 def test_html_links():
     assert doxygen.translated(['See <a href="https://x.org/a">the site</a>.']) == ["See [the site](https://x.org/a)."]
     assert doxygen.translated(["See <a href='https://x.org/a'>the site</a>."]) == ["See [the site](https://x.org/a)."]
