@@ -666,6 +666,61 @@ def test_doxygen_inline_math_mixed_prefixes():
 
 
 @pytest.mark.parametrize("prefix", ["@", "\\"])
+def test_doxygen_inline_math_parens(prefix):
+    formula = f"{prefix}f(x^2{prefix}f)"
+    spaced = f"{prefix}f( x_0 {prefix}f)"
+    gradient = f"{prefix}f(\\nabla f{prefix}f)"
+    nested = f"{prefix}f(f(x) = (a + b){prefix}f)"
+    assert doxygen.translated([f"Takes {formula} steps."]) == ["Takes `x^2` steps."]
+    assert doxygen.translated([f"Use {spaced}, {gradient}, and {nested}."]) == [
+        "Use `x_0`, `\\nabla f`, and `f(x) = (a + b)`."
+    ]
+    assert doxygen.translated([f"`{formula}`.", f"{formula} itself."]) == [
+        f"`{formula}`.",
+        "`x^2` itself.",
+    ]
+    unmatched = f"An unmatched {prefix}f(x."
+    assert doxygen.translated([unmatched]) == [unmatched]
+    mismatched_open = f"Keep {prefix}f(x{prefix}f$."
+    mismatched_close = f"Keep {prefix}f$x{prefix}f)."
+    assert doxygen.translated([mismatched_open]) == [mismatched_open]
+    assert doxygen.translated([mismatched_close]) == [mismatched_close]
+    empty = f"{prefix}f({prefix}f)"
+    blank_empty = f"{prefix}f(   {prefix}f)"
+    assert doxygen.translated([f"{empty} and {blank_empty} and {spaced}"]) == [f"{empty} and {blank_empty} and `x_0`"]
+    assert doxygen.translated([f"foo{formula}"]) == [f"foo{formula}"]
+    escaped = f"{prefix}{prefix}f(x^2{prefix}f)"
+    assert doxygen.translated([escaped]) == [escaped]
+    assert doxygen.translated([f"{prefix}f(a {prefix}{prefix}f) b{prefix}f)"]) == [f"`a {prefix}{prefix}f) b`"]
+    assert doxygen.translated([f"First.{prefix}n{formula}"]) == ["First.", "`x^2`"]
+    assert doxygen.clean(["@code", formula, "@endcode"]) == "\n".join(["```c", formula, "```"])
+    for fence in ("```", "~~~"):
+        example = [fence + "text", formula, fence]
+        assert doxygen.translated([*example, formula]) == [*example, "`x^2`"]
+
+
+@pytest.mark.parametrize("prefix", ["@", "\\"])
+def test_doxygen_inline_math_parens_multiline(prefix):
+    open_m, close_m = f"{prefix}f(", f"{prefix}f)"
+    assert doxygen.translated([f"{open_m} m_{{lcg}} =", f"2 {close_m}, sets {open_m} x_{{-r}} {close_m}."]) == [
+        "`m_{lcg} = 2`, sets `x_{-r}`."
+    ]
+    for blank in ("", "   "):
+        assert doxygen.translated([f"Unmatched {open_m}x", blank, f"Next {open_m}y{close_m}."]) == [
+            f"Unmatched {open_m}x",
+            blank,
+            "Next `y`.",
+        ]
+
+
+def test_doxygen_inline_math_parens_mixed_prefixes():
+    assert doxygen.translated([r"The size is @f(1@f) and the rate is \f(r\f)."]) == [
+        "The size is `1` and the rate is `r`."
+    ]
+    assert doxygen.without_diagrams(["Takes @f(x^2@f) steps."]) == ["Takes `x^2` steps."]
+
+
+@pytest.mark.parametrize("prefix", ["@", "\\"])
 def test_doxygen_latex_math_env_blocks(prefix):
     block = [f"{prefix}f{{eqnarray*}}{{", r"x &= 1 \\", f"{prefix}f}}"]
     assert doxygen.translated(["Before.", *block, "After."]) == ["Before.", "After."]
