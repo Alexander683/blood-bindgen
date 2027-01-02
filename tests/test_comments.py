@@ -1283,6 +1283,8 @@ def test_doxygen_percent_and_hash_escapes():
     assert doxygen.translated([r"returns \%Foo and \#define"]) == ["returns %Foo and #define"]
     assert doxygen.translated([r"keep `\%Foo` and `\#define`"]) == [r"keep `\%Foo` and `\#define`"]
     assert doxygen.translated(["```c", r"\%Foo \#define", "```"]) == ["```c", r"\%Foo \#define", "```"]
+    assert doxygen.clean(["@code", r"\%Foo \#define", "@endcode"]) == "```c\n\\%Foo \\#define\n```"
+    assert doxygen.translated([r"keep @@internal and \%Bar"]) == ["keep @@internal and %Bar"]
 
 
 def test_javadoc_code_tag():
@@ -1293,8 +1295,7 @@ def test_javadoc_code_tag():
     assert doxygen.clean(["@code", "{@code NULL}", "@endcode"]) == "```c\n{@code NULL}\n```"
     assert doxygen.translated(["{@code <b>x</b>} and {@code @ref foo}"]) == ["`<b>x</b>` and `@ref foo`"]
     assert doxygen.translated(["{@code } and {@code} and {@code a`b}"]) == ["{@code } and {@code} and {@code a`b}"]
-    assert doxygen.clean(["@code", r"\%Foo \#define", "@endcode"]) == "```c\n\\%Foo \\#define\n```"
-    assert doxygen.translated([r"keep @@internal and \%Bar"]) == ["keep @@internal and %Bar"]
+    assert doxygen.translated(["{@code {a, b}}"]) == ["{@code {a, b}}"]
 
 
 def test_html_br_line_breaks():
