@@ -2078,6 +2078,15 @@ def test_presentational_html_in_prose():
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
 
 
+def test_time_and_data_tags_keep_only_their_text():
+    line = 'Updated <time datetime="2027-01-01">today</time> with <data value="4">four</data> items.'
+    assert doxygen.translated([line]) == ["Updated today with four items."]
+    for start, end in [("@code", "@endcode"), ("```", "```")]:
+        assert line in doxygen.translated([start, line, end])
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated([f"<code>{line}</code>"]) == [f"`{line}`"]
+
+
 def test_doxygen_c_array_index():
     assert doxygen.translated(["Reads @c argv[1] only."]) == ["Reads `argv[1]` only."]
     assert doxygen.translated(["Reads @c buf[i][0]."]) == ["Reads `buf[i][0]`."]
