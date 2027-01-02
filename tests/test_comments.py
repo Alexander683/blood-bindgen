@@ -2746,3 +2746,11 @@ def test_javadoc_inherit_doc_and_doc_root_tags():
     for tag in ("{@inheritDoc}", "{@docRoot}"):
         lines = [f"`{tag}`", "```", tag, "```", "@code", tag, "@endcode"]
         assert doxygen.translated(lines) == [f"`{tag}`", "```", tag, "```", "```c", tag, "```"]
+
+
+def test_html_permil_and_prime_entities():
+    line = "Rate 5&permil; at 3&prime;."
+    assert doxygen.translated([line]) == ["Rate 5‰ at 3′."]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
