@@ -415,6 +415,8 @@ NAMED_ENTITIES = {
     "hellip": "...",
     "laquo": "«",
     "raquo": "»",
+    "middot": "·",
+    "bull": "•",
     "times": "×",
     "divide": "÷",
     "plusmn": "±",

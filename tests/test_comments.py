@@ -2611,3 +2611,11 @@ def test_docbook_keyboard_tags():
 
 def test_doxygen_angle_quote_entities():
     assert doxygen.translated(["See &laquo;options&raquo;."]) == ["See «options»."]
+
+
+def test_html_middot_and_bull_entities():
+    line = "a &middot; b &bull; c"
+    assert doxygen.translated([line]) == ["a · b • c"]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
