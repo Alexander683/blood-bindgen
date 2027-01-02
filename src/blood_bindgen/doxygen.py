@@ -449,6 +449,11 @@ BARE_PARAM = re.compile(
 )
 
 
+def is_table(head: str, delim: str) -> bool:
+    cells = delim.strip().strip("|").split("|")
+    return "|" in head and "|" in delim and all(re.fullmatch(r":?-+:?", c.strip()) for c in cells)
+
+
 def join_params(parts: list[str]) -> list[str]:
     """Join a bare `@param name` line with its description on the following line."""
     out, i = [], 0
@@ -461,7 +466,8 @@ def join_params(parts: list[str]) -> list[str]:
                 nxt.strip()
                 and not RULE.fullmatch(nxt.strip())
                 and not re.fullmatch(rf"\s*(?:[@\\][{{}}]|{ASIDE}\d+{ASIDE})\s*", nxt)
-                and not re.match(r"\s*(?:[-*]\s+|-#\s+|<h[1-6]\b)", nxt, re.I)
+                and not re.match(r"\s*(?:>|\d+[.)]\s|[-*+]\s+|(?:-#|#{1,6})\s|<h[1-6]\b)", nxt, re.I)
+                and not (i + 2 < len(parts) and is_table(nxt, parts[i + 2]))
                 and not (cm and (cm[1] in STARTS or cm[1] in DROPPED))
             ):
                 out.append(part.rstrip() + " " + nxt.lstrip())
@@ -482,10 +488,8 @@ def translated_prose(lines: list[str]) -> list[str]:
         for i, (depth, body) in enumerate(rows):
             if not body.strip() or depth != table:
                 table = None
-            if table is None and "|" in body and i + 1 < len(rows) and rows[i + 1][0] == depth:
-                cells = rows[i + 1][1].strip().strip("|").split("|")
-                if "|" in rows[i + 1][1] and all(re.fullmatch(r":?-+:?", c.strip()) for c in cells):
-                    table = depth
+            if table is None and i + 1 < len(rows) and rows[i + 1][0] == depth and is_table(body, rows[i + 1][1]):
+                table = depth
             if table is None:
                 lines[i] = lines[i].replace(r"\|", "|")
     text = "\n".join(html_items(html_paragraphs(line_breaks(lines))))

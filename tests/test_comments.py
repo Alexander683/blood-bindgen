@@ -1807,3 +1807,24 @@ def test_param_next_line():
         "The size.",
         "```",
     ]
+
+
+def test_param_next_line_keeps_markdown_blocks():
+    assert doxygen.translated(["@param n", "> Note"]) == ["@param n", "> Note"]
+    assert doxygen.translated(["@param n", "1. First"]) == ["@param n", "1. First"]
+    assert doxygen.translated(["@param n", "1) First"]) == ["@param n", "1) First"]
+    assert doxygen.translated(["@param n", "+ plus"]) == ["@param n", "+ plus"]
+    assert doxygen.translated(["@param n", "# Heading"]) == ["@param n", "# Heading"]
+    assert doxygen.translated(["@param n", "## Subheading"]) == ["@param n", "## Subheading"]
+    assert doxygen.translated(["@param n", "###### Small"]) == ["@param n", "###### Small"]
+    assert doxygen.translated(["@param n", "####### Not a heading"]) == ["`n`: ####### Not a heading"]
+    assert doxygen.translated(["@param n", "<h2>Heading</h2>"]) == ["@param n", "## Heading"]
+    assert doxygen.translated(["@param n", "-# First"]) == ["@param n", "1. First"]
+    table = ["@param n", "| a | b |", "| --- | --- |"]
+    assert doxygen.translated(table) == table
+    header = ["@param n", "a | b", "--- | ---"]
+    assert doxygen.translated(header) == header
+    assert doxygen.translated(["@param n", "a | b", "| | -"]) == ["`n`: a | b", "| | -"]
+    assert doxygen.translated(["@param n", "| FLAG_A"]) == ["`n`: | FLAG_A"]
+    assert doxygen.translated(["@param n", "1.5 seconds."]) == ["`n`: 1.5 seconds."]
+    assert doxygen.translated(["@param n", "-1 on error."]) == ["`n`: -1 on error."]
