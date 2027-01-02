@@ -100,6 +100,7 @@ CODE_TAG = "|".join(CODE_TAGS)
 # Only their text stays. One per line, here and above: two people who add one each do not collide.
 PLAIN_TAGS = (
     "abbr",
+    "address",
     "article",
     "bdi",
     "bdo",
@@ -109,6 +110,7 @@ PLAIN_TAGS = (
     "dfn",
     "font",
     "mark",
+    "nav",
     "section",
     "small",
     "span",
