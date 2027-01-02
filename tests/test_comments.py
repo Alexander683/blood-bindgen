@@ -2498,3 +2498,18 @@ def test_html_blockquote_dl_and_docbook_para():
     assert doxygen.translated(["<para>", "It resets the port.", "</para>"]) == ["It resets the port."]
     literal = ["`<blockquote>x</blockquote>`", "`<dl><dt>A</dt><dd>B</dd></dl>`", "`<para>x</para>`"]
     assert doxygen.translated(literal) == literal
+
+
+def test_doxygen_p_keeps_double_pointer():
+    assert doxygen.translated(["Writes result to @p **out on success."]) == ["Writes result to `**out` on success."]
+    assert doxygen.translated(["Passes @c **ptr and @a *in."]) == ["Passes `**ptr` and `*in`."]
+    literal = [
+        "`Writes result to @p **out on success.`",
+        "```c",
+        "Writes result to @p **out on success.",
+        "```",
+    ]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "Writes result to @p **out on success.", "@endcode"]) == (
+        "```c\nWrites result to @p **out on success.\n```"
+    )
