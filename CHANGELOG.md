@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Apple HeaderDoc `@method` and `@constant` header lines are omitted from generated doc comments, like `@function` (by @PolishLithuanianCommonwealth).
 - Apple HeaderDoc `@textblock` / `@/textblock` regions now render as fenced code blocks in doc comments (by @PolishLithuanianCommonwealth).
 - Doc comments render DocBook `<signal>` and `<property>` names as inline code (by @priyanshuarc).
 - `translated` renders Javadoc `@apiNote`, `@implSpec` and `@implNote` tags as `Note:` lines (by @priyanshuarc).

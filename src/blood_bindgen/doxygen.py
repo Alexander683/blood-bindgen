@@ -358,6 +358,7 @@ DROPPED = set(
     weakgroup
     xmlinclude
     xrefitem
+    constant method
     """.split()
 )
 REF = r"""[@\\](?:ref|subpage)\s+((?:::|\#)?\w+(?:(?:::|\#|\.|->)\w+)*(?:\(\))?)(?:[ \t]+"([^"\n]+(?:\n[^"\n]+)?)")?"""
