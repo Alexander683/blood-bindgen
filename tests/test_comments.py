@@ -1549,11 +1549,21 @@ def test_html_emphasis(source, expected):
         ("@c std::size_t, @c -1.", "`std::size_t`, `-1`."),
         ("@p a::b::c.", "`a::b::c`."),
         ("@p x: the value", "`x`: the value"),
-        ("@c foo()", "`foo`()"),
+        ("@c foo()", "`foo()`"),
+        ("Calls @c close() when done.", "Calls `close()` when done."),
+        ("(see @c ns::close())", "(see `ns::close()`)"),
     ],
 )
 def test_code_span_takes_scope_and_sign(line, expected):
     assert doxygen.translated([line]) == [expected]
+
+
+def test_doxygen_c_keeps_empty_call_parentheses_outside_code_regions():
+    literal = ["`Calls @c close() when done.`", "```c", "Calls @c close() when done.", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "Calls @c close() when done.", "@endcode"]) == (
+        "```c\nCalls @c close() when done.\n```"
+    )
 
 
 def test_doxygen_doxyconfig_dropped():
