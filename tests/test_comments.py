@@ -1471,6 +1471,16 @@ def test_html_pre_edge_cases():
     ]
 
 
+def test_array_parameter_names():
+    line = "@param out[] The results"
+    assert doxygen.translated([line]) == ["`out[]`: The results"]
+    assert doxygen.translated([r"\param[out] out[4] The results"]) == ["`out[4]`: The results"]
+    assert doxygen.translated(["@param out[4 Missing bracket"]) == ["@param out[4 Missing bracket"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
     assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
@@ -1652,11 +1662,11 @@ def test_html_dash_entities():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
-def test_array_parameter_names():
-    line = "@param out[] The results"
-    assert doxygen.translated([line]) == ["`out[]`: The results"]
-    assert doxygen.translated([r"\param[out] out[4] The results"]) == ["`out[4]`: The results"]
-    assert doxygen.translated(["@param out[4 Missing bracket"]) == ["@param out[4 Missing bracket"]
-    literal = [f"`{line}`", "```", line, "```"]
+def test_doxygen_group_marks():
+    assert doxygen.translated(["@defgroup io Input", "@{", "Reads and writes.", "@}"]) == ["Reads and writes."]
+    assert doxygen.translated([r"  \{  ", "Body.", r"  \}  "]) == ["Body."]
+    assert doxygen.translated(["@{"]) == []
+    assert doxygen.translated(["Use @{ and @} for groups."]) == ["Use @{ and @} for groups."]
+    literal = ["`@{`", "`@}`", "```", "@{", "@}", "```"]
     assert doxygen.translated(literal) == literal
-    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+    assert doxygen.translated(["@code", "@{", "@}", "@endcode"]) == ["```c", "@{", "@}", "```"]
