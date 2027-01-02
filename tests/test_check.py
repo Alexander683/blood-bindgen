@@ -1754,6 +1754,99 @@ def test_the_macros_of_a_source_file_are_its_own(tmp_path):
     assert (code, [e["constant"] for e in out["unchecked"]]) == (0, ["ROOM", "SIDE"]), out
 
 
+UNRELATED = "enum { HEAD = 16, SIDE = 2, KEY = 3 };\nint f(int a) { return a; }\n"
+
+
+@pytest.mark.parametrize(
+    "file, names, binds, kind",
+    [
+        ("x.c", ["HEAD"], None, "unchecked"),
+        ("x.c", ["HEAD", "SIDE"], None, "unchecked"),
+        ("x.c", ["HEAD", "SIDE"], "fn g(a: i32) -> i32", "unchecked"),
+        ("x.c", ["HEAD"], "fn f(a: i32) -> i32", "incorrect"),
+        ("x.c", ["HEAD"], 'fn other(a: i32) -> i32 = "f"', "incorrect"),
+        ("x.c", ["HEAD", "SIDE", "KEY"], None, "incorrect"),
+        ("x.h", ["HEAD"], None, "incorrect"),
+    ],
+)
+def test_an_enumerator_of_a_source_file_needs_something_else_in_common(file, names, binds, kind, tmp_path):
+    (tmp_path / file).write_text(UNRELATED)
+    (tmp_path / "x.blood").write_text("".join(f"const {n}: i32 = 7\n" for n in names) + (one(binds) if binds else ""))
+    (tmp_path / "y.blood").write_text(one("fn f(a: i32) -> i32"))  # what another file binds says nothing of x.blood
+    out = cli("check", file, "x.blood", "y.blood", cwd=tmp_path)[1]
+    assert [e["constant"] for e in out[kind] if "constant" in e] == names, out
+
+
+def test_an_enumerator_is_not_related_by_a_function_of_an_included_header(tmp_path):
+    (tmp_path / "x.h").write_text("int g(int a);\n")
+    (tmp_path / "x.c").write_text('#include "x.h"\n' + UNRELATED)
+    (tmp_path / "x.blood").write_text("const HEAD: i32 = 7\n" + one("fn g(a: i32) -> i32"))
+    out = cli("check", "x.c", "x.blood", cwd=tmp_path)[1]
+    assert [e["constant"] for e in out["unchecked"]] == ["HEAD"], out
+
+
+@pytest.mark.parametrize("c, blood", [("5", 'str = "five"'), ('"five"', "i32 = 5")])
+def test_a_text_and_a_number_are_two_constants(c, blood, tmp_path):
+    (tmp_path / "x.h").write_text(f"#define NAME {c}\n")
+    (tmp_path / "x.blood").write_text(f"const NAME: {blood}\n")
+    code, out, _ = cli("check", "x.h", "x.blood", cwd=tmp_path)
+    assert (code, [e["constant"] for e in out["unchecked"]]) == (0, ["NAME"]), out
+
+
+@pytest.mark.parametrize(
+    "c, blood, kind",
+    [
+        ("linux/os.c", "macos/os.blood", "unchecked"),
+        ("linux/os.c", "os_darwin.blood", "unchecked"),
+        ("Windows/os.c", "linux/os.blood", "unchecked"),
+        ("linux/os.c", "linux/os.blood", "incorrect"),
+        ("darwin/os.c", "macos/os.blood", "incorrect"),
+        ("linux/os.c", "os.blood", "incorrect"),
+        ("os.c", "macos/os.blood", "incorrect"),
+        ("linux/os.c", "linux_macos.blood", "incorrect"),
+        ("linux/os.c", "mac/window.blood", "incorrect"),  # `mac` and `win` are also a MAC address and a window
+    ],
+)
+def test_files_for_different_systems(c, blood, kind, tmp_path):
+    for file, text in (
+        (c, "struct at { int x; };\nint f(struct at *a, int b) { return b; }\n"),
+        (blood, struct("At", "x: i64") + one("fn f(mut a: At, b: i64) -> i32")),
+    ):
+        (tmp_path / file).parent.mkdir(exist_ok=True)
+        (tmp_path / file).write_text(text)
+    code, out, _ = cli("check", c, blood, cwd=tmp_path)
+    assert (code, sorted(names(out[kind]))) == (int(kind == "incorrect"), ["At", "S.f"]), out
+    if kind == "unchecked":
+        whys = [e["why"] for e in out["unchecked"]]
+        assert all("this file is for " in why and " Blood" in why for why in whys), out
+
+
+def test_a_macro_that_writes_a_definition_without_parameters_stands_in(tmp_path):
+    (tmp_path / "x.c").write_text(
+        "#define NOTHING(name) int name(void) { return 0; }\n#define EACH(X) X(b) X(c)\n"
+        "#define BEGIN(name) int name(void) {\n"
+        "NOTHING(a)\nEACH(NOTHING)\nint d(void) { return 0; }\nBEGIN(e) if (1) { } return 0; }\n"
+    )
+    out = judge_file(tmp_path, "x.c", "\n    ".join(f"fn {n}(x: i32) -> i32" for n in "abcde"))
+    assert names(out["unchecked"]) == ["S.a", "S.b", "S.c"], out
+    assert "stands in for another function: Blood passes 1 arguments, C takes 0" in out["unchecked"][0]["why"], out
+    assert names(out["incorrect"]) == ["S.d", "S.e"], out
+
+
+def test_an_enum_with_payloads_is_not_compared_with_a_struct(tmp_path):
+    c = (
+        "typedef struct { uint32_t tag; union { int64_t i; double d; } as; } Value;\n"
+        "Value by_value(Value v);\nvoid lent(const Value *v);\nint many(const Value *v, size_t n);\n"
+    )
+    blood = "@repr(C, u32) pub enum Value { Int(i64), Real(f64) }\n" + one(
+        "fn by_value(move v: Value) -> Value\n    fn lent(v: Value)\n    fn many(v: [Value]) -> i32"
+    )
+    found = judge(tmp_path, c, blood)
+    assert {n: kind for n, (kind, _) in found.items()} == dict.fromkeys(
+        ("S.by_value", "S.lent", "S.many"), "unchecked"
+    ), found
+
+
 def test_unknown_symbol_suggests_close_match(tmp_path):
     (tmp_path / "x.h").write_text("int window_open(int a);\n")
     (tmp_path / "x.blood").write_text('extern service L { fn open(a: i32) -> i32 = "windw_open" }\n')

@@ -4,6 +4,8 @@
 
 - A struct that ends in another one with a zero-length array is no longer lent as a copy, and `--wrap` leaves out the structs and
   unions that clang and GCC pass in different ways.
+- `check` leaves `unchecked`, with the reason, what it cannot compare fairly: a constant that only shares its name with one of an
+  unrelated C file, files for two different systems, a function that a macro stubs, and an enum with data.
 - Printable ASCII HTML numeric entities such as `&#39;` and `&#x22;` are now decoded in doc comments (by @JoelObinnaEze).
 - `generate --wrap` binds functions that take or return a struct with bit-fields or packed members: the wrapper takes it, and
   writes the result, through a pointer.
