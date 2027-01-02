@@ -2594,3 +2594,7 @@ def test_docbook_keyboard_tags():
     literal = [f"`{text}`", "```xml", text, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
+
+
+def test_doxygen_angle_quote_entities():
+    assert doxygen.translated(["See &laquo;options&raquo;."]) == ["See «options»."]

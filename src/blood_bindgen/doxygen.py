@@ -411,6 +411,8 @@ NAMED_ENTITIES = {
     "ndash": "-",
     "nbsp": " ",
     "hellip": "...",
+    "laquo": "«",
+    "raquo": "»",
     "times": "×",
     "divide": "÷",
     "plusmn": "±",

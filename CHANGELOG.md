@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doc comments now render &laquo; and &raquo; as « and » (by @vraj537).
 - `translated` now renders DocBook `<keycap>` and `<keysym>` tags as inline code (by @GudavalliAchyuth).
 - DocBook `<quote>` tags now wrap their text in double quotes in doc comments, like `<q>` (by @PolishLithuanianCommonwealth).
 - Apple HeaderDoc `@method` and `@constant` header lines are omitted from generated doc comments, like `@function` (by @PolishLithuanianCommonwealth).
