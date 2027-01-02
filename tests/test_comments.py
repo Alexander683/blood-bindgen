@@ -1140,6 +1140,18 @@ def test_translated_prose_drops_qualifier_raisevalue_vhdlflow():
     ]
 
 
+def test_headerdoc_metadata():
+    tags = ["@header io.h", "@updated 2026-01-01"]
+    text = "Opens the file."
+    assert doxygen.translated([*tags, text]) == [text]
+    code_spans = [f"`{tags[0]}` and `{tags[1]}`."]
+    assert doxygen.translated(code_spans) == code_spans
+    fenced = ["```", *tags, "```"]
+    assert doxygen.translated(fenced) == fenced
+    code_block = ["@code", *tags, "@endcode"]
+    assert doxygen.translated(code_block) == ["```c", *tags, "```"]
+
+
 def test_raisewarning_dropped_but_kept_in_code():
     warning = "@raisewarning The text of a warning."
     assert doxygen.translated(["Reads the file.", "", warning]) == ["Reads the file.", ""]
@@ -2293,6 +2305,9 @@ def test_mark_and_font_html_in_prose():
     line = '<mark>Important</mark> <font color="red">value</font>.'
     assert doxygen.translated([line]) == ["Important value."]
     assert doxygen.translated(["<FONT SIZE=2><b>Stop</b></FONT>"]) == ["**Stop**"]
+    assert doxygen.translated(["<bdi>user</bdi>"]) == ["user"]
+    assert doxygen.translated(['<bdo dir="rtl">text</bdo>']) == ["text"]
+    assert doxygen.translated(["`<bdi>raw</bdi>`"]) == ["`<bdi>raw</bdi>`"]
     assert doxygen.translated(["<section>Opens the file.</section>"]) == ["Opens the file."]
     assert doxygen.translated(["<article>Body text.</article>"]) == ["Body text."]
     assert doxygen.translated(["`<section>raw</section>`"]) == ["`<section>raw</section>`"]
