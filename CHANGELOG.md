@@ -5,6 +5,7 @@
 - Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
 - Doxygen headings without a title use the section name (by @pxlxn).
 - Empty HTML named anchors no longer appear in translated prose (by @pxlxn).
+- Doxygen `@brief:` and `@short:` now keep just the summary text, as they do without the colon (by @TPOALOS).
 - Javadoc `{@linkplain io_close close}` now shows its label as plain text in doc comments, and the target without code formatting when no label is given (by @gravion-ux).
 ## 1.0.2 (released 2027-01-01)
 
