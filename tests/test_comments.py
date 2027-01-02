@@ -2412,3 +2412,7 @@ def test_html_blockquote_dl_and_docbook_para():
     assert doxygen.translated(["<para>", "It resets the port.", "</para>"]) == ["It resets the port."]
     literal = ["`<blockquote>x</blockquote>`", "`<dl><dt>A</dt><dd>B</dd></dl>`", "`<para>x</para>`"]
     assert doxygen.translated(literal) == literal
+
+
+def test_doxygen_angle_quote_entities():
+    assert doxygen.translated(["See &laquo;options&raquo;."]) == ["See «options»."]
