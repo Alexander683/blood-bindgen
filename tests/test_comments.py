@@ -418,7 +418,7 @@ CASES = {
         {
             "f": "Summary.\nDocs.",
             "g": "```c\n@copydoc foo\n```",
-            "h": "See @cite knuth1997 for the proof.",
+            "h": "See knuth1997 for the proof.",
         },
     ),
 }
@@ -2347,3 +2347,68 @@ def test_p_with_address_of_operator():
 def test_doxygen_leading_ampersand_does_not_mangle_entities():
     assert doxygen.translated(["Pass @p &lt;x&gt; here."]) == ["Pass @p &lt;x&gt; here."]
     assert doxygen.translated(["Pass @p &amp;cfg here."]) == ["Pass @p &cfg here."]
+
+
+def test_inline_cite_and_language_marks():
+    assert doxygen.translated(["See @cite knuth for more."]) == ["See knuth for more."]
+    assert doxygen.translated(["@~english Opens the file. @~"]) == ["Opens the file."]
+    assert doxygen.translated(["`See @cite knuth.`", "`@~english x @~`"]) == ["`See @cite knuth.`", "`@~english x @~`"]
+    assert doxygen.translated(["@code", "@~english @cite knuth @~", "@endcode"]) == [
+        "```c",
+        "@~english @cite knuth @~",
+        "```",
+    ]
+
+
+def test_doxygen_li_next_line_and_param_variants():
+    assert doxygen.translated(["@li", "Open the file."]) == ["- Open the file."]
+    assert doxygen.translated(["@param x, y The position"]) == ["`x, y`: The position"]
+    assert doxygen.translated(["@param{in} n The size"]) == ["`n`: The size"]
+    assert doxygen.translated(["@par When @b not to use it"]) == ["**When not to use it**"]
+    assert doxygen.translated(["@note - It is slow.", "@warning - It blocks."]) == [
+        "Note: It is slow.",
+        "Warning: It blocks.",
+    ]
+    assert doxygen.translated(["@see - foo", "@since - 1.2"]) == ["See also: foo", "Since: 1.2"]
+
+
+def test_headerdoc_abstract_and_function():
+    assert doxygen.translated(["@abstract Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["@function io_open", "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["`@abstract x`", "`@function io_open`"]) == ["`@abstract x`", "`@function io_open`"]
+
+
+def test_docbook_and_html_inline_tags_and_entities():
+    assert doxygen.translated(["Reads <var>n</var> bytes."]) == ["Reads `n` bytes."]
+    assert doxygen.translated(["A <dfn>handle</dfn> is <big>not</big> a pointer."]) == ["A handle is not a pointer."]
+    assert doxygen.translated(['Use the <abbr title="interface">API</abbr> here.']) == ["Use the API here."]
+    assert doxygen.translated(["Takes n<sup>2</sup> steps from x<sub>0</sub>."]) == ["Takes n^2 steps from x_0."]
+    assert doxygen.translated(["Call <function>cairo_fill()</function> with <literal>TRUE</literal>."]) == [
+        "Call `cairo_fill()` with `TRUE`."
+    ]
+    assert doxygen.translated(["It is <emphasis>never</emphasis> an <firstterm>unbounded</firstterm> operator."]) == [
+        "It is *never* an *unbounded* operator."
+    ]
+    assert doxygen.translated(["Pass <parameter>ctx</parameter> of type <type>int</type>."]) == [
+        "Pass `ctx` of type `int`."
+    ]
+    assert doxygen.translated(["Reads <filename>/etc/hosts</filename> via <command>stat</command>."]) == [
+        "Reads `/etc/hosts` via `stat`."
+    ]
+    assert doxygen.translated(["Creates a <structname>iovec</structname> or <classname>Stream</classname>."]) == [
+        "Creates a `iovec` or `Stream`."
+    ]
+    assert doxygen.translated(["Sorts &auml; and &eacute; after a."]) == ["Sorts ä and é after a."]
+    assert doxygen.translated(["Input &rarr; Output &larr; Back"]) == ["Input -> Output <- Back"]
+    assert doxygen.translated(["Acme &copy; 2026 &reg;"]) == ["Acme © 2026 ®"]
+    assert doxygen.translated(["&ldquo;hello&rdquo; and &lsquo;world&rsquo;"]) == ["\"hello\" and 'world'"]
+
+
+def test_html_blockquote_dl_and_docbook_para():
+    assert doxygen.translated(["<blockquote>Never call it twice.</blockquote>"]) == ["> Never call it twice."]
+    assert doxygen.translated(["<dl>", "<dt>Socket</dt>", "<dd>Reads from a socket.</dd>", "</dl>"]) == [
+        "- Socket: Reads from a socket."
+    ]
+    assert doxygen.translated(["<para>", "It resets the port.", "</para>"]) == ["It resets the port."]
+    literal = ["`<blockquote>x</blockquote>`", "`<dl><dt>A</dt><dd>B</dd></dl>`", "`<para>x</para>`"]
+    assert doxygen.translated(literal) == literal

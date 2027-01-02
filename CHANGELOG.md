@@ -44,6 +44,10 @@
 - Doxygen `@c`, `@a` and `@p` now keep `=` and internal `-` inside code spans such as `mode=fast` and `NULL-terminated` (by @nikhiljangid120).
 
 - Qt `\inheaderfile` metadata is omitted from generated doc comments, while code examples are preserved.
+- Doc comments now render DocBook `<literal>`, `<function>`, `<parameter>`, `<type>`, `<filename>`, `<command>`, `<classname>`, `<structname>` and HTML `<var>` as inline code, `<emphasis>` and `<firstterm>` as italics, and `<para>` as paragraph breaks.
+- Doc comments now strip HTML `<dfn>`, `<big>` and `<abbr>` tags, translate `<blockquote>` to `>`, `<sup>`/`<sub>` to `^`/`_`, and `<dl>`/`<dt>`/`<dd>` to Markdown lists.
+- Doc comments now decode HTML letter entities (`&auml;`, `&eacute;`, etc.), arrow entities (`&rarr;`, `&larr;`), `&copy;`/`&reg;`, and smart quotes (`&lsquo;`, `&rsquo;`, `&ldquo;`, `&rdquo;`).
+- Doxygen inline `@cite`, `@~lang` language marks, `@li` on its own line, `@param x, y`, `@param{in}`, `@par` with bold inside, title dashes (`@note -`, `@warning -`, `@see -`, `@since -`), and HeaderDoc `@abstract`/`@function` now translate cleanly.
 
 ## 1.0.2 (released 2027-01-01)
 

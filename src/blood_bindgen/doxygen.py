@@ -1,5 +1,6 @@
 """Turn the text of a C comment, with its Doxygen commands, into Markdown."""
 
+import html.entities
 import re
 from collections import defaultdict
 
@@ -74,7 +75,26 @@ def span(opening: re.Match, body: str, aside) -> str:
     return aside(f"`{words}`")
 
 
-CODE_TAGS = ("tt", "code", "c", "kbd", "samp", "constant", "varname", "envar", "option")
+CODE_TAGS = (
+    "tt",
+    "code",
+    "c",
+    "kbd",
+    "samp",
+    "constant",
+    "varname",
+    "envar",
+    "option",
+    "var",
+    "literal",
+    "function",
+    "parameter",
+    "type",
+    "filename",
+    "command",
+    "classname",
+    "structname",
+)
 CODE_TAG = "|".join(CODE_TAGS)
 # Quoted attribute values can contain a greater-than sign.
 HTML_ATTRIBUTES = r"""(?:[ \t](?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*)?"""
@@ -144,9 +164,9 @@ TITLES = {
     "Throws": "throw throws raises exception",
     "See also": "see sa seealso",
 }
-PARAM_PREFIX = r"(?:\s*\[[\w, ]+\]\s*|\s+)"
+PARAM_PREFIX = r"(?:\s*(?:\[[\w, ]+\]|\{[\w, ]+\})\s*|\s+)"
 PARAM_DESCRIPTION = r":?\s+(?:-\s+)?(?=\S)"
-PARAM = PARAM_PREFIX + r"(?:\*(?=\w))?(\w+(?:\[\d*\])?(?:,\w+)*|\.\.\.)" + PARAM_DESCRIPTION
+PARAM = PARAM_PREFIX + r"(?:\*(?=\w))?(\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.)" + PARAM_DESCRIPTION
 TICKED_PARAM = re.compile(rf"{PARAM_PREFIX}({ASIDE}(\d+){ASIDE}){PARAM_DESCRIPTION}")
 HEADING = r"\s+(?:\S+\s+)?(\S.*?)\s*$"
 # (commands, what follows, what to write). Of two rows for a command, the first that matches counts.
@@ -155,12 +175,14 @@ ITEMS = [  # each starts a line of its own, also after some text
     ("retval", r"\s+(?:#|::)?([^\s:]+):?$", r"Returns `\1`"),
     ("retval", r"\s+(?:#|::)?([^\s:]+):?\s+(?:-\s+(?=\S))?", r"Returns `\1`: "),
     ("li arg", r"\s+", "- "),
-    (TITLES["Returns"], r":?\s+-\s+(?=\S)", "Returns: "),
+    *((names, r":?\s+-\s+(?=\S)", f"{title}: ") for title, names in TITLES.items()),
+    *((name, r":?\s+-\s+(?=\S)", f"{name.capitalize()}: ") for name in SAME_TITLE.split()),
     *((names, ":?", f"{title}:") for title, names in TITLES.items()),
     *((name, ":?", f"{name.capitalize()}:") for name in SAME_TITLE.split()),
 ]
 LINES = [  # only at the start of a line
     ("brief short discussion", r":?(?:\s+|$)", ""),
+    ("abstract", r":?\s+(?=\S)", ""),
     ("par", r"\s+(.+?)\s*$", r"**\1**"),
     ("par", r"$", ""),
     ("section", HEADING, r"## \1"),
@@ -172,19 +194,18 @@ LINES = [  # only at the start of a line
 # The whole line goes: it says nothing to who calls the function.
 DROPPED = set(
     """
-    abstract addindex addtogroup anchor bibliography callergraph callgraph category cite class collaborationgraph
+    addindex addtogroup anchor bibliography callergraph callgraph category cite class collaborationgraph
     concept cond copybrief copydetails copydoc def defgroup dir directorygraph docbookinclude dontinclude doxyconfig
-    else elseif emoji endcond endif endparblock enum example extends field file fileinfo final fn groupgraph headerfile
-    hidecallergraph hidecallgraph hidecollaborationgraph hidedirectorygraph hideenumvalues hidegroupgraph
+    else elseif emoji endcond endif endparblock enum example extends field file fileinfo final fn function groupgraph
+    headerfile hidecallergraph hidecallgraph hidecollaborationgraph hidedirectorygraph hideenumvalues hidegroupgraph
     hideincludedbygraph hideincludegraph hideinheritancegraph hideinitializer hideinlinesource hiderefby hiderefs
     htmlinclude idlexcept if ifnot implements include includedbygraph includedoc includegraph includelineno ingroup
     inheritancegraph inheaderfile interface latexinclude license line lineinfo mainpage maninclude memberof module
-    name namespace
-    newpage noop nosubgrouping overload override package page parblock private privatesection property protected
-    protectedsection protocol public publicsection pure qualifier raisevalue raisewarning record refitem related
-    relatedalso relates relatesalso requirement rtfinclude satisfies sealed showdate showenumvalues showinitializer
-    showinlinesource showrefby showrefs skip skipline snippet snippetdoc snippetlineno static struct subpage
-    tableofcontents test typedef union until var verbinclude verifies vhdlflow weakgroup xmlinclude xrefitem
+    name namespace newpage noop nosubgrouping overload override package page parblock private privatesection property
+    protected protectedsection protocol public publicsection pure qualifier raisevalue raisewarning record refitem
+    related relatedalso relates relatesalso requirement rtfinclude satisfies sealed showdate showenumvalues
+    showinitializer showinlinesource showrefby showrefs skip skipline snippet snippetdoc snippetlineno static struct
+    subpage tableofcontents test typedef union until var verbinclude verifies vhdlflow weakgroup xmlinclude xrefitem
     """.split()
 )
 REF = r"""[@\\](?:ref|subpage)\s+((?:::|\#)?\w+(?:(?:::|\#|\.|->)\w+)*(?:\(\))?)(?:[ \t]+"([^"\n]+(?:\n[^"\n]+)?)")?"""
@@ -206,7 +227,7 @@ def javadoc_link(m: re.Match) -> str:
 
 
 EMPHASIS = (
-    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em|cite){HTML_ATTRIBUTES}>"
+    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em|cite|emphasis|firstterm){HTML_ATTRIBUTES}>"
     rf"(?P<words>(?:(?!{BLANK}|</?(?P=tag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>"
 )
 
@@ -214,14 +235,20 @@ EMPHASIS = (
 def emphasis(m: re.Match) -> str:
     mark = "**" if m["bold"] else "*"
     words = m["words"].strip()
-    same = "b|strong" if m["bold"] else "i|em|cite"
+    same = "b|strong" if m["bold"] else "i|em|cite|emphasis|firstterm"
     if not words or "*" in words or re.search(rf"(?i)<(?:{same}){HTML_ATTRIBUTES}>", words):
         return m[0]
     # Check for literal stars before adding any for the inner tags. Each match excludes its own tag inside.
     return f"{mark}{re.sub(EMPHASIS, emphasis, words)}{mark}"
 
 
+LETTER_ENTITIES = {
+    name[:-1]: value
+    for name, value in html.entities.html5.items()
+    if name.endswith(";") and len(value) == 1 and value.isalpha() and ord(value) > 127
+}
 NAMED_ENTITIES = {
+    **LETTER_ENTITIES,
     "quot": '"',
     "apos": "'",
     "amp": "&",
@@ -240,6 +267,14 @@ NAMED_ENTITIES = {
     "asymp": "≈",
     "infin": "∞",
     "equiv": "≡",
+    "rarr": "->",
+    "larr": "<-",
+    "copy": "©",
+    "reg": "®",
+    "lsquo": "'",
+    "rsquo": "'",
+    "ldquo": '"',
+    "rdquo": '"',
 }
 NUMERIC_ENTITY = r"&#(?:[0-9]+|[xX][0-9a-fA-F]+);"
 
@@ -259,8 +294,8 @@ def numeric_entity(m: re.Match, *, angle: bool = False) -> str:
 def entities(text: str, *, angle: bool = True) -> str:
     named = {**NAMED_ENTITIES, "lt": "<", "gt": ">"} if angle else NAMED_ENTITIES
     return re.sub(
-        rf"&({'|'.join(named)});|{NUMERIC_ENTITY}",
-        lambda m: named[m[1]] if m[1] else numeric_entity(m, angle=angle),
+        rf"&([A-Za-z]+);|{NUMERIC_ENTITY}",
+        lambda m: named.get(m[1], m[0]) if m[1] else numeric_entity(m, angle=angle),
         text,
     )
 
@@ -293,6 +328,11 @@ INLINE = [
     (rf"\[([^\[\]]+)\]\({REF}\)", r"\1"),
     (rf"(?<!\w){LINK}", target),
     (rf"(?<!\w){REF}", target),
+    (rf"{SPAN}|(?<!\w)[@\\]cite[ \t]+(\w+(?:[-.:]\w+)*)", lambda m: m[2] if m[2] else m[0]),
+    (
+        rf"{SPAN}|(?P<pre>[ \t]*)(?<!\w)[@\\]~[A-Za-z]*(?P<post>[ \t]*)",
+        lambda m: (" " if m["pre"] and m["post"] else "") if m["pre"] is not None else m[0],
+    ),
     (
         rf"{SPAN}|(?is:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)+?</(?P=tag)\s*>)"
         rf"""|(?i:href\s*=\s*"[^"\n]*"|href\s*=\s*'[^'\n]*'|https?://[^\s<>"']+)|(?<!\w)\[[^\[\]\n]+\]\([^)\s]+\)"""
@@ -304,8 +344,8 @@ INLINE = [
     (
         rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:center|font|mark|small|span){HTML_ATTRIBUTES}>)|&(?:{'|'.join(NAMED_ENTITIES)});",
-        lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else entities(m[0], angle=False),
+        rf"|(?i:</?(?:abbr|big|center|dfn|font|mark|small|span){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z]+);",
+        lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else NAMED_ENTITIES.get(m["ent"], m[0]),
     ),
     (
         rf"{SPAN}|(?P<pre>[ \t]*)(?i:<img(?P<attrs>{HTML_ATTRIBUTES})>)(?P<post>[ \t]*)",
@@ -335,6 +375,10 @@ INLINE = [
     (
         rf"(?i)<(?P<tag>u|ins){HTML_ATTRIBUTES}>((?:(?!{BLANK}|</?(?P=tag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>",
         lambda m: m[2].strip() if m[2].strip() else m[0],
+    ),
+    (
+        rf"(?i)<(?P<tag>sup|sub){HTML_ATTRIBUTES}>((?:(?!{BLANK}|</?(?P=tag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>",
+        lambda m: (f"^{m[2].strip()}" if m["tag"].lower() == "sup" else f"_{m[2].strip()}") if m[2].strip() else m[0],
     ),
     (
         r"(?i)<(?P<tag>(?P<html>a)|ulink)\s+(?(html)href|url)\s*=\s*"
@@ -486,6 +530,8 @@ def block(line: str, literals=()) -> str | None:
         # `@name: its name` is a parameter in the comments of Linux and GLib, not a command.
         if command in DROPPED and not re.match(r":[ \t]*\S", line[m.end() :]):
             return None
+        if command == "abstract" and not line[m.end() :].strip():
+            return None
         # Keep the protected code span intact. Other literals need not be parameter names.
         if (
             command == "param"
@@ -499,7 +545,12 @@ def block(line: str, literals=()) -> str | None:
                 rest = line[found.end() :]
                 if write.endswith(":") and rest.startswith(("@", "\\")):
                     rest = " " + rest
-                return block((m[1] + found.expand(write) + rest).rstrip(), literals)
+                expanded = found.expand(write)
+                if command == "par" and expanded.startswith("**") and expanded.endswith("**"):
+                    inner = re.sub(r"(?<!\w)[@\\]b (\w+(?:-\w+)*)", r"\1", expanded[2:-2])
+                    inner = re.sub(r"(?i)</?(?:b|strong)\b[^>]*>", "", inner)
+                    expanded = f"**{inner}**"
+                return block((m[1] + expanded + rest).rstrip(), literals)
     return line
 
 
@@ -529,14 +580,62 @@ def html_items(lines: list[str]) -> list[str]:
     return out
 
 
+def html_definitions(lines: list[str]) -> list[str]:
+    """Turn HTML `<dl>` definition lists into `- Term: Description` items."""
+    text = "\n".join(lines)
+    if not re.search(r"</?(?:dl|dt|dd)\b", text, re.I):
+        return lines
+
+    def dl_block(m: re.Match) -> str:
+        body = m[1]
+        entries: list[str] = []
+        term: str | None = None
+        for tag_m in re.finditer(r"(?is)<(dt|dd)\b[^>]*>(.*?)</\1\s*>", body):
+            kind = tag_m[1].lower()
+            val = re.sub(r"\s*\n\s*", " ", tag_m[2].strip())
+            if kind == "dt":
+                if term is not None:
+                    entries.append(f"- {term}")
+                term = val
+            else:
+                if term is not None:
+                    entries.append(f"- {term}: {val}" if val else f"- {term}")
+                    term = None
+                elif val:
+                    entries.append(f"- {val}")
+        if term is not None:
+            entries.append(f"- {term}")
+        return "\n".join(entries) if entries else m[0]
+
+    return re.sub(r"(?is)<dl\b[^>]*>(.*?)</dl\s*>", dl_block, text).split("\n")
+
+
+def html_blockquotes(lines: list[str]) -> list[str]:
+    """Turn HTML `<blockquote>` into Markdown `> ...` lines."""
+    text = "\n".join(lines)
+    if not re.search(r"</?blockquote\b", text, re.I):
+        return lines
+
+    def quote_block(m: re.Match) -> str:
+        inner = m[1].strip("\n")
+        quoted = [f"> {ln.strip()}" if ln.strip() else ">" for ln in inner.split("\n")]
+        return "\n".join(quoted)
+
+    return re.sub(r"(?is)<blockquote\b[^>]*>(.*?)</blockquote\s*>", quote_block, text).split("\n")
+
+
 def html_paragraphs(lines: list[str]) -> list[str]:
-    """Turn HTML `<p>` into paragraph breaks and drop `</p>` after code regions are set aside."""
+    """Turn HTML `<p>` and DocBook `<para>` into paragraph breaks after code regions are set aside."""
     out: list[str] = []
     wanted = False  # a break that waits for the text that follows it
     for line in lines:
-        tagged = re.search(r"</?p\b[^>]*>", line, re.I)
+        tagged = re.search(r"</?(?:p|para)\b[^>]*>", line, re.I)
         indent = line[: len(line) - len(line.lstrip())]
-        parts = re.split(r"<p\b[^>]*>", re.sub(r"</p\s*>", "", line, flags=re.I), flags=re.I) if tagged else [line]
+        parts = (
+            re.split(r"<(?:p|para)\b[^>]*>", re.sub(r"</(?:p|para)\s*>", "", line, flags=re.I), flags=re.I)
+            if tagged
+            else [line]
+        )
         for i, part in enumerate(parts):
             wanted = wanted or i > 0
             text = indent + part.strip() if tagged else part
@@ -552,13 +651,13 @@ def html_paragraphs(lines: list[str]) -> list[str]:
 
 
 INLINE_TAG = re.compile(
-    rf"(?is)<(?P<tag>(?P<code>{CODE_TAG})|b|strong|i|em|del|s|strike|u|ins|a){HTML_ATTRIBUTES}>"
+    rf"(?is)<(?P<tag>(?P<code>{CODE_TAG})|b|strong|i|em|cite|emphasis|firstterm|del|s|strike|u|ins|a){HTML_ATTRIBUTES}>"
     rf"(?:(?!{BLANK}|(?(code)(?!)|<(?P=tag)(?=[ \t>]))).)*?</(?P=tag)>"
 )
 
 
 BARE_PARAM = re.compile(
-    r"\s*[@\\]t?param(?:\s*\[[\w, ]+\]\s*|\s+)(?:\*(?=\w))?(?:\w+(?:\[\d*\])?(?:,\w+)*|\.\.\.):?(?:\s+-)?\s*$"
+    rf"\s*[@\\](?:t?param{PARAM_PREFIX}(?:\*(?=\w))?(?:\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.):?(?:\s+-)?|li|arg)\s*$"
 )
 
 
@@ -605,7 +704,7 @@ def translated_prose(lines: list[str], literals=()) -> list[str]:
                 table = depth
             if table is None:
                 lines[i] = lines[i].replace(r"\|", "|")
-    text = "\n".join(html_items(html_paragraphs(line_breaks(lines))))
+    text = "\n".join(html_blockquotes(html_definitions(html_items(html_paragraphs(line_breaks(lines))))))
     text = INLINE_TAG.sub(lambda m: m[0].replace("-#", CUT), text)
     found = [block(part, literals) for part in join_params([part for line in text.split("\n") for part in items(line)])]
     text = "\n".join(x for x in found if x is not None).replace(CUT, "-#")
