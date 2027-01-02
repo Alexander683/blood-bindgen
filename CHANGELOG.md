@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Finish a pull request (by @nikhiljangid120).
 ## 1.0.3 (released 2027-01-02)
 
 - Doxygen `@arg` items render as Markdown list items in doc comments (by @jaxels1).
