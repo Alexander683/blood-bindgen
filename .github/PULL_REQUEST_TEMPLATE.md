@@ -7,4 +7,4 @@ Closes #
 - [ ] A test fails without this change.
 - [ ] `pytest -rs` passes with Blood installed (or say which tests could not run locally).
 - [ ] `ruff check .` and `ruff format --check .` pass.
-- [ ] `CHANGELOG.md` says what a user will notice.
+- [ ] The description says what a user will notice. `CHANGELOG.md` is written when it is merged.
