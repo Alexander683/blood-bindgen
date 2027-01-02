@@ -2611,3 +2611,18 @@ def test_docbook_keyboard_tags():
 
 def test_doxygen_angle_quote_entities():
     assert doxygen.translated(["See &laquo;options&raquo;."]) == ["See «options»."]
+
+
+def test_doxygen_p_keeps_double_pointer():
+    assert doxygen.translated(["Writes result to @p **out on success."]) == ["Writes result to `**out` on success."]
+    assert doxygen.translated(["Passes @c **ptr and @a *in."]) == ["Passes `**ptr` and `*in`."]
+    literal = [
+        "`Writes result to @p **out on success.`",
+        "```c",
+        "Writes result to @p **out on success.",
+        "```",
+    ]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "Writes result to @p **out on success.", "@endcode"]) == (
+        "```c\nWrites result to @p **out on success.\n```"
+    )
