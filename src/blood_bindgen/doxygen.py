@@ -137,13 +137,12 @@ ITEMS = [  # each starts a line of its own, also after some text
     ("param tparam", PARAM, r"`\1`: "),
     ("retval", r"\s+(?:#|::)?([^\s:]+):?$", r"Returns `\1`"),
     ("retval", r"\s+(?:#|::)?([^\s:]+):?\s+(?:-\s+(?=\S))?", r"Returns `\1`: "),
-    ("li", r"\s+", "- "),
+    ("li arg", r"\s+", "- "),
     (TITLES["Returns"], r":?\s+-\s+(?=\S)", "Returns: "),
     *((names, ":?", f"{title}:") for title, names in TITLES.items()),
     *((name, ":?", f"{name.capitalize()}:") for name in SAME_TITLE.split()),
 ]
 LINES = [  # only at the start of a line
-    ("arg", PARAM, r"`\1`: "),
     ("brief short", r":?(?:\s+|$)", ""),
     ("par", r"\s+(.+?)\s*$", r"**\1**"),
     ("par", r"$", ""),
