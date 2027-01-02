@@ -178,7 +178,8 @@ DROPPED = set(
     hidecallergraph hidecallgraph hidecollaborationgraph hidedirectorygraph hideenumvalues hidegroupgraph
     hideincludedbygraph hideincludegraph hideinheritancegraph hideinitializer hideinlinesource hiderefby hiderefs
     htmlinclude idlexcept if ifnot implements include includedbygraph includedoc includegraph includelineno ingroup
-    inheritancegraph interface latexinclude license line lineinfo mainpage maninclude memberof module name namespace
+    inheritancegraph inheaderfile interface latexinclude license line lineinfo mainpage maninclude memberof module
+    name namespace
     newpage noop nosubgrouping overload override package page parblock private privatesection property protected
     protectedsection protocol public publicsection pure qualifier raisevalue raisewarning record refitem related
     relatedalso relates relatesalso requirement rtfinclude satisfies sealed showdate showenumvalues showinitializer

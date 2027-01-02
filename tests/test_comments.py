@@ -605,6 +605,24 @@ def test_anchor_and_headerfile_metadata_dropped():
 
 
 @pytest.mark.parametrize("prefix", ["@", "\\"])
+def test_qt_inheaderfile_metadata_dropped_but_kept_in_code(prefix):
+    line = f"{prefix}inheaderfile io.h"
+    assert doxygen.translated([line, "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated([f"Example: `{line}`."]) == [f"Example: `{line}`."]
+    assert doxygen.translated(["@code", line, "@endcode", "```", line, "```", "~~~", line, "~~~"]) == [
+        "```c",
+        line,
+        "```",
+        "```",
+        line,
+        "```",
+        "~~~",
+        line,
+        "~~~",
+    ]
+
+
+@pytest.mark.parametrize("prefix", ["@", "\\"])
 @pytest.mark.parametrize("command", ["noexcept", "noreturn", "nullptr"])
 def test_doxygen_n_commands_are_not_line_breaks(prefix, command):
     sentence = f"Before {prefix}{command} after."
