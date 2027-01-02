@@ -1641,3 +1641,12 @@ def test_retval_dash_separator():
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_html_dash_entities():
+    line = "A &mdash; B &ndash; C"
+    assert doxygen.translated([line]) == ["A - B - C"]
+    assert doxygen.translated([f"<code>{line}</code>"]) == ["`A - B - C`"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
