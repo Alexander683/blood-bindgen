@@ -2260,6 +2260,11 @@ def test_at_c_with_slash():
     line = "Reads @c dir/file at the start."
     assert doxygen.translated([line]) == ["Reads `dir/file` at the start."]
     assert doxygen.translated(["See @c a/b/c.h, @c dir/file."]) == ["See `a/b/c.h`, `dir/file`."]
+
+def test_at_c_with_leading_colons():
+    line = "Calls @c ::open first."
+    assert doxygen.translated([line]) == ["Calls `::open` first."]
+    assert doxygen.translated(["Calls @c ::ns::open."]) == ["Calls `::ns::open`."]
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
