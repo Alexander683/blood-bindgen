@@ -354,6 +354,8 @@ DROPPED = set(
     rtfinclude
     satisfies
     sealed
+    serial
+    serialdata
     showdate
     showenumvalues
     showinitializer
