@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HTML `<u>` and `<ins>` tags are stripped to plain text in doc comments.
 - Doxygen inline formulas with `@f(` and `@f)` (or `\f(` and `\f)`) now become Markdown code spans in doc comments (by @loaff123).
 - A struct that ends in another one with a zero-length array is no longer lent as a copy, and `--wrap` leaves out the structs and
   unions that clang and GCC pass in different ways.
