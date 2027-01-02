@@ -1968,6 +1968,10 @@ def test_qdoc_inline_links():
     assert doxygen.translated([r"Use \l{File::open()}{ opening a file } or \l{File::close()}."]) == [
         "Use opening a file or `File::close()`."
     ]
+    assert doxygen.translated([r"<code>\l{target}{label}</code> or \l{io_open}{open}"]) == [
+        r"`\l{target}{label}` or open"
+    ]
+    assert doxygen.translated([r"<tt>\l{sample}</tt> and \l{target}"]) == [r"`\l{sample}` and `target`"]
     broken = [r"See \l{missing", r"See \l{target}{unfinished", r"See \l{}."]
     assert doxygen.translated(broken) == broken
     literal = [f"`{line}`", "```", line, "```"]
