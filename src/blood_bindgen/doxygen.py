@@ -408,7 +408,7 @@ def javadoc_link(m: re.Match) -> str:
 
 
 EMPHASIS = (
-    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em|cite|emphasis|firstterm){HTML_ATTRIBUTES}>"
+    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em|cite|citetitle|emphasis|firstterm){HTML_ATTRIBUTES}>"
     rf"(?P<words>(?:(?!{BLANK}|</?(?P=tag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>"
 )
 
@@ -416,7 +416,7 @@ EMPHASIS = (
 def emphasis(m: re.Match) -> str:
     mark = "**" if m["bold"] else "*"
     words = m["words"].strip()
-    same = "b|strong" if m["bold"] else "i|em|cite|emphasis|firstterm"
+    same = "b|strong" if m["bold"] else "i|em|cite|citetitle|emphasis|firstterm"
     if not words or "*" in words or re.search(rf"(?i)<(?:{same}){HTML_ATTRIBUTES}>", words):
         return m[0]
     # Check for literal stars before adding any for the inner tags. Each match excludes its own tag inside.
@@ -868,7 +868,7 @@ def html_paragraphs(lines: list[str]) -> list[str]:
 
 
 INLINE_TAG = re.compile(
-    rf"(?is)<(?P<tag>(?P<code>{CODE_TAG})|b|strong|i|em|cite|emphasis|firstterm|del|s|strike|u|ins|a){HTML_ATTRIBUTES}>"
+    rf"(?is)<(?P<tag>(?P<code>{CODE_TAG})|b|strong|i|em|cite|citetitle|emphasis|firstterm|del|s|strike|u|ins|a){HTML_ATTRIBUTES}>"
     rf"(?:(?!{BLANK}|(?(code)(?!)|<(?P=tag)(?=[ \t>]))).)*?</(?P=tag)>"
 )
 
