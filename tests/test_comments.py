@@ -1633,6 +1633,14 @@ def test_empty_named_anchors():
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", anchor, "@endcode"]) == ["```c", anchor, "```"]
 
+def test_html_horizontal_rules():
+    assert doxygen.translated(["One.", "<hr>", "Two."]) == ["One.", "", "---", "", "Two."]
+    assert doxygen.translated(["One. <HR /> Two."]) == ["One.", "", "---", "", "Two."]
+    assert doxygen.translated(["One.", "", "<hr/>", "", "Two."]) == ["One.", "", "---", "", "Two."]
+    literal = ["`<hr>`", "```html", "<hr>", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", "<hr>", "@endcode"]) == ["```c", "<hr>", "```"]
+
 
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
@@ -2010,3 +2018,8 @@ def test_doxygen_arg_items():
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+def test_html_horizontal_rules_do_not_split_code_or_quotes():
+    assert doxygen.translated(["<tt><hr></tt>"]) == ["`<hr>`"]
+    assert doxygen.translated(["<code>&lt;hr&gt;</code>"]) == ["`<hr>`"]
+    assert doxygen.translated(["> One.", "> <hr>", "> Two."]) == ["> One.", ">", "> ---", ">", "> Two."]

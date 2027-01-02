@@ -74,6 +74,8 @@ def span(opening: re.Match, body: str, aside) -> str:
     return aside(f"`{words}`")
 
 
+CODE_TAGS = ("tt", "code", "c", "kbd", "samp", "constant", "varname", "envar", "option")
+CODE_TAG = "|".join(CODE_TAGS)
 # Quoted attribute values can contain a greater-than sign.
 HTML_ATTRIBUTES = r"""(?:[ \t](?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*)?"""
 # (opening mark, closing mark, what to do). The first row that matches counts. A region that is never closed is text,
@@ -104,7 +106,7 @@ REGIONS = [
     # Notes for the authors of the library.
     *(
         (rf"(?i:<{name}{HTML_ATTRIBUTES}>)(?=(?:(?!(?i:</{name}\s*>)).)*<!--)", rf"(?i:</{name}\s*>)", span)
-        for name in "tt code c kbd samp".split()
+        for name in CODE_TAGS
     ),
     (r"<!--", r"-->", comment),
     (r"""(?i:<a[ \t]+name[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s<>"']+)[ \t]*>[ \t]*</a>)""", "", cut),
@@ -142,7 +144,10 @@ TITLES = {
     "Throws": "throw throws raises exception",
     "See also": "see sa seealso",
 }
-PARAM = r"(?:\s*\[[\w, ]+\]\s*|\s+)(?:\*(?=\w))?(\w+(?:\[\d*\])?(?:,\w+)*|\.\.\.):?\s+(?:-\s+)?(?=\S)"
+PARAM_PREFIX = r"(?:\s*\[[\w, ]+\]\s*|\s+)"
+PARAM_DESCRIPTION = r":?\s+(?:-\s+)?(?=\S)"
+PARAM = PARAM_PREFIX + r"(?:\*(?=\w))?(\w+(?:\[\d*\])?(?:,\w+)*|\.\.\.)" + PARAM_DESCRIPTION
+TICKED_PARAM = re.compile(rf"{PARAM_PREFIX}({ASIDE}(\d+){ASIDE}){PARAM_DESCRIPTION}")
 HEADING = r"\s+(?:\S+\s+)?(\S.*?)\s*$"
 # (commands, what follows, what to write). Of two rows for a command, the first that matches counts.
 ITEMS = [  # each starts a line of its own, also after some text
@@ -155,7 +160,7 @@ ITEMS = [  # each starts a line of its own, also after some text
     *((name, ":?", f"{name.capitalize()}:") for name in SAME_TITLE.split()),
 ]
 LINES = [  # only at the start of a line
-    ("brief short", r":?(?:\s+|$)", ""),
+    ("brief short discussion", r":?(?:\s+|$)", ""),
     ("par", r"\s+(.+?)\s*$", r"**\1**"),
     ("par", r"$", ""),
     ("section", HEADING, r"## \1"),
@@ -200,7 +205,7 @@ def javadoc_link(m: re.Match) -> str:
 
 
 EMPHASIS = (
-    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em){HTML_ATTRIBUTES}>"
+    rf"(?i)<(?P<tag>(?P<bold>b|strong)|i|em|cite){HTML_ATTRIBUTES}>"
     rf"(?P<words>(?:(?!{BLANK}|</?(?P=tag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>"
 )
 
@@ -208,14 +213,33 @@ EMPHASIS = (
 def emphasis(m: re.Match) -> str:
     mark = "**" if m["bold"] else "*"
     words = m["words"].strip()
-    same = "b|strong" if m["bold"] else "i|em"
+    same = "b|strong" if m["bold"] else "i|em|cite"
     if not words or "*" in words or re.search(rf"(?i)<(?:{same}){HTML_ATTRIBUTES}>", words):
         return m[0]
     # Check for literal stars before adding any for the inner tags. Each match excludes its own tag inside.
     return f"{mark}{re.sub(EMPHASIS, emphasis, words)}{mark}"
 
 
-NAMED_ENTITIES = {"quot": '"', "amp": "&", "mdash": "-", "ndash": "-", "nbsp": " ", "hellip": "..."}
+NAMED_ENTITIES = {
+    "quot": '"',
+    "apos": "'",
+    "amp": "&",
+    "mdash": "-",
+    "ndash": "-",
+    "nbsp": " ",
+    "hellip": "...",
+    "times": "×",
+    "divide": "÷",
+    "plusmn": "±",
+    "minus": "−",
+    "le": "≤",
+    "ge": "≥",
+    "ne": "≠",
+    "approx": "≈",
+    "asymp": "≈",
+    "infin": "∞",
+    "equiv": "≡",
+}
 NUMERIC_ENTITY = r"&#(?:[0-9]+|[xX][0-9a-fA-F]+);"
 
 
@@ -240,21 +264,36 @@ def entities(text: str, *, angle: bool = True) -> str:
     )
 
 
+IMG_ALT = re.compile(r"""(?i)(?:^|[\s/])alt\s*=\s*(?:"([^"\n]*)"|'([^'\n]*)')""")
+
+
+def html_image(m: re.Match) -> str:
+    alt = IMG_ALT.search(m["attrs"] or "")
+    text = entities((alt[1] if alt[1] is not None else alt[2]).strip(), angle=False) if alt else ""
+    if text:
+        return f"{m['pre']}{text}{m['post']}"
+    return " " if m["pre"] and m["post"] else ""
+
+
 # (pattern, what to write), in this order. Code spans, formulas and escapes such as `@@` are already set aside.
 INLINE = [
     (
-        rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)*?</(?P=tag)\s*>)"
+        rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)*?</(?P=tag)\s*>)"
         r"|[ \t]+[@\\]anchor[ \t]+\w+(?:[.:-]\w+)*(?!\S)",
         lambda m: m[0] if m[1] else "",
     ),
-    (r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'|[-*]?\w+(?:(?:::|\.|->)\w+|\[\w*\])*)", r"`\1`"),
+    (
+        r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'"
+        r"|(?:[-*#]|::|&(?!lt;|gt;|amp;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;))?\w+(?:(?:::|\.|->|/|=|-)\w+|\[\w*\])*)",
+        r"`\1`",
+    ),
     (r"(?<!\w)[@\\]b (\w+(?:-\w+)*)", r"**\1**"),
     (r"(?<!\w)[@\\](?:em|e|i) (\w+(?:-\w+)*)", r"*\1*"),
     (rf"\[([^\[\]]+)\]\({REF}\)", r"\1"),
     (rf"(?<!\w){LINK}", target),
     (rf"(?<!\w){REF}", target),
     (
-        rf"{SPAN}|(?is:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)+?</(?P=tag)\s*>)"
+        rf"{SPAN}|(?is:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)+?</(?P=tag)\s*>)"
         rf"""|(?i:href\s*=\s*"[^"\n]*"|href\s*=\s*'[^'\n]*'|https?://[^\s<>"']+)|(?<!\w)\[[^\[\]\n]+\]\([^)\s]+\)"""
         rf"|(?<![\\\w%])%(?P<plain>[A-Za-z_]\w*)",
         lambda m: m["plain"] or m[0],
@@ -262,21 +301,39 @@ INLINE = [
     (r"\\(--|::|[%#&$\x22.=])", lambda m: ESCAPED_AMP if m[1] == "&" else m[1]),
     # Not around a code span, nor over a blank line.
     (
-        rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
+        rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:center|small|span){HTML_ATTRIBUTES}>)|&(?:{'|'.join(NAMED_ENTITIES)});",
+        rf"|(?i:</?(?:center|font|mark|small|span){HTML_ATTRIBUTES}>)|&(?:{'|'.join(NAMED_ENTITIES)});",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else entities(m[0], angle=False),
+    ),
+    (
+        rf"{SPAN}|(?P<pre>[ \t]*)(?i:<img(?P<attrs>{HTML_ATTRIBUTES})>)(?P<post>[ \t]*)",
+        lambda m: html_image(m) if m["attrs"] is not None else m[0],
     ),
     (
         r"\{@link(plain)?[ \t]+(#?[\w$][\w.#$]*(?:\([^(){}\n]*\))?)(?:[ \t]+([^{}\n]*))?\}|" + SPAN,
         lambda m: javadoc_link(m) if m[2] else m[0],
     ),
     (r"\{@index[ \t]+([^\s{}`][^{}\n`]*)\}|" + SPAN, lambda m: m[1].rstrip() if m[1] else m[0]),
+    (r"\{@summary[ \t]+([^{}\n]+)\}|" + SPAN, lambda m: m[1].strip() or m[0] if m[1] is not None else m[0]),
     (EMPHASIS, emphasis),
+    (
+        rf"{SPAN}|(?i:<(?P<title>note|warning){HTML_ATTRIBUTES}>"
+        r"(?P<body>(?:(?!</?(?:note|warning)\b).)*)</(?P=title)\s*>)",
+        lambda m: f"{m['title'].capitalize()}: {m['body'].strip()}".rstrip() if m["title"] else m[0],
+    ),
+    (
+        rf"(?i)<q>((?:(?!{BLANK}|</?q>)[^`{ASIDE}])+)</q>",
+        lambda m: f'"{m[1].strip()}"' if m[1].strip() else m[0],
+    ),
     (
         rf"(?i)<(?P<tag>del|s|strike){HTML_ATTRIBUTES}>"
         rf"((?:(?!{BLANK}|</?(?:del|s|strike)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>",
         lambda m: f"~~{m[2].strip()}~~" if m[2].strip() and "~~" not in m[2] else m[0],
+    ),
+    (
+        rf"(?i)<(?P<tag>u|ins){HTML_ATTRIBUTES}>((?:(?!{BLANK}|</?(?P=tag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>",
+        lambda m: m[2].strip() if m[2].strip() else m[0],
     ),
     (
         r"(?i)<(?P<tag>(?P<html>a)|ulink)\s+(?(html)href|url)\s*=\s*"
@@ -333,7 +390,7 @@ def clean(lines: list[str]) -> str:
 def translated(lines: list[str]) -> list[str]:
     """The lines of a comment, with the Doxygen commands that we know in Markdown."""
     text, literals = regions(lines)
-    text = "\n".join(translated_prose(text.split("\n")))
+    text = "\n".join(translated_prose(text.split("\n"), literals))
     return restored(re.sub(r"\n(?:[ \t]*\n){2,}", "\n\n", text), literals)
 
 
@@ -414,7 +471,7 @@ def items(line: str) -> list[str]:
     return [parts[0], *(indent + part for part in parts[1:])]
 
 
-def block(line: str) -> str | None:
+def block(line: str, literals=()) -> str | None:
     """A line with the command that begins it in Markdown, or None if the line goes."""
     if heading := re.fullmatch(r"(\s*)<h([1-6])\b[^>]*>(.*?)</h\2\s*>\s*", line, re.I):
         return heading[1] + "#" * int(heading[2]) + " " + heading[3].strip()
@@ -428,25 +485,45 @@ def block(line: str) -> str | None:
         # `@name: its name` is a parameter in the comments of Linux and GLib, not a command.
         if command in DROPPED and not re.match(r":[ \t]*\S", line[m.end() :]):
             return None
+        # Keep the protected code span intact. Other literals need not be parameter names.
+        if (
+            command == "param"
+            and literals
+            and (name := TICKED_PARAM.match(line, m.end()))
+            and re.fullmatch(r"`\w+`", literals[int(name[2])])
+        ):
+            return m[1] + name[1] + ": " + line[name.end() :]
         for follows, write in STARTS.get(command, ()):
             if found := follows.match(line, m.end()):
                 rest = line[found.end() :]
                 if write.endswith(":") and rest.startswith(("@", "\\")):
                     rest = " " + rest
-                return block((m[1] + found.expand(write) + rest).rstrip())
+                return block((m[1] + found.expand(write) + rest).rstrip(), literals)
     return line
 
 
 def html_items(lines: list[str]) -> list[str]:
     """Split HTML list items after code regions have been set aside."""
-    out = []
+    attrs = r"""(?:\s+(?:[^>"']|"[^"]*"|'[^']*')*)?"""
+    out, ordered = [], []
+
+    def item(m: re.Match) -> str:
+        closing, tag = m[1], m[2].lower()
+        if tag in ("ol", "ul"):
+            if closing:
+                if ordered:
+                    ordered.pop()
+            else:
+                ordered.append(tag == "ol")
+            return "\n"
+        return "\n" if closing else ("\n1. " if ordered and ordered[-1] else "\n- ")
+
     for line in lines:
-        if not re.search(r"</?(?:ul|ol|li)>", line, re.I):
+        if not re.search(rf"</?(?:ul|ol|li){attrs}>", line, re.I):
             out.append(line)
             continue
         indent = line[: len(line) - len(line.lstrip())]
-        text = re.sub(r"</?(?:ul|ol)>|</li>", "\n", line, flags=re.I)
-        text = re.sub(r"<li>[ \t]*", "\n- ", text, flags=re.I)
+        text = re.sub(rf"(?i)<(/?)(ul|ol|li)(?(1)|{attrs})>[ \t]*", item, line)
         out.extend(indent + part.strip() for part in text.splitlines() if part.strip())
     return out
 
@@ -474,12 +551,46 @@ def html_paragraphs(lines: list[str]) -> list[str]:
 
 
 INLINE_TAG = re.compile(
-    rf"(?is)<(?P<tag>(?P<code>tt|code|c|kbd|samp)|b|strong|i|em|del|s|strike|a){HTML_ATTRIBUTES}>"
+    rf"(?is)<(?P<tag>(?P<code>{CODE_TAG})|b|strong|i|em|del|s|strike|u|ins|a){HTML_ATTRIBUTES}>"
     rf"(?:(?!{BLANK}|(?(code)(?!)|<(?P=tag)(?=[ \t>]))).)*?</(?P=tag)>"
 )
 
 
-def translated_prose(lines: list[str]) -> list[str]:
+BARE_PARAM = re.compile(
+    r"\s*[@\\]t?param(?:\s*\[[\w, ]+\]\s*|\s+)(?:\*(?=\w))?(?:\w+(?:\[\d*\])?(?:,\w+)*|\.\.\.):?(?:\s+-)?\s*$"
+)
+
+
+def is_table(head: str, delim: str) -> bool:
+    cells = delim.strip().strip("|").split("|")
+    return "|" in head and "|" in delim and all(re.fullmatch(r":?-+:?", c.strip()) for c in cells)
+
+
+def join_params(parts: list[str]) -> list[str]:
+    """Join a bare `@param name` line with its description on the following line."""
+    out, i = [], 0
+    while i < len(parts):
+        part = parts[i]
+        if i + 1 < len(parts) and BARE_PARAM.fullmatch(part):
+            nxt = parts[i + 1]
+            cm = re.match(r"\s*[@\\](\w+)", nxt)
+            if (
+                nxt.strip()
+                and not RULE.fullmatch(nxt.strip())
+                and not re.fullmatch(rf"\s*(?:[@\\][{{}}]|{ASIDE}\d+{ASIDE})\s*", nxt)
+                and not re.match(r"\s*(?:>|\d+[.)]\s|[-*+]\s+|(?:-#|#{1,6})\s|<h[1-6]\b)", nxt, re.I)
+                and not (i + 2 < len(parts) and is_table(nxt, parts[i + 2]))
+                and not (cm and (cm[1].lower() in STARTS or cm[1].lower() in DROPPED))
+            ):
+                out.append(part.rstrip() + " " + nxt.lstrip())
+                i += 2
+                continue
+        out.append(part)
+        i += 1
+    return out
+
+
+def translated_prose(lines: list[str], literals=()) -> list[str]:
     """The text between the regions, first line by line and then inline."""
     # A Markdown table starts with a header and a delimiter row. Keep pipes escaped inside its cells.
     if any(r"\|" in line for line in lines):
@@ -489,16 +600,31 @@ def translated_prose(lines: list[str]) -> list[str]:
         for i, (depth, body) in enumerate(rows):
             if not body.strip() or depth != table:
                 table = None
-            if table is None and "|" in body and i + 1 < len(rows) and rows[i + 1][0] == depth:
-                cells = rows[i + 1][1].strip().strip("|").split("|")
-                if "|" in rows[i + 1][1] and all(re.fullmatch(r":?-+:?", c.strip()) for c in cells):
-                    table = depth
+            if table is None and i + 1 < len(rows) and rows[i + 1][0] == depth and is_table(body, rows[i + 1][1]):
+                table = depth
             if table is None:
                 lines[i] = lines[i].replace(r"\|", "|")
     text = "\n".join(html_items(html_paragraphs(line_breaks(lines))))
     text = INLINE_TAG.sub(lambda m: m[0].replace("-#", CUT), text)
-    found = [block(part) for line in text.split("\n") for part in items(line)]
+    found = [block(part, literals) for part in join_params([part for line in text.split("\n") for part in items(line)])]
     text = "\n".join(x for x in found if x is not None).replace(CUT, "-#")
     for pattern, write in INLINE:
         text = re.sub(pattern, write, text, flags=re.S)
+
+    # Leave a blank line before a rule so it cannot underline the preceding text as a heading.
+    def rule(m: re.Match) -> str:
+        if m["ticks"]:
+            return m[0]
+        p = m["quote"].strip() if m["quote"] else ""
+        before = text[text.rfind("\n", 0, m.start()) + 1 : m.start()].lstrip()
+        if not p and re.match(r">|[-*+](\s|$)|\d+[.)](\s|$)", before):
+            return m[0]
+        return f"{p}\n{p} ---\n{p}" if p else "\n\n---\n\n"
+
+    text = re.sub(
+        rf"{SPAN}|^(?P<quote>[ \t]*(?:>[ \t]*)+)[ \t]*<hr[ \t]*/?>[ \t]*$|[ \t]*<hr[ \t]*/?>[ \t]*",
+        rule,
+        text,
+        flags=re.S | re.M | re.I,
+    )
     return text.replace(ESCAPED_AMP, "&").split("\n")
