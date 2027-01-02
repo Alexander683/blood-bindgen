@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Javadoc `{@return ...}` tags now become `Returns: ...` in generated documentation.
 - DocBook `<symbol>` and `<token>` tags now render as inline code in doc comments (by @PolishLithuanianCommonwealth).
 - Doxygen `@param` names with a struct field path such as `cfg.size` now render as parameter entries (by @Lucastrombini567).
 - Javadoc inheritDoc and docRoot tags are no longer copied verbatim into generated documentation.

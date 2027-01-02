@@ -2771,3 +2771,12 @@ def test_javadoc_inherit_doc_and_doc_root_tags():
     for tag in ("{@inheritDoc}", "{@docRoot}"):
         lines = [f"`{tag}`", "```", tag, "```", "@code", tag, "@endcode"]
         assert doxygen.translated(lines) == [f"`{tag}`", "```", tag, "```", "```c", tag, "```"]
+
+
+def test_javadoc_inline_return():
+    tag = "{@return the number of bytes read}"
+    assert doxygen.translated([tag]) == ["Returns: the number of bytes read"]
+    assert doxygen.translated([f"Reads it. {tag}."]) == ["Reads it. Returns: the number of bytes read."]
+    literal = [f"`{tag}`", "@code", tag, "@endcode", "```", tag, "```"]
+    assert doxygen.translated(literal) == [f"`{tag}`", "```c", tag, "```", "```", tag, "```"]
+    assert doxygen.translated(["{@return {@code x} bytes}"]) == ["Returns: `x` bytes"]

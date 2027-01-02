@@ -546,6 +546,7 @@ INLINE = [
         r"\{@link(plain)?[ \t]+(#?[\w$][\w.#$]*(?:\([^(){}\n]*\))?)(?:[ \t]+([^{}\n]*))?\}|" + SPAN,
         lambda m: javadoc_link(m) if m[2] else m[0],
     ),
+    (r"\{@return[ \t]+([^{}\n]+)\}|" + SPAN, lambda m: f"Returns: {m[1].strip()}" if m[1] and m[1].strip() else m[0]),
     (r"\{@index[ \t]+([^\s{}`][^{}\n`]*)\}|" + SPAN, lambda m: m[1].rstrip() if m[1] else m[0]),
     (r"\{@summary[ \t]+([^{}\n]+)\}|" + SPAN, lambda m: m[1].strip() or m[0] if m[1] is not None else m[0]),
     (r"\{@(?:inheritDoc|docRoot)\}|" + SPAN, lambda m: m[0] if m["ticks"] else ""),
