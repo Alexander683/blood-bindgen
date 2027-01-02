@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
 - HeaderDoc `@discussion` keeps the description without the tag in generated docs, while code examples stay unchanged (by @PARKBTC123).
 ## 1.0.2 (released 2027-01-01)
 
