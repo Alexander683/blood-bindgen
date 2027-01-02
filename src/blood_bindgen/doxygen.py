@@ -166,10 +166,11 @@ TITLES = {
 }
 PARAM_PREFIX = r"(?:\s*(?:\[[\w, ]+\]|\{[\w, ]+\})\s*|\s+)"
 PARAM_DESCRIPTION = r":?\s+(?:-\s+)?(?=\S)"
-PARAM = PARAM_PREFIX + r"(?:\*(?=\w))?(\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.)" + PARAM_DESCRIPTION
+PARAM_NAME = r"\w+(?:\.\w+)*(?:\[\d*\])?(?:,[ \t]*\w+(?:\.\w+)*)*"
+PARAM = PARAM_PREFIX + rf"(?:\*(?=\w))?({PARAM_NAME}|\.\.\.)" + PARAM_DESCRIPTION
 TICKED_PARAM = re.compile(rf"{PARAM_PREFIX}({ASIDE}(\d+){ASIDE}){PARAM_DESCRIPTION}")
 HEADING = r"\s+(?:\S+\s+)?(\S.*?)\s*$"
-# (commands, what follows, what to write). Of two rows for a command, the first that matches counts.
+# (commands, what follows, what to write). O two rows for a command, the first that matches counts.
 ITEMS = [  # each starts a line of its own, also after some text
     ("param tparam", PARAM, r"`\1`: "),
     ("retval", r"\s+(?:#|::)?([^\s:]+):?$", r"Returns `\1`"),
@@ -365,8 +366,8 @@ INLINE = [
     (r"\{@summary[ \t]+([^{}\n]+)\}|" + SPAN, lambda m: m[1].strip() or m[0] if m[1] is not None else m[0]),
     (EMPHASIS, emphasis),
     (
-        rf"{SPAN}|(?i:<(?P<title>caution|important|note|tip|warning){HTML_ATTRIBUTES}>"
-        r"(?P<body>(?:(?!</?(?:caution|important|note|tip|warning)\b).)*)</(?P=title)\s*>)",
+        rf"{SPAN}|(?i:<(?P<title>note|warning){HTML_ATTRIBUTES}>"
+        r"(?P<body>(?:(?!</?(?:note|warning)\b).)*)</(?P=title)\s*>)",
         lambda m: f"{m['title'].capitalize()}: {m['body'].strip()}".rstrip() if m["title"] else m[0],
     ),
     (
@@ -661,9 +662,8 @@ INLINE_TAG = re.compile(
     rf"(?:(?!{BLANK}|(?(code)(?!)|<(?P=tag)(?=[ \t>]))).)*?</(?P=tag)>"
 )
 
-
 BARE_PARAM = re.compile(
-    rf"\s*[@\\](?:t?param{PARAM_PREFIX}(?:\*(?=\w))?(?:\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.):?(?:\s+-)?|li|arg)\s*$"
+    rf"\s*[@\\](?:t?param{PARAM_PREFIX}(?:\*(?=\w))?(?:{PARAM_NAME}|\.\.\.):?(?:\s+-)?|li|arg)|\s*$"
 )
 
 
