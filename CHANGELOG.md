@@ -6,6 +6,7 @@
 
 - `translated()` now turns XML `<tip>`, `<important>` and `<caution>` callout tags into `Tip:`, `Important:` and `Caution:` text (by @nikhiljangid120).
 - Doc comments now render `&harr;` and `&hArr;` as `<->` and `<=>` outside code spans and blocks (by @77sorryz).
+- Doxygen `@c` (and `@a`, `@p`) now keeps trailing `()` inside the code span, as in `@c close()` (by @PolishLithuanianCommonwealth).
 - Doc comments now render HTML `&rArr;` and `&lArr;` double arrow entities as `=>` and `<=` in generated documentation (by @ChandanSha-bit).
 - Finish a pull request (by @nikhiljangid120).
 - Drop HeaderDoc `@header` and `@updated` metadata command lines when translating doc comments (by @Kswami3).
