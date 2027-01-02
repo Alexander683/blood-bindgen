@@ -403,14 +403,25 @@ def block(line: str) -> str | None:
 
 def html_items(lines: list[str]) -> list[str]:
     """Split HTML list items after code regions have been set aside."""
-    out = []
+    out, ordered = [], []
+
+    def item(m: re.Match) -> str:
+        closing, tag = m[1], m[2].lower()
+        if tag in ("ol", "ul"):
+            if closing:
+                if ordered:
+                    ordered.pop()
+            else:
+                ordered.append(tag == "ol")
+            return "\n"
+        return "\n" if closing else ("\n1. " if ordered and ordered[-1] else "\n- ")
+
     for line in lines:
         if not re.search(r"</?(?:ul|ol|li)>", line, re.I):
             out.append(line)
             continue
         indent = line[: len(line) - len(line.lstrip())]
-        text = re.sub(r"</?(?:ul|ol)>|</li>", "\n", line, flags=re.I)
-        text = re.sub(r"<li>[ \t]*", "\n- ", text, flags=re.I)
+        text = re.sub(r"(?i)<(/?)(ul|ol|li)>[ \t]*", item, line)
         out.extend(indent + part.strip() for part in text.splitlines() if part.strip())
     return out
 
