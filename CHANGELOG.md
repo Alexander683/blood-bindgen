@@ -31,6 +31,7 @@
 - HeaderDoc `@discussion` keeps the description without the tag in generated docs, while code examples stay unchanged (by @PARKBTC123).
 - Doc comments keep the text inside HTML `<mark>` and `<font>` without the formatting tags (by @mohitkatal).
 - DocBook `<constant>` and `<varname>` tags now render as inline code in doc comments (by @Elementhydrogen).
+- Doc comments now show DocBook `<envar>` and `<option>` values as inline code.
 
 ## 1.0.2 (released 2027-01-01)
 
