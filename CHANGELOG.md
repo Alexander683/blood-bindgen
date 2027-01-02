@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Strip HTML `<nav>` and `<address>` layout tags (by @nikhiljangid120).
 - Doxygen comments now render the HTML superscript entities &sup2; and &sup3; as ² and ³, while code stays unchanged (by @nikhiljangid120).
 - Doc comments now render HTML `&middot;` and `&bull;` entities as `·` and `•` in generated documentation (by @Alexander683).
 - Doc comments now break lines at `<br>` tags with attributes, while code spans, fences and `@code` blocks stay unchanged (by @mydraa).
