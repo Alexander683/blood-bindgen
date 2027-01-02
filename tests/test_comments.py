@@ -2739,3 +2739,10 @@ def test_doxygen_c_leading_dot():
     ]
     assert doxygen.translated(literal) == literal
     assert doxygen.clean(["@code", "Reads @c .env from cwd.", "@endcode"]) == ("```c\nReads @c .env from cwd.\n```")
+
+
+def test_javadoc_inherit_doc_and_doc_root_tags():
+    assert doxygen.translated(["{@inheritDoc}See {@docRoot}/index.html."]) == ["See /index.html."]
+    for tag in ("{@inheritDoc}", "{@docRoot}"):
+        lines = [f"`{tag}`", "```", tag, "```", "@code", tag, "@endcode"]
+        assert doxygen.translated(lines) == [f"`{tag}`", "```", tag, "```", "```c", tag, "```"]
