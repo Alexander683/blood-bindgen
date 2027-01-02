@@ -261,7 +261,8 @@ INLINE = [
     ),
     (EMPHASIS, emphasis),
     (
-        rf"(?i)<(?P<tag>del|s|strike)>((?:(?!{BLANK}|</?(?:del|s|strike)>)[^`{ASIDE}])+)</(?P=tag)>",
+        rf"(?i)<(?P<tag>del|s|strike){HTML_ATTRIBUTES}>"
+        rf"((?:(?!{BLANK}|</?(?:del|s|strike)(?=[ \t>]))[^`{ASIDE}])+)</(?P=tag)>",
         lambda m: f"~~{m[2].strip()}~~" if m[2].strip() and "~~" not in m[2] else m[0],
     ),
     (

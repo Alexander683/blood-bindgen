@@ -8,6 +8,8 @@
 - Doxygen `@brief:` and `@short:` now keep just the summary text, as they do without the colon (by @TPOALOS).
 - Doxygen titles such as `@note` followed directly by an inline command like `@c` now keep a space after the title (by @nikhiljangid120).
 - Doxygen `%Word` link-suppression markers now drop the leading `%` in doc comments (by @JoelObinnaEze).
+- Doc comments translate HTML `<del>`, `<s>` and `<strike>` tags with attributes into Markdown strikethrough (by @zgndia).
+
 - Javadoc `{@linkplain io_close close}` now shows its label as plain text in doc comments, and the target without code formatting when no label is given (by @gravion-ux).
 ## 1.0.2 (released 2027-01-01)
 
