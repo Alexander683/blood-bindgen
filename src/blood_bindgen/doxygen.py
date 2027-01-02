@@ -522,6 +522,7 @@ INLINE = [
         rf"{SPAN}|(?P<pre>[ \t]*)(?i:<img(?P<attrs>{HTML_ATTRIBUTES})>)(?P<post>[ \t]*)",
         lambda m: html_image(m) if m["attrs"] is not None else m[0],
     ),
+    (r"(?<!\w)\\l\{([^{}\n]+)\}(?:\{([^{}\n]*)\})?(?!\{)|" + SPAN, lambda m: target(m) if m[1] else m[0]),
     (
         r"\{@link(plain)?[ \t]+(#?[\w$][\w.#$]*(?:\([^(){}\n]*\))?)(?:[ \t]+([^{}\n]*))?\}|" + SPAN,
         lambda m: javadoc_link(m) if m[2] else m[0],

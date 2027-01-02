@@ -2036,6 +2036,23 @@ def test_javadoc_index():
     assert doxygen.translated(malformed) == malformed
 
 
+def test_qdoc_inline_links():
+    line = r"See \l{io_close} or \l{io_open}{opening}."
+    assert doxygen.translated([line]) == ["See `io_close` or opening."]
+    assert doxygen.translated([r"Use \l{File::open()}{ opening a file } or \l{File::close()}."]) == [
+        "Use opening a file or `File::close()`."
+    ]
+    assert doxygen.translated([r"<code>\l{target}{label}</code> or \l{io_open}{open}"]) == [
+        r"`\l{target}{label}` or open"
+    ]
+    assert doxygen.translated([r"<tt>\l{sample}</tt> and \l{target}"]) == [r"`\l{sample}` and `target`"]
+    broken = [r"See \l{missing", r"See \l{target}{unfinished", r"See \l{}."]
+    assert doxygen.translated(broken) == broken
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_javadoc_link():
     link = "{@link io_close}"
     assert doxygen.translated([f"Close it with {link}."]) == ["Close it with `io_close`."]
