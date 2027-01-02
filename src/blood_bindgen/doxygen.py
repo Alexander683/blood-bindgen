@@ -270,6 +270,8 @@ NAMED_ENTITIES = {
     "asymp": "≈",
     "infin": "∞",
     "equiv": "≡",
+    "uarr": "↑",
+    "darr": "↓",
     "trade": "™",
     "sect": "§",
     "middot": "·",
