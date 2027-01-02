@@ -80,6 +80,8 @@ CODE_TAGS = (
     "code",
     "c",
     "kbd",
+    "keycap",
+    "keysym",
     "samp",
     "constant",
     "varname",
