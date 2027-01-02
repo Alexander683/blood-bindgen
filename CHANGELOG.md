@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Doc comments now render `&ge;` as `≥` and `&asymp;` as `≈` in prose.
+- HTML `&ge;` and `&asymp;` entities now render as `≥` and `≈` in doc comments.
 
 ## 1.0.2 (released 2027-01-01)
 
