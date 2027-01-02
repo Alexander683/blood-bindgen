@@ -2663,3 +2663,13 @@ def test_doxygen_param_pointer_arrow():
     assert doxygen.clean(["@code", "@param ctx->fd The file descriptor.", "@endcode"]) == (
         "```c\n@param ctx->fd The file descriptor.\n```"
     )
+
+
+def test_javadoc_hidden_tag():
+    assert doxygen.translated(["@hidden", "Internal helper."]) == ["Internal helper."]
+    assert doxygen.translated([r"\hidden", "Internal helper."]) == ["Internal helper."]
+    assert doxygen.translated(["@HIDDEN", "Internal helper."]) == ["Internal helper."]
+    assert doxygen.translated(["@hidden: whether it is hidden"]) == ["@hidden: whether it is hidden"]
+    assert doxygen.translated(["`@hidden`"]) == ["`@hidden`"]
+    assert doxygen.translated(["```", "@hidden", "```"]) == ["```", "@hidden", "```"]
+    assert doxygen.translated(["@code", "@hidden", "@endcode"]) == ["```c", "@hidden", "```"]

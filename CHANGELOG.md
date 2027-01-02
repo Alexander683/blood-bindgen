@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Drop Javadoc `@hidden` metadata lines when translating doc comments (by @Alexander683).
 - Strip HTML `<div>` and `<wbr>` tags (by @nikhiljangid120).
 - Doc comments keep only the text inside HTML `<header>` and `<footer>` tags (by @PolishLithuanianCommonwealth).
 - Strip HTML `<figure>` and `<figcaption>` tags (by @nikhiljangid120).
