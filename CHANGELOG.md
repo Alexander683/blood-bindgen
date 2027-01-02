@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doc comments now render HTML `&deg;` and `&micro;` entities as `°` and `µ` in generated documentation (by @ChandanSha-bit).
 - Javadoc `{@systemProperty ...}` tags now render as inline code spans in doc comments (by @PolishLithuanianCommonwealth).
 - DocBook `<replaceable>` tags now render as inline code in doc comments (by @PolishLithuanianCommonwealth).
 - Doxygen comments now decode the HTML &middot; entity to · in prose, while code spans and code blocks stay unchanged (by @nikhiljangid120).

@@ -403,6 +403,7 @@ NAMED_ENTITIES = {
     "divide": "÷",
     "plusmn": "±",
     "minus": "−",
+    "deg": "°",
     "le": "≤",
     "ge": "≥",
     "ne": "≠",
