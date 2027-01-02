@@ -1855,6 +1855,27 @@ def test_javadoc_linkplain():
     assert doxygen.translated([malformed]) == [malformed]
 
 
+def test_javadoc_summary():
+    line = "{@summary Opens the stream.}"
+    assert doxygen.translated([f"{line} Extra detail."]) == ["Opens the stream. Extra detail."]
+    assert doxygen.translated(["See {@summary  first  } and {@summary second}."]) == ["See first and second."]
+    assert doxygen.translated([f"`{line}` and {line}"]) == [f"`{line}` and Opens the stream."]
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
+    for fence in ("```", "~~~"):
+        example = [fence + "text", line, fence]
+        assert doxygen.translated([*example, line]) == [*example, "Opens the stream."]
+    assert doxygen.translated([f"<code>{line}</code> and {line}"]) == [f"`{line}` and Opens the stream."]
+    assert doxygen.translated(["{@summary Use `fd` here.}"]) == ["Use `fd` here."]
+    malformed = "{@summary } and {@summary} and {@summary unfinished"
+    assert doxygen.translated([malformed]) == [malformed]
+
+
+def test_javadoc_summary_comment(tmp_path):
+    assert docs(tmp_path, "/** {@summary Opens the stream.} Extra detail. */\nint open_stream(void);\n") == {
+        "open_stream": "Opens the stream. Extra detail."
+    }
+
+
 def test_retval_dash_separator():
     line = "@retval 0 - on success"
     assert doxygen.translated([line]) == ["Returns `0`: on success"]

@@ -23,6 +23,7 @@
 - HTML `<ol>` lists render as numbered Markdown items in doc comments (by @jaxels1).
 - Doxygen `@param` and `@tparam` with the description on the next line are formatted as parameter entries (by @jaxels1).
 - Doc comments replace HTML `<img>` tags in prose with their `alt` text (leaving code spans, `@code` blocks, and fences unchanged).
+- Javadoc `{@summary text}` now keeps the summary text without its tag in doc comments.
 
 ## 1.0.2 (released 2027-01-01)
 
