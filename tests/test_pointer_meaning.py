@@ -1,5 +1,7 @@
 """Pointers that real libraries showed to be easy to get wrong."""
 
+import sys
+
 import pytest
 from system import native
 from test_cli import REJECTED, blood_test, cli, generated, needs_blood
@@ -182,12 +184,21 @@ def test_calls(tmp_path):
     code, out, _ = cli("verify", "out", cwd=tmp_path)
     assert code == 0, out
     package = tmp_path / "out"
-    blood_test(package, "meaning", HEADER, SOURCE, TESTS)
+    if sys.platform == "win32":
+        tests = (
+            TESTS.replace(".to_i64()", "")
+            .replace("std.ffi.CULong.from_u64(3)", "3u32")
+            .replace("std.ffi.CULong.from_u64(16)", "16u32")
+        )
+    else:
+        tests = TESTS
+    blood_test(package, "meaning", HEADER, SOURCE, tests)
 
     # Sabotage: a narrower count for the array, and a wrong result of a weak function.
     bindings = package / "src/bindings.blood"
-    good = bindings.read_text()
-    for old, new in [("nfds: std.ffi.CULong", "nfds: u32"), ("fn live() -> i32", "fn live() -> i64")]:
+    good = bindings.read_text(encoding="utf-8")
+    nfds = ("nfds: u32", "nfds: u64") if sys.platform == "win32" else ("nfds: std.ffi.CULong", "nfds: u32")
+    for old, new in [nfds, ("fn live() -> i32", "fn live() -> i64")]:
         assert old in good
         bindings.write_text(good.replace(old, new))
         code, out, _ = cli("verify", "out", cwd=tmp_path)

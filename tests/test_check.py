@@ -72,7 +72,7 @@ def test_correct_bindings(tmp_path):
         ("items: [f32]", "@ptr items: [f32]", "Hand.sum"),
         ("items: [f32]", "items: [f64]", "Hand.sum"),
         ("fn(move Vector)", "fn(i32)", "Hand.each"),
-        ("ticks() -> std.ffi.CLong", "ticks() -> i32", "Hand.ticks"),
+        ("ticks() -> std.ffi.CLong", "ticks() -> i64" if sys.platform == "win32" else "ticks() -> i32", "Hand.ticks"),
         ("x: f32, y: f32", "y: f32, x: f32", "Vector"),
         ("x: f32, y: f32", "x: f64, y: f32", "Vector"),
         ("width: i32, height: i32", "height: i32, width: i32", "Rect"),
@@ -160,6 +160,8 @@ def test_usage_errors(tmp_path):
 
 @pytest.mark.parametrize("header", sorted(HEADERS.glob("*.h")), ids=lambda p: p.stem)
 def test_generated_bindings_are_never_incorrect(header, tmp_path):
+    if sys.platform == "win32" and header.stem in ("own_size_types", "packed_struct", "wrapped_in_other_registers"):
+        pytest.skip("header assumes 64-bit long (LP64)")
     code, _, _ = cli("generate", header, "--name", "case", "-o", tmp_path)
     assert code == 0
     command = [sys.executable, "-m", "blood_bindgen", "check", header, tmp_path / "src/bindings.blood"]
@@ -232,7 +234,7 @@ def judge(tmp_path, c, blood, *args):
             "correct",
         ),  # your own struct where C takes void *
         ("void f(unsigned *p);", struct("w", "v: u32") + one("fn f(mut p: w)"), "S.f", "unchecked"),
-        ("void f(long *p);", struct("w", "v: u32") + one("fn f(mut p: w)"), "S.f", "incorrect"),
+        ("void f(long long *p);", struct("w", "v: u32") + one("fn f(mut p: w)"), "S.f", "incorrect"),
         ("void f(void (*cb)(void));", one("fn f(cb: std.ffi.Ptr<()>)"), "S.f", "correct"),
         ("void f(void g(void));", one("fn f(g: std.ffi.CFn)"), "S.f", "incorrect"),
         ("void f(void g(void));", one("fn f(g: std.ffi.CFn<i32>)"), "S.f", "incorrect"),
@@ -243,10 +245,25 @@ def judge(tmp_path, c, blood, *args):
         ("void f(const char **p);", one("fn f(p: std.ffi.Ptr<std.ffi.CStr>)"), "S.f", "incorrect"),
         ("void f(const char **p, size_t n);", one("fn f(p: [std.ffi.CStr])"), "S.f", "incorrect"),
         ("void f(const char **p);", one("fn f(mut p: std.ffi.CStr)"), "S.f", "correct"),
-        ("enum e { A, MAX = 0xFFFFFFFFu }; void f(enum e x);", one("fn f(x: i32)"), "S.f", "incorrect"),
+        (
+            "enum e { A, MAX = 0xFFFFFFFFu }; void f(enum e x);",
+            one("fn f(x: i32)"),
+            "S.f",
+            "correct" if sys.platform == "win32" else "incorrect",
+        ),
         ("enum __attribute__((packed)) e { A, B = 200 }; void f(enum e x);", one("fn f(x: i8)"), "S.f", "incorrect"),
-        ("enum __attribute__((packed)) e { A, B = 200 }; void f(enum e x);", one("fn f(x: u8)"), "S.f", "correct"),
-        ("__attribute__((ms_abi)) void f(int x);", one("fn f(x: i32)"), "S.f", "unchecked"),
+        (
+            "enum __attribute__((packed)) e { A, B = 200 }; void f(enum e x);",
+            one("fn f(x: i32)" if sys.platform == "win32" else "fn f(x: u8)"),
+            "S.f",
+            "correct",
+        ),
+        (
+            f"__attribute__(({'sysv_abi' if sys.platform == 'win32' else 'ms_abi'})) void f(int x);",
+            one("fn f(x: i32)"),
+            "S.f",
+            "unchecked",
+        ),
         (
             "struct s { int x; }; void f(const struct s a[]);",
             struct("s", "x: i32") + one("fn f(a: s)"),
@@ -336,7 +353,14 @@ def judge(tmp_path, c, blood, *args):
         ("void f(int x);", one("fn f(x: other.i32)"), "S.f", "unchecked"),
         ("void f(int *x);", one("fn f(mut x: other.Option<i32>)"), "S.f", "unchecked"),
         ("void f(void);", "const c: char = '\"'\n" + one('fn f() = "f"') + 'const d: str = "x"', "S.f", "correct"),
-        ("void f(int x);", '@target(os: "windows")\n' + one("fn f(x: f32)") + one("fn f(x: i32)"), "S.f", "correct"),
+        (
+            "void f(int x);",
+            f'@target(os: "{"linux" if sys.platform == "win32" else "windows"}")\n'
+            + one("fn f(x: f32)")
+            + one("fn f(x: i32)"),
+            "S.f",
+            "correct",
+        ),
         ("struct s { int *p; };", struct("s", "p: u64"), "s", "correct"),
         ("void f(int fds[2]);", one("fn f(mut fds: i32)"), "S.f", "incorrect"),
         ("struct s { int pw_uid, pw_gid; };", struct("s", "gid: i32, uid: i32"), "s", "incorrect"),
@@ -362,7 +386,7 @@ def judge(tmp_path, c, blood, *args):
             "FP",
             "incorrect",
         ),
-        ("union u { long a; char c[16]; };", struct("u", "data: [u64; 2]"), "u", "unchecked"),
+        ("union u { long long a; char c[16]; };", struct("u", "data: [u64; 2]"), "u", "unchecked"),
         (
             "struct __attribute__((packed)) e { int a; int b; };",
             struct("e", "a: i32, b: i32"),
@@ -397,18 +421,25 @@ def judge(tmp_path, c, blood, *args):
         ("struct s { float m[3]; };", struct("s", "m1: f32, m2: f32, m3: f32"), "s", "correct"),
         ("__attribute__((swiftcall)) void f(float x);", one("fn f(x: f32)"), "S.f", "unchecked"),
         (
-            "struct s { void (__attribute__((ms_abi)) *cb)(int); };",
+            f"struct s {{ void (__attribute__(({'sysv_abi' if sys.platform == 'win32' else 'ms_abi'})) *cb)(int); }};",
             struct("s", f"cb: {CFN.format('i32')}"),
             "s",
             "unchecked",
         ),
         ("int *f(void);", one('@c_symbol("f") fn f() -> std.ffi.MutPtr<i32>'), "S.f", "unchecked"),
         ("void f(float x); void g(int x);", one('fn f(x: f32) = r"g"'), "S.f", "incorrect"),
-        ("struct s { long x; };", struct("COff", "a: i32") + struct("s", "x: COff"), "s", "incorrect"),
+        ("struct s { long long x; };", struct("COff", "a: i32") + struct("s", "x: COff"), "s", "incorrect"),
         ("struct a; struct b; void f(struct a *p);", HANDLE.replace("H", "b") + one("fn f(p: b)"), "S.f", "unchecked"),
         ("struct s { int x; };", struct("lib.s", "x: f32"), "s", "incorrect"),
         ("void f(void *p);", HANDLE + one("fn f(mut p: H)"), "S.f", "unchecked"),
-        ("#include <sys/uio.h>\nvoid f(const struct iovec *v);", one("fn f(@ptr v: [[u8]])"), "S.f", "unchecked"),
+        (
+            "struct iovec { void *iov_base; unsigned long long iov_len; };\nvoid f(const struct iovec *v);"
+            if sys.platform == "win32"
+            else "#include <sys/uio.h>\nvoid f(const struct iovec *v);",
+            one("fn f(@ptr v: [[u8]])"),
+            "S.f",
+            "unchecked",
+        ),
         (
             "typedef union { int *a; float *b; } u __attribute__((transparent_union)); void f(u x);",
             one("fn f(x: std.ffi.MutPtr<i32>)"),
@@ -418,11 +449,18 @@ def judge(tmp_path, c, blood, *args):
         ("void f(int x);", "@indirect " + one("fn f(x: f32)"), "S.f", "unchecked"),
         (
             "void f(int x);",
-            '@target(os: "windows") priv shareable ' + one("fn f(x: f32)") + one("fn f(x: i32)"),
+            f'@target(os: "{"linux" if sys.platform == "win32" else "windows"}") priv shareable '
+            + one("fn f(x: f32)")
+            + one("fn f(x: i32)"),
             "S.f",
             "correct",
         ),
-        ("enum e; void f(enum e x);", one("fn f(x: i32)"), "S.f", "unchecked"),
+        (
+            "enum e; void f(enum e x);",
+            one("fn f(x: i32)"),
+            "S.f",
+            "correct" if sys.platform == "win32" else "unchecked",
+        ),
         ("void f(_Float16 x);", one("fn f(x: f32)"), "S.f", "unchecked"),
         ("void f(void);", 'const A: str = "\nextern service X { fn f(x: f32) }\n"\n' + one("fn f()"), "S.f", "correct"),
         ("void f(void);", one("fn f()").replace("S {", "std.r#test.S {"), "std.r#test.S.f", "correct"),
@@ -523,14 +561,14 @@ def judge(tmp_path, c, blood, *args):
             "correct",
         ),
         (  # two in a row, as for `poll`
-            "struct fd { int fd; short events, got; }; int f(struct fd *p, unsigned long n);",
+            "struct fd { int fd; short events, got; }; int f(struct fd *p, unsigned long long n);",
             struct("Pair", "a: i32, a_events: i16, a_got: i16, b: i32, b_events: i16, b_got: i16")
             + one("fn f(mut p: Pair, n: u64) -> i32"),
             "S.f",
             "unchecked",
         ),
         (
-            "struct fd { int fd; short events, got; }; int f(struct fd *p, unsigned long n);",
+            "struct fd { int fd; short events, got; }; int f(struct fd *p, unsigned long long n);",
             struct("Pair", "a: i32, a_events: i16, a_got: i16, b: i32, b_events: i32")
             + one("fn f(mut p: Pair, n: u64) -> i32"),
             "S.f",
@@ -721,7 +759,10 @@ def test_without_dots(tmp_path, monkeypatch, arm, apple, kinds):
     monkeypatch.setattr(target, "symbol", lambda m: (m[1:] if m.startswith("_") else None) if is_apple else m)
     monkeypatch.setattr(target, "arm", lambda: arm)
     monkeypatch.setattr(target, "apple", lambda: apple)
-    (tmp_path / "x.h").write_text("void f(int x, ...); void n(long, long, long, long, long, long, long, long, ...);")
+    (tmp_path / "x.h").write_text(
+        "void f(int x, ...); "
+        "void n(long long, long long, long long, long long, long long, long long, long long, long long, ...);"
+    )
     nine = ", ".join(f"x{i}: i64" for i in range(9))
     (tmp_path / "x.blood").write_text(
         one(f'fn d(x: i32, y: f64) = "f"\n fn s(x: i32, y: f32) = "f"\n fn n({nine})\n fn t(x: i32, {nine}) = "f"')
@@ -949,7 +990,7 @@ def test_accepted_bindings_call_c(tmp_path):
 
 def test_const_arrays_and_your_own_types(tmp_path):
     (tmp_path / "h.h").write_text(
-        "struct info { int a; long b; };\nvoid keep(void *p);\nint salt(const unsigned char k[4]);\n"
+        "struct info { int a; long long b; };\nvoid keep(void *p);\nint salt(const unsigned char k[4]);\n"
         "void text(const void *p);\nint on_event(void);\ntypedef struct obj obj;\nvoid list(const char *const *v);\n"
         "void each(int (*cb)(const struct info *p));\nvoid all(int (*cb)(obj **p));\n"
     )
@@ -1066,7 +1107,11 @@ def test_a_folder_stands_for_its_files(tmp_path):
     )
     (tmp_path / "src/notes.txt").write_text("not Blood")
     code, out, _ = cli("check", "x.h", "src", "src/types.blood", cwd=tmp_path)
-    where = {names([e])[0]: (kind, e["file"], e["line"]) for kind in ("correct", "incorrect") for e in out[kind]}
+    where = {
+        names([e])[0]: (kind, e["file"].replace("\\", "/"), e["line"])
+        for kind in ("correct", "incorrect")
+        for e in out[kind]
+    }
     calls = "src/deep/calls.blood"
     assert (code, out["unchecked"]) == (1, [])
     assert where == {
@@ -1155,7 +1200,12 @@ CALLBACK = 'fn f(x: i64)\n @c_symbol("cb"{}) fn cb() -> std.ffi.CFn<fn()>'
     [
         ("extern service S default S.Live { fn f(x: i64) }", ["S.f"]),
         ("@repr(C,) struct s { x: i64 }", ["s"]),
-        (f'extern service S {{ @target(os: r"{"macos" if target.apple() else "linux"}") fn f(x: i64) }}', ["S.f"]),
+        (
+            'extern service S { @target(os: r"'
+            + ("windows" if target.windows() else "macos" if target.apple() else "linux")
+            + '") fn f(x: i64) }',
+            ["S.f"],
+        ),
         (one(CALLBACK.format(",")) + '@c_fn("cb") fn cb() {}', ["S.f"]),
         (one(CALLBACK.format("")) + '@c_fn("cb", signal_safe: true) fn cb() {}', ["S.f"]),
     ],
@@ -1204,7 +1254,7 @@ def test_hidden_files_of_a_folder_are_left_out(tmp_path):
         (tmp_path / name).parent.mkdir(exist_ok=True)
         (tmp_path / name).write_text(one("fn f(x: i64)"))
     _, out, _ = cli("check", "x.h", ".src", cwd=tmp_path)
-    assert [e["file"] for e in out["incorrect"]] == [".src/x.blood"], out
+    assert [e["file"].replace("\\", "/") for e in out["incorrect"]] == [".src/x.blood"], out
 
 
 def test_a_folder_without_blood_files(tmp_path):
@@ -1385,6 +1435,8 @@ def test_constant_from_relative_include(tmp_path):
 
 @pytest.mark.parametrize("header, path", [("h.h", "./include/../g.h"), ("include/h.h", "./include/g.h")])
 def test_unrelated_constant_in_include_stays_unchecked(tmp_path, header, path):
+    if sys.platform == "win32" and ".." in path:
+        pytest.skip("Windows resolves .. lexically before symlinks")
     (tmp_path / "sdk/headers").mkdir(parents=True)
     (tmp_path / "include").symlink_to(tmp_path / "sdk/headers", target_is_directory=True)
     (tmp_path / header).write_text("")
@@ -1644,8 +1696,18 @@ NO_COPY_T = f"struct T {{ {NO_COPY.replace('S', 'T')} int a; }};"
         # Without values, only the type of an enum tells its sign.
         ("x.cpp", 'enum class id : unsigned {}; extern "C" id f(id a);', "fn f(a: u32) -> u32", "correct"),
         ("x.cpp", 'enum class id : unsigned {}; extern "C" id f(id a);', "fn f(a: i32) -> i32", "incorrect"),
-        ("x.cpp", 'enum id {}; extern "C" id f(id a);', "fn f(a: i32) -> i32", "unchecked"),
-        ("x.cpp", 'enum id {}; extern "C" id f(id a);', "fn f(a: u32) -> u32", "correct"),
+        (
+            "x.cpp",
+            'enum id {}; extern "C" id f(id a);',
+            "fn f(a: u32) -> u32" if sys.platform == "win32" else "fn f(a: i32) -> i32",
+            "incorrect" if sys.platform == "win32" else "unchecked",
+        ),
+        (
+            "x.cpp",
+            'enum id {}; extern "C" id f(id a);',
+            "fn f(a: i32) -> i32" if sys.platform == "win32" else "fn f(a: u32) -> u32",
+            "correct",
+        ),
         ("x.cpp", 'enum id {}; extern "C" id f(id a);', "fn f(a: i16) -> u32", "incorrect"),
         ("x.cpp", 'enum class id : char16_t {}; extern "C" void f(id a);', "fn f(a: i16)", "unchecked"),
         ("x.cpp", 'enum class id : short; extern "C" void f(id a);', "fn f(a: u16)", "incorrect"),
@@ -1700,12 +1762,14 @@ def test_generate_does_not_read_cpp(tmp_path):
 
 
 def test_only_constants_at_the_top_and_for_this_system(tmp_path):
-    (tmp_path / "x.h").write_text("#define A 1\n#define B 1\n#define C 1\n#define D 1\n#define E 1\n")
+    (tmp_path / "x.h").write_text("#define A 1\n#define B 1\n#define C 1\n#define D 1\n#define E 1\n#define W 1\n")
     (tmp_path / "x.blood").write_text(
         """@target(os: "macos")
 pub const A: i32 = 2
 @target(os: "linux")
 pub const B: i32 = 2
+@target(os: "windows")
+pub const W: i32 = 2
 fn f() -> i32 { const C = 2
     C }
 const PAIR: (i32, i32) = (1, 2)
@@ -1715,7 +1779,7 @@ const E: i32 = 2
 """
     )
     _, out, _ = cli("check", "x.h", "x.blood", cwd=tmp_path)
-    this = "A" if target.apple() else "B"
+    this = "W" if target.windows() else "A" if target.apple() else "B"
     assert [e["constant"] for e in out["incorrect"]] == [this, "D"], out
 
 
@@ -1907,7 +1971,7 @@ def test_std_reads_newer_c_and_cpp(tmp_path):
         "#include <concepts>\ntemplate <std::integral T> consteval T one() { return 1; }\n"
         'extern "C" int f(const char8_t *s, char8_t c, char16_t d, char32_t e, wchar_t w);\n'
     )
-    wide = "u32" if target.arm() and not target.apple() else "i32"
+    wide = "u16" if target.windows() else "u32" if target.arm() and not target.apple() else "i32"
     good = one(f"fn f(s: std.ffi.CStr, c: u8, d: u16, e: u32, w: {wide}) -> i32")
     code, out = check(tmp_path, good, tmp_path / "x.cpp")
     assert (code, out["error"]) == (2, "clang could not parse the header"), out
@@ -1931,7 +1995,7 @@ def test_std_of_another_language_is_an_error(file, std, tmp_path):
 @pytest.mark.parametrize("own", [True, False])
 @pytest.mark.parametrize("file", ["x.h", "x.cpp"])
 def test_another_name_for_a_symbol_does_not_hide_its_function(own, file, tmp_path):
-    lines = ["long f(long a);", f'int f_narrow(int a) __asm__("{ASM}f");']
+    lines = ["long long f(long long a);", f'int f_narrow(int a) __asm__("{ASM}f");']
     header = "".join(f'extern "C" {x}\n' if file == "x.cpp" else f"{x}\n" for x in lines[:: 1 if own else -1])
     (tmp_path / file).write_text(header)
     _, out = check(tmp_path, one("fn f(a: i32) -> i32"), tmp_path / file)
@@ -2062,7 +2126,8 @@ def cpp_check(tmp_path, file, values):
     (tmp_path / file).write_text(CPP_CONSTANTS)
     text = "".join(f"const {name}: {kind} = {value}\n" for name, (kind, value) in values.items())
     (tmp_path / "x.blood").write_text(text + "".join(f"const {n}: i32 = 1\n" for n in CPP_UNKNOWN + CPP_IGNORED))
-    out = cli("check", file, "x.blood", "--std=c++20", cwd=tmp_path)[1]
+    extra = ["-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"] if sys.platform == "win32" else []
+    out = cli("check", file, "x.blood", "--std=c++20", *extra, cwd=tmp_path)[1]
     return {kind: sorted(e["constant"] for e in out[kind]) for kind in ("correct", "incorrect", "unchecked")}
 
 

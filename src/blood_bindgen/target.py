@@ -5,7 +5,7 @@ import subprocess
 
 
 def output(*command: str) -> str:
-    return subprocess.run(command, capture_output=True, text=True, check=True, timeout=600).stdout.strip()
+    return subprocess.run(command, capture_output=True, encoding="utf-8", check=True, timeout=600).stdout.strip()
 
 
 @functools.cache
@@ -15,6 +15,16 @@ def triple() -> str:
 
 def apple() -> bool:
     return "-apple-" in triple()
+
+
+def windows() -> bool:
+    """`long` has 32 bits, and a struct of any size but 1, 2, 4 or 8 goes behind a pointer."""
+    return "-windows-" in triple()
+
+
+def sysv() -> bool:
+    """x86-64 but on Windows: a struct of up to 16 bytes goes in registers, by what it holds."""
+    return not arm() and not windows()
 
 
 def arm() -> bool:

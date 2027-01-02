@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Doc comments now render `&nbsp;` as a space and `&hellip;` as three dots.
+
+## 1.0.2 (released 2027-01-01)
+
+- Official Windows (x86-64) support for `check`, `generate` and `verify`: LLP64 `long`/`off_t`/`wchar_t` sizes, Win64 ABI bool/struct rules, MSVC C++ constant evaluation, CRLF macro continuations, UTF-8 I/O, and `windows-2025` CI coverage (2,212 tests passing with Blood 0.0.30).
+
+- Doc comments now translate `\::` and `\|` in prose, keeping escaped pipes in Markdown table rows (by @Fl3xiGamer).
+- Doc comments keep the text inside HTML `<small>`, `<center>` and `<span>` without the formatting tags (by @77sorryz).
 - Doxygen group marks `@{` and `@}` (and `\{` and `\}`) are dropped from doc comments (by @jaxels1).
 - Doxygen `@param` and `@tparam` with a colon after the name are formatted as parameter entries (by @jaxels1).
 - Doxygen `@return - the size` now renders as `Returns: the size` while `@return -1` keeps its minus sign (by @TPOALOS).
@@ -11,7 +19,6 @@
 - Doxygen `@retval` drops the dash between a return value and its description, as in `@retval 0 - on success` (by @JoelObinnaEze).
 - Parameter names keep their array suffix in doc comments, including `out[]` and `out[4]` (by @pxlxn).
 - HTML `&mdash;` and `&ndash;` entities now render as `-` in doc comments (by @JoelObinnaEze).
-- Doc comments now render `&nbsp;` as a space and `&hellip;` as three dots.
 - A struct that ends in another one with a zero-length array is no longer lent as a copy, and `--wrap` leaves out the structs and
   unions that clang and GCC pass in different ways.
 - `check` leaves `unchecked`, with the reason, what it cannot compare fairly: a constant that only shares its name with one of an

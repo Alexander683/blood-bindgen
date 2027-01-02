@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -51,12 +52,12 @@ def cli(*args, env=None, cwd=None):
         r = subprocess.CompletedProcess(args, e.value.code, out.getvalue(), err.getvalue())
     else:
         command = [sys.executable, "-m", "blood_bindgen", *args]
-        r = subprocess.run(command, capture_output=True, text=True, env={**os.environ, **env}, cwd=cwd)
+        r = subprocess.run(command, capture_output=True, encoding="utf-8", env={**os.environ, **env}, cwd=cwd)
     return r.returncode, json.loads(r.stdout), r  # stdout must be exactly one JSON value
 
 
 def tree(folder):
-    return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
+    return {p.relative_to(folder).as_posix(): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
 
 
 def edit(path, good, bad, count=-1):
@@ -67,12 +68,18 @@ def edit(path, good, bad, count=-1):
 
 def blood_test(package, name, header, source, tests):
     """Link the C `source` of `header` into the package and run the Blood `tests` against it."""
-    (package / f"{name}.h").write_text(header)
-    (package / f"{name}.c").write_text(source)
-    (package / f"src/{name}_tests.blood").write_text(tests)
+    (package / f"{name}.h").write_text(header, encoding="utf-8")
+    (package / f"{name}.c").write_text(source, encoding="utf-8")
+    (package / f"src/{name}_tests.blood").write_text(tests, encoding="utf-8")
     edit(package / "package.blood", "libs: []", f'c_sources: ["{name}.c"]')
     edit(package / "package.blood", "symbols: [", f'symbols: ["{name}_*",')
-    r = subprocess.run(["blood", "test", "--db", package / ".store"], cwd=package, capture_output=True, text=True)
+    r = subprocess.run(
+        ["blood", "test", "--db", package / ".store"],
+        cwd=package,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -171,7 +178,7 @@ def test_skipped_generated_name_points_to_the_original_declaration(tmp_path):
 def test_generate_does_not_write_through_a_link(link, target, header, tmp_path):
     """A folder of somebody else may hold links to files outside it."""
     (tmp_path / "mine").mkdir()
-    (tmp_path / "mine/file").write_text("mine\n")
+    (tmp_path / "mine/file").write_text("mine\n", encoding="utf-8", newline="\n")
     header.write_text(HEADER + "extern int counter;\n")
     command = ("generate", header, "--name", "geo", "--wrap", "-o", tmp_path / "out")
     assert cli(*command)[0] == 0
@@ -265,8 +272,16 @@ def test_verify_accepts_what_generate_writes(header, tmp_path):
         ("[f64; 3]", "[f64; 2]", LAYOUTS),
         ("    pub label: Address\n", "", LAYOUTS),
         ("pub shown: bool\n    pub fixed: bool", "pub fixed: bool\n    pub shown: bool", LAYOUTS),
-        ("delta: std.ffi.CLong) -> i32", "delta: std.ffi.CLong) -> i64", REJECTED),
-        ("delta: std.ffi.CLong)", "delta: i32)", REJECTED),
+        (
+            "delta: i32) -> i32" if sys.platform == "win32" else "delta: std.ffi.CLong) -> i32",
+            "delta: i32) -> i64" if sys.platform == "win32" else "delta: std.ffi.CLong) -> i64",
+            REJECTED,
+        ),
+        (
+            "delta: i32)" if sys.platform == "win32" else "delta: std.ffi.CLong)",
+            "delta: i64)" if sys.platform == "win32" else "delta: i32)",
+            REJECTED,
+        ),
         ('"origin"', '"move_point"', SIGNATURES),
     ],
     ids=["sign", "width", "order", "array", "missing", "bool", "result", "argument", "symbol"],
@@ -335,11 +350,12 @@ int other(two x);
 
 
 def generated(source, tmp_path, *args):
-    (tmp_path / "case.h").write_text(source)
+    (tmp_path / "case.h").write_text(source, encoding="utf-8")
     code, out, _ = cli("generate", "case.h", "--name", "case", "-o", "out", *args, cwd=tmp_path)
     assert code == 0, out
-    report = json.loads((tmp_path / "out/report.json").read_text())
-    return (tmp_path / "out/src/bindings.blood").read_text(), {s["name"]: s["why"] for s in report["skipped"]}
+    report = json.loads((tmp_path / "out/report.json").read_text(encoding="utf-8"))
+    bindings = (tmp_path / "out/src/bindings.blood").read_text(encoding="utf-8")
+    return bindings, {s["name"]: s["why"] for s in report["skipped"]}
 
 
 def test_omissions_are_reported(tmp_path):
@@ -383,6 +399,9 @@ void ok(void);
     ],
 )
 def test_what_a_pointer_means(c, blood, tmp_path):
+    if sys.platform == "win32":
+        c = c.replace("typedef unsigned long size_t;", "typedef unsigned long long size_t;")
+        blood = blood.replace("std.ffi.CULong", "u32")
     text, _ = generated(f"struct s {{ int x; }};\n{c}\n", tmp_path)
     assert f"fn f({blood})" in text
 
@@ -444,7 +463,8 @@ def test_enum_constants_fit_enum_parameters(tmp_path):
         "void paint(enum color c, enum level l, unsigned flags);\n",
         tmp_path,
     )
-    assert "pub const RED: u32 = 0" in text and "pub const LOW: i32 = -1" in text
+    enum_ty = "i32" if sys.platform == "win32" else "u32"
+    assert f"pub const RED: {enum_ty} = 0" in text and "pub const LOW: i32 = -1" in text
     (tmp_path / "out/src/use.blood").write_text("namespace case\n\nfn use() needs { C } { C.paint(RED, LOW, FLAG) }\n")
     r = subprocess.run(
         ["blood", "check", "--db", tmp_path / ".store"], cwd=tmp_path / "out", capture_output=True, text=True
@@ -536,7 +556,9 @@ def test_a_shape_has_the_comment_of_the_function(tmp_path):
     assert code == 0 and "    /// Prints it.\n    fn say_i32(" in (tmp_path / "out/src/bindings.blood").read_text()
 
 
-needs_pkg_config = pytest.mark.skipif(shutil.which("pkg-config") is None, reason="pkg-config is not on PATH")
+needs_pkg_config = pytest.mark.skipif(
+    sys.platform == "win32" or shutil.which("pkg-config") is None, reason="pkg-config is not available"
+)
 PC = """Name: demo
 Description: for a test
 Version: 1
@@ -567,6 +589,7 @@ def test_the_flags_of_pkg_config(tmp_path):
 
 
 @needs_blood
+@pytest.mark.skipif(sys.platform == "win32", reason="ELF/Mach-O shared library test")
 def test_link_finds_what_the_library_lacks(tmp_path):
     (tmp_path / "demo.h").write_text(
         "int there(int a);\nint gone(int a);\nextern int level;\n"
@@ -626,6 +649,7 @@ def blood_of_version(version, tmp_path, otherwise):
     return {"PATH": f"{script.parent}{os.pathsep}{os.environ['PATH']}"}
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not execute #!/bin/sh stubs from PATH")
 @pytest.mark.parametrize("version, doubted", [("9.9.9", True), ("0.0.23", False)], ids=["untested", "tested"])
 def test_a_failure_with_an_untested_blood_says_so(version, doubted, header, tmp_path):
     cli("generate", header, "--name", "geo", "-o", tmp_path / "out")
@@ -636,6 +660,7 @@ def test_a_failure_with_an_untested_blood_says_so(version, doubted, header, tmp_
 
 
 @needs_blood
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not execute #!/bin/sh stubs from PATH")
 def test_verify_goes_on_with_an_untested_blood(header, tmp_path):
     cli("generate", header, "--name", "geo", "-o", tmp_path / "out")
     env = blood_of_version("9.9.9", tmp_path, f'exec "{shutil.which("blood")}" "$@"')
@@ -681,6 +706,8 @@ def test_out_is_a_file(header, tmp_path):
     ],
 )
 def test_what_to_do_about_a_header_that_does_not_compile(text, fix, tmp_path):
+    if sys.platform == "win32" and "size_t" in text:
+        pytest.skip("size_t is built-in under MSVC clang")
     (tmp_path / "x.h").write_text(text)
     code, out, _ = cli("generate", tmp_path / "x.h", "--name", "x", "-o", tmp_path / "out")
     assert code == 2 and fix in out["fix"], out
@@ -1149,6 +1176,8 @@ def test_check_format_sarif(tmp_path, monkeypatch, capsys):
     ],
 )
 def test_unknown_type_hint_does_not_mislead_with_stdio(tmp_path, capsys, type_name, expected_hint, forbidden):
+    if sys.platform == "win32" and type_name == "size_t":
+        pytest.skip("size_t is built-in under MSVC clang")
     header = tmp_path / "x.h"
     header.write_text(f"#include <stdbool.h>\nint f({type_name} n);\n")
     with pytest.raises(SystemExit) as stopped:
@@ -1172,7 +1201,7 @@ def test_a_missing_include_that_is_near_the_header(header, there, wanted, tmp_pa
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text)
     code, out, _ = cli("generate", tmp_path / header, "--name", "case", "--dry-run")
-    assert code == 2 and out["fix"] == f"pass -I {tmp_path / wanted}, which has the missing header"
+    assert code == 2 and out["fix"] == f"pass -I {shlex.quote(str(tmp_path / wanted))}, which has the missing header"
     code, out, _ = cli("generate", tmp_path / header, "--name", "case", "--dry-run", "-I", tmp_path / wanted)
     assert code == 0, out
 

@@ -197,7 +197,7 @@ def generate(a) -> dict:
 def verify(a) -> dict:
     folder = pathlib.Path(a.dir)
     try:
-        options = json.loads((folder / "report.json").read_text())["options"]
+        options = json.loads((folder / "report.json").read_text(encoding="utf-8"))["options"]
         header = pathlib.Path(options["header"])
         lists = [options[k] for k in ("lib", "allow", "include", "define", "before")]
         lists += [options.get(k, []) for k in ("exclude", "pointer", "array", "variadic", "folders")]

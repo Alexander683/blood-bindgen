@@ -232,12 +232,13 @@ INLINE = [
     (rf"\[([^\[\]]+)\]\({REF}\)", r"\1"),
     (rf"(?<!\w){LINK}", target),
     (rf"(?<!\w){REF}", target),
-    (r"\\(--|[%#&$\x22.=])", r"\1"),
+    (r"\\(--|::|[%#&$\x22.=])", r"\1"),
     # Not around a code span, nor over a blank line.
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
-        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:{'|'.join(NAMED_ENTITIES)});",
-        lambda m: f"`{entities(m[2])}`" if m[2] else entities(m[0], angle=False),
+        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)"
+        rf"|(?i:</?(?:center|small|span){HTML_ATTRIBUTES}>)|&(?:{'|'.join(NAMED_ENTITIES)});",
+        lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else entities(m[0], angle=False),
     ),
     (
         r"\{@link[ \t]+(#?[\w$][\w.#$]*(?:\([^(){}\n]*\))?)(?:[ \t]+([^{}\n]*))?\}|" + SPAN,
@@ -446,6 +447,20 @@ INLINE_TAG = re.compile(
 
 def translated_prose(lines: list[str]) -> list[str]:
     """The text between the regions, first line by line and then inline."""
+    # A Markdown table starts with a header and a delimiter row. Keep pipes escaped inside its cells.
+    if any(r"\|" in line for line in lines):
+        lines = lines.copy()
+        rows = [(m[0].count(">"), line[m.end() :]) for line in lines if (m := re.match(r"[ \t]*(?:>[ \t]*)*", line))]
+        table = None
+        for i, (depth, body) in enumerate(rows):
+            if not body.strip() or depth != table:
+                table = None
+            if table is None and "|" in body and i + 1 < len(rows) and rows[i + 1][0] == depth:
+                cells = rows[i + 1][1].strip().strip("|").split("|")
+                if "|" in rows[i + 1][1] and all(re.fullmatch(r":?-+:?", c.strip()) for c in cells):
+                    table = depth
+            if table is None:
+                lines[i] = lines[i].replace(r"\|", "|")
     text = "\n".join(html_items(html_paragraphs(line_breaks(lines))))
     text = INLINE_TAG.sub(lambda m: m[0].replace("-#", CUT), text)
     found = [block(part) for line in text.split("\n") for part in items(line)]

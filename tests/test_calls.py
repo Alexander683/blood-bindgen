@@ -1,6 +1,7 @@
 """Calls a small C library, because a wrong idea of what a pointer means passes every other check."""
 
 import subprocess
+import sys
 
 import pytest
 from test_cli import blood_test, cli, edit, needs_blood
@@ -101,7 +102,15 @@ def test_calls(tmp_path):
     assert (code, out["skipped"]) == (0, {}), out
     code, out, _ = cli("verify", "out", cwd=tmp_path)
     assert code == 0, out
-    blood_test(tmp_path / "out", "calls", HEADER, SOURCE, TESTS)
+    if sys.platform == "win32":
+        tests = (
+            TESTS.replace(".to_i64()", "")
+            .replace("std.ffi.CLong.from_i64(4)", "4")
+            .replace("std.ffi.CULong.from_u64(3)", "3u32")
+        )
+    else:
+        tests = TESTS
+    blood_test(tmp_path / "out", "calls", HEADER, SOURCE, tests)
 
 
 ABI_HEADER = """
@@ -180,7 +189,9 @@ def test_calls_of_every_register_class(tmp_path):
     (package / "abi.c").write_text(ABI_SOURCE)
     manifest = package / "package.blood"
     manifest.write_text(manifest.read_text().replace("libs: []", 'c_sources: ["abi.c"]'))
-    (package / "src/abi_tests.blood").write_text(ABI_TESTS)
+    (package / "src/abi_tests.blood").write_text(
+        ABI_TESTS.replace(".to_i64()", "") if sys.platform == "win32" else ABI_TESTS
+    )
     r = subprocess.run(["blood", "test", "--db", tmp_path / ".store"], cwd=package, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
 
@@ -262,7 +273,7 @@ def test_wrapper_calls(tmp_path):
 
 
 BITS_HEADER = """
-typedef struct { signed char tag; int level : 3; unsigned ready : 1; unsigned big : 20; long rest : 40; } flags;
+typedef struct { signed char tag; int level : 3; unsigned ready : 1; unsigned big : 20; long long rest : 40; } flags;
 typedef struct __attribute__((packed)) { signed char kind; unsigned id; double ratio; short list[2]; } record;
 void fill_flags(flags *f);
 int check_flags(const flags *f);

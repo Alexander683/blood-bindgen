@@ -22,10 +22,12 @@ def split(text: str) -> list[str]:
     return parts + ([current.strip()] if current.strip() else [])
 
 
-def normal(text: str) -> str:
+def normal(text: str, windows: bool = False) -> str:
     text = ATTRIBUTES.sub("", text)
     text = re.sub(r"\b(byval|sret)\((?:[^()]|\([^()]*\))*\)", r"\1", text)
     text = re.sub(r"%[\w.]+", "", text)
+    if windows:
+        text = re.sub(r"\bi1 zeroext\b|\bzeroext i1\b", "i8", text)  # Win64 ABI passes bool as an 8-bit integer
     text = re.sub(r"\bi1 zeroext\b|\bzeroext i1\b|\bzeroext i8\b", "i8 zeroext", text)  # bool
     text = re.sub(r"\bi1\b", "i8", text)  # bool on arm64 Linux, which does not extend it
     text = re.sub(r"\bptr align \d+", "ptr", text)  # arm64: a large struct is a plain pointer to a copy
@@ -57,12 +59,13 @@ def declarations(ir: str) -> dict[str, tuple[str, list[str]]]:
     triple = re.search(r'^target triple = "(.*)"', ir, re.M)
     arm = bool(triple) and triple[1].startswith(("aarch64", "arm64"))
     apple = bool(triple) and "-apple-" in triple[1]
+    windows = bool(triple) and "-windows-" in triple[1]
     types = dict(re.findall(r"^(%[\w.]+) = type \{ (.*) \}$", ir, re.M))
     # clang writes an __asm__ name as "\01name": the linker symbol, which on Apple has one more _ than Blood's.
     for m in re.finditer(r'^declare (.*?)@"?(\\01)?([\w.$]+)"?\((.*)\)[^()]*$', ir, re.M):
         name = m[3].removeprefix("_") if m[2] and apple else m[3]
         result = floats(types, m[1]) if arm else m[1]
-        found[name] = normal(result), [normal(a) for a in split(m[4])]
+        found[name] = normal(result, windows), [normal(a, windows) for a in split(m[4])]
     return found
 
 

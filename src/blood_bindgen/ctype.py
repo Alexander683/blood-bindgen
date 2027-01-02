@@ -8,6 +8,7 @@ from clang import cindex
 from clang.cindex import CursorKind as K
 from clang.cindex import TypeKind as T
 
+from . import target
 from .comments import kind
 from .model import FIXED, Array, Scalar
 
@@ -38,6 +39,14 @@ VA_LIST_STRUCTS = ("__va_list_tag", "__va_list")  # x86-64, arm64 Linux. On macO
 
 class Skip(Exception):
     pass
+
+
+def settle():
+    """Blood has no `long` in a C struct on Windows, where it is another 32-bit integer, as is `off_t`."""
+    if target.windows():
+        INTS.update({T.LONG: "i32", T.ULONG: "u32"})
+        for name in [name for name, to in NAMED.items() if to == "off_t"]:
+            del NAMED[name]
 
 
 def const_target(p) -> bool:

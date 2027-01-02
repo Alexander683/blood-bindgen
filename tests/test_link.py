@@ -82,6 +82,7 @@ def test_link_looks_in_the_folders_of_pkg_config(tmp_path):
 
 
 @needs_blood
+@pytest.mark.skipif(sys.platform == "win32", reason="ELF/Mach-O shared library and weak symbol semantics")
 def test_link_does_not_trust_a_weak_declaration(tmp_path):
     asm = "_" if target.apple() else ""
     library(tmp_path / "lib", "int there(void) { return 0; }\n")

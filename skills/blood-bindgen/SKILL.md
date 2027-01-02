@@ -8,7 +8,7 @@ description: Check or generate the C bindings of Blood code. Use when you write 
 Do not trust bindings that were written from memory: C layouts and integer widths are easy to get wrong, and Blood
 compiles them anyway. Check them against the header.
 
-Needs clang and Python 3.11 or newer, on Linux or macOS: `pip install blood-bindgen`.
+Needs clang and Python 3.11 or newer, on Linux, macOS or Windows: `pip install blood-bindgen`.
 
 ## You wrote or changed bindings
 
@@ -41,7 +41,7 @@ Never edit the generated files: change the command and generate again. For what 
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: DiegoCraft26/blood-bindgen@v1.0.1
+- uses: DiegoCraft26/blood-bindgen@v1.0.2
   with:
     header: /usr/include/LIB.h
     bindings: path/to/bindings

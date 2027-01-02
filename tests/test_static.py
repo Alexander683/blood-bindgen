@@ -24,7 +24,7 @@ def test_generate_runs_nothing_from_the_header(tmp_path):
     marker = tmp_path / "ran"
     (tmp_path / "evil.h").write_text(
         "#include <stdio.h>\n#define ONE 1\n"
-        f'__attribute__((constructor)) static void run(void) {{ fclose(fopen("{marker}", "w")); }}\n'
+        f'__attribute__((constructor)) static void run(void) {{ fclose(fopen("{marker.as_posix()}", "w")); }}\n'
     )
     code, out, _ = cli("generate", "evil.h", "--name", "evil", "-o", "out", cwd=tmp_path)
     assert (code, out["constants"]) == (0, 1), out
@@ -89,6 +89,7 @@ def test_a_symbol_that_blood_cannot_write_is_left_out(asm, tmp_path):
     assert (code, out["functions"], out["skipped"]) == (0, 1, {"function": 1}), out
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="NTFS forbids quotes and newlines in file names")
 @pytest.mark.parametrize("header, include", [('q"r.h', []), ("q\nr.h", []), ("v.h", ["--include", 'q"r.h'])])
 def test_a_path_that_would_include_another_file_is_refused(header, include, tmp_path):
     for name in ("q", "v.h", 'q"r.h', "q\nr.h"):
@@ -124,6 +125,7 @@ def test_verify_does_not_pass_what_it_did_not_compare(header, option, value, tmp
     assert (code, out["error"]) == (1, "the package is not what generate writes"), out
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not execute #!/bin/sh stubs from PATH")
 def test_clang_that_hangs_is_stopped(tmp_path, monkeypatch, capsys):
     (tmp_path / "clang").write_text("#!/bin/sh\nexec sleep 5\n")
     (tmp_path / "clang").chmod(0o755)

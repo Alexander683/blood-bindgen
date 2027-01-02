@@ -1,9 +1,10 @@
 // Blood calls, and is called, only as C does by default. A callback of another convention looks the same in the IR.
-// skipped: windows: calling convention
+// skipped on unix: windows: calling convention
 // skipped: preserved: calling convention
-// skipped: windows_callback: calling convention
-// skipped: returns_windows: calling convention
-// skipped: windows_hook: calling convention
+// skipped on unix: windows_callback: calling convention
+// skipped on unix: returns_windows: calling convention
+// skipped on unix: windows_hook: calling convention
+// skipped on windows: system_v: calling convention
 // flags: --wrap
 typedef int (__attribute__((ms_abi)) *windows_op)(int, int);
 

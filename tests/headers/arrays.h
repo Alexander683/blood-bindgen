@@ -4,7 +4,9 @@ mx f(mx x);
 int g(float m[4][4]);
 typedef enum color { RED, GREEN } color;
 // An array of enums is lent like one of integers.
-// has: @ptr values: Option<[u32]>
+// has on unix: @ptr values: Option<[u32]>
+// has on windows: @ptr values: Option<[i32]>
 void paint(const color values[2]);
-// has: @ptr mut values: [u32]
+// has on unix: @ptr mut values: [u32]
+// has on windows: @ptr mut values: [i32]
 void repaint(color values[2]);

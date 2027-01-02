@@ -1296,10 +1296,27 @@ def test_each_command_has_one_meaning():
 
 def test_other_doxygen_escapes_in_prose():
     assert doxygen.translated([r"\&x \$HOME \"a\" \. \= \--"]) == ['&x $HOME "a" . = --']
-    # Markdown needs these escapes to avoid an HTML tag, a quote or a table cell.
-    assert doxygen.translated([r"\<T\> \|", r"\> text"]) == [r"\<T\> \|", r"\> text"]
+    # Markdown needs these escapes to avoid an HTML tag or a quote.
+    assert doxygen.translated([r"\<T\>", r"\> text"]) == [r"\<T\>", r"\> text"]
     assert doxygen.translated([r"`\&x`", "```c", r"\$HOME", "```"]) == [r"`\&x`", "```c", r"\$HOME", "```"]
     assert doxygen.clean(["@code", r"\&x", "@endcode"]) == "```c\n\\&x\n```"
+
+
+def test_scope_and_pipe_escapes_in_prose():
+    line = r"Use a\::b or x \| y."
+    assert doxygen.translated([line]) == ["Use a::b or x | y."]
+    assert doxygen.translated([r"\: \:: \| \|"]) == [r"\: :: | |"]
+    assert doxygen.translated([r"\\:: \\|"]) == [r"\\:: \\|"]
+    assert doxygen.translated(["`" + line + "`", "@code", line, "@endcode"]) == ["`" + line + "`", "```c", line, "```"]
+    fence = ["```", line, "```"]
+    assert doxygen.translated(fence) == fence
+
+
+def test_escaped_pipes_do_not_split_markdown_table_cells():
+    table = [r"Name | x \| y", "--- | ---", r"a | b \| c"]
+    prose = r"Use x | y and a \| b."
+    expected = "Use x | y and a | b."
+    assert doxygen.translated([prose, "", *table, "", prose]) == [expected, "", *table, "", expected]
 
 
 def test_doxygen_percent_and_hash_escapes():
@@ -1718,6 +1735,7 @@ def test_retval_dash_separator():
 def test_html_space_and_ellipsis_entities():
     line = "Wait&nbsp;here&hellip;"
     assert doxygen.translated([line]) == ["Wait here..."]
+    assert doxygen.translated([f"<center><small><span>{line}</span></small></center>"]) == ["Wait here..."]
     assert doxygen.translated([f"<code>{line}</code>"]) == ["`Wait here...`"]
     assert doxygen.translated(["&amp;nbsp; &amp;hellip;"]) == ["&nbsp; &hellip;"]
     literal = [f"`{line}`", "```", line, "```", "~~~", line, "~~~"]
@@ -1754,3 +1772,30 @@ def test_param_colon():
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_escaped_pipes_in_blockquoted_markdown_tables():
+    table = ["> Name | Value", "> --- | ---", r"> a | x \| y"]
+    prose = r"> Use a \| b."
+    assert doxygen.translated([prose, ">", *table, ">", prose]) == ["> Use a | b.", ">", *table, ">", "> Use a | b."]
+    nested = ["> > Name | Value", ">> --- | ---", r"> > a | x \| y"]
+    assert doxygen.translated([*nested, r"> Use a \| b."]) == [*nested, "> Use a | b."]
+    plain = ["Name | Value", "--- | ---", r"a | x \| y"]
+    assert doxygen.translated([*table, *plain]) == [*table, *plain]
+    assert doxygen.translated(["> Name | Value", "--- | ---", r"a | x \| y"]) == [
+        "> Name | Value",
+        "--- | ---",
+        "a | x | y",
+    ]
+    assert doxygen.translated([*table, r"Use a \| b."]) == [*table, "Use a | b."]
+
+
+def test_presentational_html_in_prose():
+    line = '<center>Opens</center> <small>the</small> <span class="x">file</span>.'
+    assert doxygen.translated([line]) == ["Opens the file."]
+    for start, end in [("@code", "@endcode"), ("```", "```")]:
+        assert line in doxygen.translated([start, line, end])
+    assert doxygen.translated(["<code>&lt;span&gt;</code>"]) == ["`<span>`"]
+    assert doxygen.translated(['<code><span class="x">file</span></code>']) == ['`<span class="x">file</span>`']
+    assert doxygen.translated(["<code>users' &lt;span&gt;</code>"]) == ["`users' <span>`"]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]

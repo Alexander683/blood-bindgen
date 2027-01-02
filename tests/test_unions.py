@@ -1,5 +1,7 @@
 """Unions and nameless members: real calls, and bindings that `verify` must reject."""
 
+import sys
+
 import pytest
 from test_cli import blood_test, cli, edit, generated, needs_blood
 
@@ -109,7 +111,16 @@ def test_union_calls(tmp_path):
     package = generate(tmp_path)
     code, out, _ = cli("verify", "out", cwd=tmp_path)
     assert code == 0, out
-    blood_test(package, "unions", HEADER, SOURCE, TESTS)
+    if sys.platform == "win32":
+        tests = (
+            TESTS.replace(".to_i64()", "")
+            .replace("std.ffi.CLong.from_i64(1)", "1")
+            .replace("41i64", "41i32")
+            .replace("42i64", "42i32")
+        )
+    else:
+        tests = TESTS
+    blood_test(package, "unions", HEADER, SOURCE, tests)
 
 
 @needs_blood
