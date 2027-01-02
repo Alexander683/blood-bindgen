@@ -1477,18 +1477,18 @@ def test_docbook_constant_and_varname():
     literal = [f"`{text}`", "```xml", text, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
-    
-    
-    def test_docbook_systemitem_and_uri():
-        text = "Connects to <systemitem>localhost</systemitem> at <uri>https://example.com</uri>."
-        assert doxygen.translated([text]) == ["Connects to `localhost` at `https://example.com`."]
-        assert doxygen.translated(["<systemitem>localhost</uri>"]) == ["<systemitem>localhost</uri>"]
-        assert doxygen.translated(["<SYSTEMITEM>localhost</SYSTEMITEM>"]) == ["`localhost`"]
-        assert doxygen.translated(["<URI>https://example.com</URI>"]) == ["`https://example.com`"]
-        assert doxygen.translated(["<systemitem><!-- internal --></systemitem>"]) == ["`<!-- internal -->`"]
-        assert doxygen.translated(["<systemitem>", "-# x", "</systemitem>"]) == ["`-# x`"]
+
+
+def test_docbook_systemitem_and_uri():
+    text = "Connects to <systemitem>localhost</systemitem> at <uri>https://example.com</uri>."
+    assert doxygen.translated([text]) == ["Connects to `localhost` at `https://example.com`."]
+    assert doxygen.translated(["<systemitem>localhost</uri>"]) == ["<systemitem>localhost</uri>"]
+    assert doxygen.translated(["<SYSTEMITEM>localhost</SYSTEMITEM>"]) == ["`localhost`"]
+    assert doxygen.translated(["<URI>https://example.com</URI>"]) == ["`https://example.com`"]
+    assert doxygen.translated(["<systemitem><!-- internal --></systemitem>"]) == ["`<!-- internal -->`"]
+    assert doxygen.translated(["<systemitem>", "-# x", "</systemitem>"]) == ["`-# x`"]
     literal = [f"`{text}`", "```xml", text, "```"]
-        assert doxygen.translated(literal) == literal
+    assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
 
 
