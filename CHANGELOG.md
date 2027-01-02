@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Doc comments now render HTML `&deg;` and `&micro;` entities as `°` and `µ` in generated documentation (by @ChandanSha-bit).
 - Doxygen `@arg` items render as Markdown list items in doc comments (by @jaxels1).
 - Doc comments now render `&nbsp;` as a space and `&hellip;` as three dots (by @TPOALOS).
 - Javadoc `{@index buffer size}` now reads as `buffer size` in generated documentation (by @Fl3xiGamer).

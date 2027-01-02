@@ -1735,6 +1735,15 @@ def test_html_math_entities():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
+def test_html_degree_and_micro_entities():
+    line = "90&deg; in 5&micro;s"
+    assert doxygen.translated([line]) == ["90° in 5µs"]
+    assert doxygen.translated([f"<code>{line}</code>"]) == ["`90° in 5µs`"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
     assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
