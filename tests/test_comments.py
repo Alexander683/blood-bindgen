@@ -1458,6 +1458,15 @@ def test_docbook_environment_variables_and_options():
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
 
 
+def test_docbook_signal_and_property():
+    text = "Connect to <signal>changed</signal> on <property>title</property>."
+    assert doxygen.translated([text]) == ["Connect to `changed` on `title`."]
+    assert doxygen.translated(["<signal>changed</property>"]) == ["<signal>changed</property>"]
+    literal = [f"`{text}`", "```xml", text, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
+
+
 def test_keyboard_and_sample_output():
     text = "Press <kbd>q</kbd> to see <samp>done</samp>."
     assert doxygen.translated([text]) == ["Press `q` to see `done`."]

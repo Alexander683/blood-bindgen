@@ -95,6 +95,8 @@ CODE_TAGS = (
     "classname",
     "structname",
     "replaceable",
+    "signal",
+    "property",
 )
 CODE_TAG = "|".join(CODE_TAGS)
 # Only their text stays. One per line, here and above: two people who add one each do not collide.
