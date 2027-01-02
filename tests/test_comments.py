@@ -1444,6 +1444,16 @@ def test_keyboard_and_sample_output():
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
 
 
+def test_docbook_symbol_and_token_tags():
+    line = "Matches <symbol>EOF</symbol> or <token>IDENT</token>."
+    assert doxygen.translated([line]) == ["Matches `EOF` or `IDENT`."]
+    assert doxygen.translated(["<SYMBOL>NULL</SYMBOL> <token role='kw'>if</token>"]) == ["`NULL` `if`"]
+    assert doxygen.translated(["<symbol>EOF</token>"]) == ["<symbol>EOF</token>"]
+    literal = [f"`{line}`", "```xml", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
+
+
 def test_docbook_constant_and_varname():
     text = "Returns <constant>EOF</constant> in <varname>err</varname>."
     assert doxygen.translated([text]) == ["Returns `EOF` in `err`."]
