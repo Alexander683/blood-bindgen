@@ -19,7 +19,7 @@ jobs:
           curl -fsSLO https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-windows-x86_64.zip
           curl -fsSLO https://github.com/anomalyco/blood/releases/download/v0.0.30/SHA256SUMS.txt
           sha256sum -c --ignore-missing SHA256SUMS.txt
-          mkdir -p "$USERPROFILE/blood" && unzip -q blood-0.0.30-windows-x86_64.zip -d "$USERPROFILE/blood" && ls "$USERPROFILE/blood"
+          mkdir -p "$USERPROFILE/blood" && 7z x -y -o"$(cygpath -w "$USERPROFILE/blood")" blood-0.0.30-windows-x86_64.zip > /dev/null && ls "$USERPROFILE/blood"
           dirname "$(find "$USERPROFILE/blood" -name blood.exe | head -1)" | xargs cygpath -w >> "$GITHUB_PATH"
       - name: Tools
         shell: bash
@@ -30,9 +30,9 @@ jobs:
         shell: bash
         run: |
           mkdir t && cd t && printf '#include <stdint.h>\nstruct point { int32_t x; double y; };\ndouble dist(const struct point *a, struct point b);\nlong wide(long a, unsigned long *b);\nint sum(const int *v, size_t n);\n' | sed 's/stdint.h>/stdint.h>\n#include <stddef.h>/' > demo.h
-          blood-bindgen generate demo.h --name demo -o out; cat out/src/bindings.blood; blood-bindgen verify out || true; blood-bindgen check demo.h out/src/bindings.blood || true
+          blood-bindgen generate demo.h --name demo -o out || true; cat out/src/bindings.blood || true; blood-bindgen verify out || true; blood-bindgen check demo.h out/src/bindings.blood || true
           printf 'namespace app\nextern service L {\n    fn take(a: [u8], b: [i32]) -> i32\n}\npub fn main() needs { std.Unsafe } { provide { L } { let x: [u8] = "abc"\n let y: [i32] = [1]\n let _ = L.take(x, y) } }\n' > e.blood
-          blood build app.main --emit ir -o e.ll e.blood || blood build --help | head -40
+          blood build app.main --emit ir -o e.ll || true; blood build --help | head -60; grep -E '^(declare|target)|= type' e.ll | head -40 || true
       - name: Suite
         shell: bash
         run: pytest -q -n auto -p no:cacheprovider 2>&1 | tail -150
