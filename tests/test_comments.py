@@ -1628,3 +1628,16 @@ def test_html_numeric_entities():
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_retval_dash_separator():
+    line = "@retval 0 - on success"
+    assert doxygen.translated([line]) == ["Returns `0`: on success"]
+    assert doxygen.translated(["@retval -1 - on error", "@retval 0 -1", "@retval 0 -"]) == [
+        "Returns `-1`: on error",
+        "Returns `0`: -1",
+        "Returns `0`: -",
+    ]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
