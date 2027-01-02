@@ -1823,6 +1823,15 @@ def test_doxygen_c_array_index():
     assert doxygen.translated(["```c", "@c argv[1]", "```"]) == ["```c", "@c argv[1]", "```"]
 
 
+def test_doxygen_note_before_inline_command():
+    assert doxygen.translated(["@note@c NULL is allowed."]) == ["Note: `NULL` is allowed."]
+    assert doxygen.translated([r"\note\c NULL is allowed."]) == ["Note: `NULL` is allowed."]
+    assert doxygen.translated(["@note @c NULL is allowed."]) == ["Note: `NULL` is allowed."]
+    assert doxygen.translated(["Keep `@note@c NULL` literal."]) == ["Keep `@note@c NULL` literal."]
+    assert doxygen.clean(["@code", "@note@c NULL", "@endcode"]) == "```c\n@note@c NULL\n```"
+    assert doxygen.translated(["```c", "@note@c NULL", "```"]) == ["```c", "@note@c NULL", "```"]
+
+
 def test_mark_and_font_html_in_prose():
     line = '<mark>Important</mark> <font color="red">value</font>.'
     assert doxygen.translated([line]) == ["Important value."]
