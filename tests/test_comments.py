@@ -2478,6 +2478,7 @@ def test_headerdoc_textblock_region():
     literal = ["`@textblock int x = 1; @/textblock`", "```c", "@textblock", "@/textblock", "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.clean(["@code", "@textblock", "@/textblock", "@endcode"]) == ("```c\n@textblock\n@/textblock\n```")
+    assert doxygen.translated(["<code>@textblock</code>"]) == ["`@textblock`"]
 
 
 def test_docbook_and_html_inline_tags_and_entities():

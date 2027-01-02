@@ -128,7 +128,12 @@ REGIONS = [
     (r"""<[pP][rR][eE](?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>""", r"</[pP][rR][eE]\s*>", pre),
     # Notes for the authors of the library.
     *(
-        (rf"(?i:<{name}{HTML_ATTRIBUTES}>)(?=(?:(?!(?i:</{name}\s*>)).)*<!--)", rf"(?i:</{name}\s*>)", span)
+        (
+            rf"(?i:<{name}{HTML_ATTRIBUTES}>)(?=(?:(?!(?i:</{name}\s*>)).)*"
+            rf"(?:<!--|{AT}textblock\b))",
+            rf"(?i:</{name}\s*>)",
+            span,
+        )
         for name in CODE_TAGS
     ),
     (r"<!--", r"-->", comment),
