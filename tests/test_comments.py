@@ -2104,6 +2104,14 @@ def test_doxygen_c_array_index():
     assert doxygen.translated(["```c", "@c argv[1]", "```"]) == ["```c", "@c argv[1]", "```"]
 
 
+def test_javadoc_note_tags():
+    lines = ["@apiNote Thread safe.", "@implSpec Uses O(1) space.", "@implNote Calls mmap."]
+    assert doxygen.translated(lines) == ["Note: Thread safe.", "Note: Uses O(1) space.", "Note: Calls mmap."]
+    literal = [f"`{lines[0]}`", "```java", *lines, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", *lines, "@endcode"]) == ["```c", *lines, "```"]
+
+
 def test_doxygen_note_before_inline_command():
     assert doxygen.translated(["@note@c NULL is allowed."]) == ["Note: `NULL` is allowed."]
     assert doxygen.translated([r"\note\c NULL is allowed."]) == ["Note: `NULL` is allowed."]
