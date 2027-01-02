@@ -1411,6 +1411,17 @@ def test_javadoc_code_tag():
     assert doxygen.translated(["{@code new int[]{1, 2}}"]) == ["`new int[]{1, 2}`"]
 
 
+def test_javadoc_system_property_tag():
+    line = "Controlled by {@systemProperty io.timeout}."
+    assert doxygen.translated([line]) == ["Controlled by `io.timeout`."]
+    assert doxygen.translated(["{@systemProperty } and {@systemProperty}"]) == [
+        "{@systemProperty } and {@systemProperty}"
+    ]
+    literal = [f"`{line}`", "```java", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
+
+
 def test_javadoc_literal_tag():
     assert doxygen.translated(["Is {@literal a and b} here."]) == ["Is a and b here."]
     assert doxygen.translated(["Keep `{@literal a and b}` literal."]) == ["Keep `{@literal a and b}` literal."]
@@ -1466,6 +1477,16 @@ def test_docbook_constant_and_varname():
     literal = [f"`{text}`", "```xml", text, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
+
+
+def test_docbook_replaceable_tag():
+    line = "Pass <replaceable>count</replaceable> bytes."
+    assert doxygen.translated([line]) == ["Pass `count` bytes."]
+    assert doxygen.translated(['<REPLACEABLE class="arg">len</replaceable>']) == ["`len`"]
+    assert doxygen.translated(["<replaceable>count</var>"]) == ["<replaceable>count</var>"]
+    literal = [f"`{line}`", "```xml", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
 
 
 def test_html_inline_code_tags():
@@ -1705,10 +1726,13 @@ def test_sections_without_titles():
     assert doxygen.translated(["@code", "@section errors", "@endcode"]) == ["```c", "@section errors", "```"]
 
 
-def test_empty_named_anchors():
-    anchor = '<a name="open"></a>'
+@pytest.mark.parametrize("attr", ["name", "id"])
+def test_empty_named_anchors(attr):
+    anchor = f'<a {attr}="open"></a>'
     assert doxygen.translated([f"{anchor}Opens the file."]) == ["Opens the file."]
-    assert doxygen.translated(["First", "<A NAME='read'></A>", "Next"]) == ["First", "Next"]
+    assert doxygen.translated(["First", f"<A {attr.upper()}='read'></A>", "Next"]) == ["First", "Next"]
+    visible = f'<a {attr}="open">Open</a>'
+    assert doxygen.translated([visible]) == [visible]
     assert doxygen.translated(['<a href="file.html">Read</a>']) == ["[Read](file.html)"]
     literal = [f"`{anchor}`", "```html", anchor, "```"]
     assert doxygen.translated(literal) == literal
@@ -2333,6 +2357,10 @@ def test_mark_and_font_html_in_prose():
     assert doxygen.translated(["<section>Opens the file.</section>"]) == ["Opens the file."]
     assert doxygen.translated(["<article>Body text.</article>"]) == ["Body text."]
     assert doxygen.translated(["`<section>raw</section>`"]) == ["`<section>raw</section>`"]
+    assert doxygen.translated(["Acme&trade; &sect;4"]) == ["Acme™ §4"]
+    assert doxygen.translated(["`&trade;`"]) == ["`&trade;`"]
+    assert doxygen.translated(["10 &divide; 2 &middot; ok"]) == ["10 ÷ 2 · ok"]
+    assert doxygen.translated(["`&middot;`"]) == ["`&middot;`"]
     # Code stays as it is, and so does a name that only starts like a tag.
     for start, end in [("@code", "@endcode"), ("```", "```")]:
         assert line in doxygen.translated([start, line, end])

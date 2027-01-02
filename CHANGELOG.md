@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Javadoc `{@systemProperty ...}` tags now render as inline code spans in doc comments (by @PolishLithuanianCommonwealth).
+- DocBook `<replaceable>` tags now render as inline code in doc comments (by @PolishLithuanianCommonwealth).
+- Doxygen comments now decode the HTML &middot; entity to · in prose, while code spans and code blocks stay unchanged (by @nikhiljangid120).
+- HTML entities &trade; and &sect; in comments now become ™ and §, while code spans and code blocks stay literal (by @nikhiljangid120).
+- Empty HTML anchors such as `<a id="open"></a>` are now omitted from doc comments (by @priyanshuarc).
 - `translated()` now turns XML `<tip>`, `<important>` and `<caution>` callout tags into `Tip:`, `Important:` and `Caution:` text (by @nikhiljangid120).
 - Doc comments now render `&harr;` and `&hArr;` as `<->` and `<=>` outside code spans and blocks (by @77sorryz).
 - Doxygen `@c` (and `@a`, `@p`) now keeps trailing `()` inside the code span, as in `@c close()` (by @PolishLithuanianCommonwealth).
