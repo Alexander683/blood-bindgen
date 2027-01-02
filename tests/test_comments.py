@@ -2399,6 +2399,22 @@ def test_headerdoc_abstract_and_function():
     assert doxygen.translated(["`@abstract x`", "`@function io_open`"]) == ["`@abstract x`", "`@function io_open`"]
 
 
+def test_headerdoc_textblock_region():
+    assert doxygen.translated(["@textblock", "int x = 1;", "@/textblock"]) == [
+        "```",
+        "int x = 1;",
+        "```",
+    ]
+    assert doxygen.translated([r"\textblock", "a < b && c > d;", r"\/textblock"]) == [
+        "```",
+        "a < b && c > d;",
+        "```",
+    ]
+    literal = ["`@textblock int x = 1; @/textblock`", "```c", "@textblock", "@/textblock", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "@textblock", "@/textblock", "@endcode"]) == ("```c\n@textblock\n@/textblock\n```")
+
+
 def test_docbook_and_html_inline_tags_and_entities():
     assert doxygen.translated(["Reads <var>n</var> bytes."]) == ["Reads `n` bytes."]
     assert doxygen.translated(["A <dfn>handle</dfn> is <big>not</big> a pointer."]) == ["A handle is not a pointer."]
