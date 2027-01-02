@@ -145,7 +145,8 @@ def test_enumerators_have_the_values_of_clang(tmp_path, monkeypatch):
     assert code == 0, out
     patch = probes.preprocess("__clang_patchlevel__\n", []).split()[-1]
     enum_ty = "i32" if sys.platform == "win32" else "u32"
-    assert f"pub const PATCH: {enum_ty} = {patch}\n" in (tmp_path / "out/src/bindings.blood").read_text(encoding="utf-8")
+    text = (tmp_path / "out/src/bindings.blood").read_text(encoding="utf-8")
+    assert f"pub const PATCH: {enum_ty} = {patch}\n" in text
     skipped = json.loads((tmp_path / "out/report.json").read_text())["skipped"]
     assert skipped == [
         dict(name="SECOND", kind="enum", why="depends on where it is used", file=str(tmp_path / "e.h"), line=1)

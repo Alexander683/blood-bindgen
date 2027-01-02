@@ -355,7 +355,9 @@ def judge(tmp_path, c, blood, *args):
         ("void f(void);", "const c: char = '\"'\n" + one('fn f() = "f"') + 'const d: str = "x"', "S.f", "correct"),
         (
             "void f(int x);",
-            f'@target(os: "{"linux" if sys.platform == "win32" else "windows"}")\n' + one("fn f(x: f32)") + one("fn f(x: i32)"),
+            f'@target(os: "{"linux" if sys.platform == "win32" else "windows"}")\n'
+            + one("fn f(x: f32)")
+            + one("fn f(x: i32)"),
             "S.f",
             "correct",
         ),
@@ -453,7 +455,12 @@ def judge(tmp_path, c, blood, *args):
             "S.f",
             "correct",
         ),
-        ("enum e; void f(enum e x);", one("fn f(x: i32)"), "S.f", "correct" if sys.platform == "win32" else "unchecked"),
+        (
+            "enum e; void f(enum e x);",
+            one("fn f(x: i32)"),
+            "S.f",
+            "correct" if sys.platform == "win32" else "unchecked",
+        ),
         ("void f(_Float16 x);", one("fn f(x: f32)"), "S.f", "unchecked"),
         ("void f(void);", 'const A: str = "\nextern service X { fn f(x: f32) }\n"\n' + one("fn f()"), "S.f", "correct"),
         ("void f(void);", one("fn f()").replace("S {", "std.r#test.S {"), "std.r#test.S.f", "correct"),
@@ -753,7 +760,8 @@ def test_without_dots(tmp_path, monkeypatch, arm, apple, kinds):
     monkeypatch.setattr(target, "arm", lambda: arm)
     monkeypatch.setattr(target, "apple", lambda: apple)
     (tmp_path / "x.h").write_text(
-        "void f(int x, ...); void n(long long, long long, long long, long long, long long, long long, long long, long long, ...);"
+        "void f(int x, ...); "
+        "void n(long long, long long, long long, long long, long long, long long, long long, long long, ...);"
     )
     nine = ", ".join(f"x{i}: i64" for i in range(9))
     (tmp_path / "x.blood").write_text(
@@ -1193,7 +1201,9 @@ CALLBACK = 'fn f(x: i64)\n @c_symbol("cb"{}) fn cb() -> std.ffi.CFn<fn()>'
         ("extern service S default S.Live { fn f(x: i64) }", ["S.f"]),
         ("@repr(C,) struct s { x: i64 }", ["s"]),
         (
-            f'extern service S {{ @target(os: r"{"windows" if target.windows() else "macos" if target.apple() else "linux"}") fn f(x: i64) }}',
+            'extern service S { @target(os: r"'
+            + ("windows" if target.windows() else "macos" if target.apple() else "linux")
+            + '") fn f(x: i64) }',
             ["S.f"],
         ),
         (one(CALLBACK.format(",")) + '@c_fn("cb") fn cb() {}', ["S.f"]),

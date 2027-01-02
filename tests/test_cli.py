@@ -10,7 +10,6 @@ import time
 
 import pytest
 
-from blood_bindgen import target
 from blood_bindgen.cli import Parser, arguments, main
 from blood_bindgen.header import Reader
 from blood_bindgen.model import Failure
@@ -74,7 +73,13 @@ def blood_test(package, name, header, source, tests):
     (package / f"src/{name}_tests.blood").write_text(tests, encoding="utf-8")
     edit(package / "package.blood", "libs: []", f'c_sources: ["{name}.c"]')
     edit(package / "package.blood", "symbols: [", f'symbols: ["{name}_*",')
-    r = subprocess.run(["blood", "test", "--db", package / ".store"], cwd=package, capture_output=True, encoding="utf-8", errors="replace")
+    r = subprocess.run(
+        ["blood", "test", "--db", package / ".store"],
+        cwd=package,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -349,7 +354,8 @@ def generated(source, tmp_path, *args):
     code, out, _ = cli("generate", "case.h", "--name", "case", "-o", "out", *args, cwd=tmp_path)
     assert code == 0, out
     report = json.loads((tmp_path / "out/report.json").read_text(encoding="utf-8"))
-    return (tmp_path / "out/src/bindings.blood").read_text(encoding="utf-8"), {s["name"]: s["why"] for s in report["skipped"]}
+    bindings = (tmp_path / "out/src/bindings.blood").read_text(encoding="utf-8")
+    return bindings, {s["name"]: s["why"] for s in report["skipped"]}
 
 
 def test_omissions_are_reported(tmp_path):

@@ -74,7 +74,8 @@ def verify(folder: pathlib.Path, name: str, reader, libs: list[str], lib: Librar
 
 
 MISSING = re.compile(
-    r"(?:undefined (?:reference to|symbol:)|unresolved external symbol) [`']?([\w.$]+)|^\s*\"_([\w.$]+)\", referenced from",
+    r"(?:undefined (?:reference to|symbol:)|unresolved external symbol) [`']?([\w.$]+)"
+    r'|^\s*"_([\w.$]+)", referenced from',
     re.M,
 )  # GNU ld and gold, lld, Microsoft's, Apple's
 

@@ -38,6 +38,8 @@ CONVENTIONS_WINDOWS = re.compile(r"\b(sysv_abi|vectorcall|regcall|swiftcall|swif
 
 def foreign_convention(spelling: str):
     return (CONVENTIONS_WINDOWS if target.windows() else CONVENTIONS).search(spelling)
+
+
 # `noexcept` changes no call.
 THROWS = re.compile(r" (noexcept|throw\(\))")
 # How folders and files say their system, as in `macos/sys.blood`. Not `mac` or `win`, which mean other things too.

@@ -316,7 +316,8 @@ class Reader:
         except (OSError, subprocess.CalledProcessError) as e:
             raise Failure(
                 "clang is not available",
-                "install clang and put it on PATH; on macOS, run xcode-select --install; on Windows, winget install LLVM.LLVM",
+                "install clang and put it on PATH; on macOS, run xcode-select --install; "
+                "on Windows, winget install LLVM.LLVM",
                 [str(e)],
             ) from e
         # Included, not parsed as the main file: `#pragma once` and __INCLUDE_LEVEL__ guards need that.
