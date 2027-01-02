@@ -197,7 +197,7 @@ DROPPED = set(
     addindex addtogroup anchor bibliography callergraph callgraph category cite class collaborationgraph
     concept cond copybrief copydetails copydoc def defgroup dir directorygraph docbookinclude dontinclude doxyconfig
     else elseif emoji endcond endif endparblock enum example extends field file fileinfo final fn function groupgraph
-    header headerfile hidecallergraph hidecallgraph hidecollaborationgraph hidedirectorygraph hideenumvalues
+    header headerfile hidden hidecallergraph hidecallgraph hidecollaborationgraph hidedirectorygraph hideenumvalues
     hidegroupgraph hideincludedbygraph hideincludegraph hideinheritancegraph hideinitializer hideinlinesource hiderefby
     hiderefs htmlinclude idlexcept if ifnot implements include includedbygraph includedoc includegraph includelineno
     ingroup inheritancegraph inheaderfile interface latexinclude license line lineinfo mainpage maninclude memberof
