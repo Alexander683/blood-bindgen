@@ -461,6 +461,8 @@ NAMED_ENTITIES = {
     "sup3": "³",
     "permil": "‰",
     "prime": "′",
+    "yen": "¥",
+    "cent": "¢",
     "trade": "™",
     "sect": "§",
     "rarr": "->",

@@ -2885,3 +2885,11 @@ def test_doxygen_c_leading_tilde_destructor():
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
     assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_html_yen_and_cent_entities():
+    line = "Prices in &yen; or &cent;."
+    assert doxygen.translated([line]) == ["Prices in ¥ or ¢."]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
