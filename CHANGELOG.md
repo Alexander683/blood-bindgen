@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+- HTML `<aside>` and `<main>` tags are now dropped from doc comments, keeping only their text (by @nikhiljangid120).
+- Doc comments now render `&harr;` and `&hArr;` as `<->` and `<=>` outside code spans and blocks (by @77sorryz).
 - Doc comments now render HTML `&rArr;` and `&lArr;` double arrow entities as `=>` and `<=` in generated documentation (by @ChandanSha-bit).
 - Finish a pull request (by @nikhiljangid120).
+- Drop HeaderDoc `@header` and `@updated` metadata command lines when translating doc comments (by @Kswami3).
 ## 1.0.3 (released 2027-01-02)
 
 - Doxygen `@arg` items render as Markdown list items in doc comments (by @jaxels1).
