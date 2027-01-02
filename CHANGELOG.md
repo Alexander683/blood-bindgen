@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen `@brief:` and `@short:` now keep just the summary text, as they do without the colon (by @TPOALOS).
 ## 1.0.2 (released 2027-01-01)
 
 - Official Windows (x86-64) support for `check`, `generate` and `verify`: LLP64 `long`/`off_t`/`wchar_t` sizes, Win64 ABI bool/struct rules, MSVC C++ constant evaluation, CRLF macro continuations, UTF-8 I/O, and `windows-2025` CI coverage (2,212 tests passing with Blood 0.0.30).
@@ -9,7 +10,6 @@
 - Doc comments now translate `\::` and `\|` in prose, keeping escaped pipes in Markdown table rows (by @Fl3xiGamer).
 - Doc comments keep the text inside HTML `<small>`, `<center>` and `<span>` without the formatting tags (by @77sorryz).
 - Doxygen group marks `@{` and `@}` (and `\{` and `\}`) are dropped from doc comments (by @jaxels1).
-- Doxygen `@brief:` and `@short:` now keep just the summary text, as they do without the colon.
 - Doxygen `@param` and `@tparam` with a colon after the name are formatted as parameter entries (by @jaxels1).
 - Doxygen `@return - the size` now renders as `Returns: the size` while `@return -1` keeps its minus sign (by @TPOALOS).
 - Doc comments hide inline Doxygen `@anchor` labels outside code examples (by @ihprokinguni2042-crypto).
