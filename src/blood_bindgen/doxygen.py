@@ -376,7 +376,7 @@ INLINE = [
     ),
     (
         rf"(?i)<(?P<qtag>q|quote){HTML_ATTRIBUTES}>"
-        rf"((?:(?!{BLANK}|</?(?P=qtag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=qtag)\s*>",
+        rf"((?:(?!{BLANK}|</?(?:q|quote)(?=[ \t>]))[^`{ASIDE}])+)</(?P=qtag)\s*>",
         lambda m: f'"{m[2].strip()}"' if m[2].strip() else m[0],
     ),
     (
