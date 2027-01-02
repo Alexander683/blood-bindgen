@@ -20,6 +20,10 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 45  # a test that hangs would hold the machine for 6 hours
+    strategy:
+      fail-fast: false  # the three say at once all that is wrong
+      matrix:
+        part: [1, 2, 3]
     env:
       BLOOD_VERSION: "0.0.30"
     steps:
@@ -38,8 +42,9 @@ jobs:
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
       - run: blood --version
       - run: pip install '.[test]'
-      - run: pytest -rs -n auto --fail-on-skip
-      - run: pip install ruff && ruff check . && ruff format --check .
+      - run: pytest -rs -n auto --fail-on-skip --part ${{ matrix.part }}/3
+      - if: matrix.part == 1
+        run: pip install ruff && ruff check . && ruff format --check .
 
   test-matrix:
     # Full Python / ARM / oldest-Blood matrix runs on main, daily schedule and manual dispatch,
