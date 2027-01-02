@@ -2844,3 +2844,17 @@ def test_javadoc_inline_return():
     literal = [f"`{tag}`", "@code", tag, "@endcode", "```", tag, "```"]
     assert doxygen.translated(literal) == [f"`{tag}`", "```c", tag, "```", "```", tag, "```"]
     assert doxygen.translated(["{@return {@code x} bytes}"]) == ["Returns: `x` bytes"]
+
+
+def test_javadoc_serial_and_serial_data_tags():
+    assert doxygen.translated(["@serial The buffer length.", "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["@serialData Writes the header.", "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated([r"\serial include", r"\serialData raw bytes", "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["@SERIAL include", "@SERIALDATA raw bytes", "Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["@serial: whether serial mode is enabled"]) == [
+        "@serial: whether serial mode is enabled"
+    ]
+    for tag in ("@serial The buffer length.", "@serialData Writes the header."):
+        assert doxygen.translated([f"`{tag}`"]) == [f"`{tag}`"]
+        assert doxygen.translated(["```", tag, "```"]) == ["```", tag, "```"]
+        assert doxygen.translated(["@code", tag, "@endcode"]) == ["```c", tag, "```"]
