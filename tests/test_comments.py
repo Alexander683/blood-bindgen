@@ -1354,6 +1354,16 @@ def test_html_br_line_breaks():
     assert doxygen.clean(["@code", "a<br/>b", "@endcode"]) == "```c\na<br/>b\n```"
 
 
+def test_docbook_environment_variables_and_options():
+    text = "Set <envar>PATH</envar> or pass <option>--fast</option>."
+    assert doxygen.translated([text]) == ["Set `PATH` or pass `--fast`."]
+    assert doxygen.translated(['<option role="flag">--a&amp;b</option>']) == ["`--a&b`"]
+    assert doxygen.translated(["<envar>PATH</option>"]) == ["<envar>PATH</option>"]
+    literal = [f"`{text}`", "```xml", text, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
+
+
 def test_keyboard_and_sample_output():
     text = "Press <kbd>q</kbd> to see <samp>done</samp>."
     assert doxygen.translated([text]) == ["Press `q` to see `done`."]
@@ -1642,7 +1652,7 @@ def test_html_comments_are_hidden_outside_code():
 
 
 def test_html_comments_inside_inline_code_tags():
-    for tag in ("code", "tt", "c", "kbd", "samp"):
+    for tag in ("code", "tt", "c", "kbd", "samp", "envar", "option"):
         assert doxygen.translated([f"<{tag}><!-- internal --></{tag}>"]) == ["`<!-- internal -->`"]
         assert doxygen.translated([f"Use <{tag}><!-- hidden --></{tag}> now."]) == ["Use `<!-- hidden -->` now."]
     assert doxygen.translated(['<code class="x"><!-- internal --></code>']) == ["`<!-- internal -->`"]
