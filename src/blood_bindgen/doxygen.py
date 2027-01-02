@@ -410,6 +410,8 @@ NAMED_ENTITIES = {
     "asymp": "≈",
     "infin": "∞",
     "equiv": "≡",
+    "sup2": "²",
+    "sup3": "³",
     "trade": "™",
     "sect": "§",
     "middot": "·",
@@ -444,7 +446,7 @@ def numeric_entity(m: re.Match, *, angle: bool = False) -> str:
 def entities(text: str, *, angle: bool = True) -> str:
     named = {**NAMED_ENTITIES, "lt": "<", "gt": ">"} if angle else NAMED_ENTITIES
     return re.sub(
-        rf"&([A-Za-z]+);|{NUMERIC_ENTITY}",
+        rf"&([A-Za-z0-9]+);|{NUMERIC_ENTITY}",
         lambda m: named.get(m[1], m[0]) if m[1] else numeric_entity(m, angle=angle),
         text,
     )
@@ -494,7 +496,7 @@ INLINE = [
     (
         rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:{PLAIN_TAG}){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z]+);",
+        rf"|(?i:</?(?:{PLAIN_TAG}){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z0-9]+);",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else NAMED_ENTITIES.get(m["ent"], m[0]),
     ),
     (

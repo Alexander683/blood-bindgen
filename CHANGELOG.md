@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen comments now render the HTML superscript entities &sup2; and &sup3; as ² and ³, while code stays unchanged (by @nikhiljangid120).
 - Javadoc `{@systemProperty ...}` tags now render as inline code spans in doc comments (by @PolishLithuanianCommonwealth).
 - DocBook `<replaceable>` tags now render as inline code in doc comments (by @PolishLithuanianCommonwealth).
 - Doxygen comments now decode the HTML &middot; entity to · in prose, while code spans and code blocks stay unchanged (by @nikhiljangid120).
