@@ -94,6 +94,8 @@ CODE_TAGS = (
     "command",
     "classname",
     "structname",
+    "systemitem",
+    "uri",
     "replaceable",
 )
 CODE_TAG = "|".join(CODE_TAGS)

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- DocBook `<systemitem>` and `<uri>` tags in doc comments now render as inline code (by @Lucastrombini567).
 - Javadoc `{@systemProperty ...}` tags now render as inline code spans in doc comments (by @PolishLithuanianCommonwealth).
 - DocBook `<replaceable>` tags now render as inline code in doc comments (by @PolishLithuanianCommonwealth).
 - Doxygen comments now decode the HTML &middot; entity to · in prose, while code spans and code blocks stay unchanged (by @nikhiljangid120).
