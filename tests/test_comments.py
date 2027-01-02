@@ -2433,6 +2433,8 @@ def test_mark_and_font_html_in_prose():
     assert doxygen.translated(["<div>Block text.</div>"]) == ["Block text."]
     assert doxygen.translated(["super<wbr>long"]) == ["superlong"]
     assert doxygen.translated(["`<div>raw</div>`"]) == ["`<div>raw</div>`"]
+    assert doxygen.translated(["m&sup2; m&sup3;"]) == ["m² m³"]
+    assert doxygen.translated(["`&sup2;`"]) == ["`&sup2;`"]
     assert doxygen.translated(["<bdi>user</bdi>"]) == ["user"]
     assert doxygen.translated(['<bdo dir="rtl">text</bdo>']) == ["text"]
     assert doxygen.translated(["`<bdi>raw</bdi>`"]) == ["`<bdi>raw</bdi>`"]
