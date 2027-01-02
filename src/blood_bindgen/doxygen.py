@@ -199,7 +199,7 @@ TITLES = {
 RETVAL = r"\s+(?:#|::)?([^\s:]+):?"
 PARAM_PREFIX = r"(?:\s*(?:\[[\w, ]+\]|\{[\w, ]+\})\s*|\s+)"
 PARAM_DESCRIPTION = r":?\s+(?:-\s+)?(?=\S)"
-PARAM = PARAM_PREFIX + r"(?:\*(?=\w))?(\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.)" + PARAM_DESCRIPTION
+PARAM = PARAM_PREFIX + r"(?:\*(?=\w))?(\w+(?:->\w+)*(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.)" + PARAM_DESCRIPTION
 TICKED_PARAM = re.compile(rf"{PARAM_PREFIX}({ASIDE}(\d+){ASIDE}){PARAM_DESCRIPTION}")
 HEADING = r"\s+(?:\S+\s+)?(\S.*?)\s*$"
 # (commands, what follows, what to write). Of two rows for a command, the first that matches counts.
@@ -427,6 +427,10 @@ NAMED_ENTITIES = {
     "asymp": "≈",
     "infin": "∞",
     "equiv": "≡",
+    "radic": "√",
+    "sum": "∑",
+    "uarr": "↑",
+    "darr": "↓",
     "trade": "™",
     "sect": "§",
     "middot": "·",
@@ -487,7 +491,7 @@ INLINE = [
     ),
     (
         r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'"
-        r"|(?:[-*#]|::|&(?!lt;|gt;|amp;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;))?\w+(?:(?:::|\.|->|/|=|-)\w+|\[\w*\])*(?:\(\))?)",
+        r"|(?:[-#]|\*{1,2}|::|&(?!lt;|gt;|amp;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;))?\w+(?:(?:::|\.|->|/|=|-)\w+|\[\w*\])*(?:\(\))?)",
         r"`\1`",
     ),
     (r"(?<!\w)[@\\]b (\w+(?:-\w+)*)", r"**\1**"),

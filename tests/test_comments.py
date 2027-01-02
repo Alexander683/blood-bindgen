@@ -2395,6 +2395,10 @@ def test_mark_and_font_html_in_prose():
     line = '<mark>Important</mark> <font color="red">value</font>.'
     assert doxygen.translated([line]) == ["Important value."]
     assert doxygen.translated(["<FONT SIZE=2><b>Stop</b></FONT>"]) == ["**Stop**"]
+    assert doxygen.translated(["&radic;x &sum;i"]) == ["√x ∑i"]
+    assert doxygen.translated(["`&radic;`"]) == ["`&radic;`"]
+    assert doxygen.translated(["&uarr; &darr;"]) == ["↑ ↓"]
+    assert doxygen.translated(["`&uarr;`"]) == ["`&uarr;`"]
     assert doxygen.translated(["<bdi>user</bdi>"]) == ["user"]
     assert doxygen.translated(['<bdo dir="rtl">text</bdo>']) == ["text"]
     assert doxygen.translated(["`<bdi>raw</bdi>`"]) == ["`<bdi>raw</bdi>`"]
@@ -2611,3 +2615,33 @@ def test_docbook_keyboard_tags():
 
 def test_doxygen_angle_quote_entities():
     assert doxygen.translated(["See &laquo;options&raquo;."]) == ["See «options»."]
+
+
+def test_doxygen_p_keeps_double_pointer():
+    assert doxygen.translated(["Writes result to @p **out on success."]) == ["Writes result to `**out` on success."]
+    assert doxygen.translated(["Passes @c **ptr and @a *in."]) == ["Passes `**ptr` and `*in`."]
+    literal = [
+        "`Writes result to @p **out on success.`",
+        "```c",
+        "Writes result to @p **out on success.",
+        "```",
+    ]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "Writes result to @p **out on success.", "@endcode"]) == (
+        "```c\nWrites result to @p **out on success.\n```"
+    )
+
+
+def test_doxygen_param_pointer_arrow():
+    assert doxygen.translated(["@param ctx->fd The file descriptor."]) == ["`ctx->fd`: The file descriptor."]
+    assert doxygen.translated(["@param ctx->nested->id Identifier."]) == ["`ctx->nested->id`: Identifier."]
+    literal = [
+        "`@param ctx->fd The file descriptor.`",
+        "```c",
+        "@param ctx->fd The file descriptor.",
+        "```",
+    ]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "@param ctx->fd The file descriptor.", "@endcode"]) == (
+        "```c\n@param ctx->fd The file descriptor.\n```"
+    )
