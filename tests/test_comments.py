@@ -2814,3 +2814,11 @@ def test_doxygen_subpage_hyphenated_page_id():
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
     assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+@pytest.mark.parametrize("prefix", ["@", "\\"])
+def test_qt_braced_parameter_reference(prefix):
+    line = f"Copies {prefix}a{{count}} bytes."
+    assert doxygen.translated([line]) == ["Copies `count` bytes."]
+    literal = [f"`{line}`", "```", line, "```", "@code", line, "@endcode"]
+    assert doxygen.translated(literal) == [f"`{line}`", "```", line, "```", "```c", line, "```"]
