@@ -1471,6 +1471,16 @@ def test_html_pre_edge_cases():
     ]
 
 
+def test_empty_named_anchors():
+    anchor = '<a name="open"></a>'
+    assert doxygen.translated([f"{anchor}Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["First", "<A NAME='read'></A>", "Next"]) == ["First", "Next"]
+    assert doxygen.translated(['<a href="file.html">Read</a>']) == ["[Read](file.html)"]
+    literal = [f"`{anchor}`", "```html", anchor, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", anchor, "@endcode"]) == ["```c", anchor, "```"]
+
+
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
     assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
@@ -1652,11 +1662,11 @@ def test_html_dash_entities():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
-def test_empty_named_anchors():
-    anchor = '<a name="open"></a>'
-    assert doxygen.translated([f"{anchor}Opens the file."]) == ["Opens the file."]
-    assert doxygen.translated(["First", "<A NAME='read'></A>", "Next"]) == ["First", "Next"]
-    assert doxygen.translated(['<a href="file.html">Read</a>']) == ["[Read](file.html)"]
-    literal = [f"`{anchor}`", "```html", anchor, "```"]
+def test_doxygen_group_marks():
+    assert doxygen.translated(["@defgroup io Input", "@{", "Reads and writes.", "@}"]) == ["Reads and writes."]
+    assert doxygen.translated([r"  \{  ", "Body.", r"  \}  "]) == ["Body."]
+    assert doxygen.translated(["@{"]) == []
+    assert doxygen.translated(["Use @{ and @} for groups."]) == ["Use @{ and @} for groups."]
+    literal = ["`@{`", "`@}`", "```", "@{", "@}", "```"]
     assert doxygen.translated(literal) == literal
-    assert doxygen.translated(["@code", anchor, "@endcode"]) == ["```c", anchor, "```"]
+    assert doxygen.translated(["@code", "@{", "@}", "@endcode"]) == ["```c", "@{", "@}", "```"]
