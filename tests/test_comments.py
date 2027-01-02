@@ -2645,3 +2645,10 @@ def test_doxygen_param_pointer_arrow():
     assert doxygen.clean(["@code", "@param ctx->fd The file descriptor.", "@endcode"]) == (
         "```c\n@param ctx->fd The file descriptor.\n```"
     )
+
+
+def test_javadoc_inherit_doc_and_doc_root_tags():
+    assert doxygen.translated(["{@inheritDoc}See {@docRoot}/index.html."]) == ["See /index.html."]
+    for tag in ("{@inheritDoc}", "{@docRoot}"):
+        lines = [f"`{tag}`", "```", tag, "```", "@code", tag, "@endcode"]
+        assert doxygen.translated(lines) == [f"`{tag}`", "```", tag, "```", "```c", tag, "```"]

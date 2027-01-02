@@ -528,6 +528,7 @@ INLINE = [
     ),
     (r"\{@index[ \t]+([^\s{}`][^{}\n`]*)\}|" + SPAN, lambda m: m[1].rstrip() if m[1] else m[0]),
     (r"\{@summary[ \t]+([^{}\n]+)\}|" + SPAN, lambda m: m[1].strip() or m[0] if m[1] is not None else m[0]),
+    (r"\{@(?:inheritDoc|docRoot)\}|" + SPAN, lambda m: m[0] if m["ticks"] else ""),
     (EMPHASIS, emphasis),
     (
         rf"{SPAN}|(?i:<(?P<title>caution|important|note|tip|warning){HTML_ATTRIBUTES}>"
