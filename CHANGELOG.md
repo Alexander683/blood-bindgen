@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen comments now decode the HTML &middot; entity to · in prose, while code spans and code blocks stay unchanged (by @nikhiljangid120).
 - HTML entities &trade; and &sect; in comments now become ™ and §, while code spans and code blocks stay literal (by @nikhiljangid120).
 - Empty HTML anchors such as `<a id="open"></a>` are now omitted from doc comments (by @priyanshuarc).
 - `translated()` now turns XML `<tip>`, `<important>` and `<caution>` callout tags into `Tip:`, `Important:` and `Caution:` text (by @nikhiljangid120).
