@@ -114,6 +114,8 @@ PLAIN_TAGS = (
     "center",
     "data",
     "dfn",
+    "figcaption",
+    "figure",
     "font",
     "main",
     "mark",

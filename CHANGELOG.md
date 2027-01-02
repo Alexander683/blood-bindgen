@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Strip HTML `<figure>` and `<figcaption>` tags (by @nikhiljangid120).
 - Strip HTML `<aside>` and `<main>` layout tags (by @nikhiljangid120).
 - `translated` decodes `&uarr;` and `&darr;` to `↑` and `↓` in comment prose while leaving code spans unchanged (by @nikhiljangid120).
 - Decode HTML `&radic;` and `&sum;` entities to `√` and `∑` in Doxygen prose while leaving code spans unchanged (by @nikhiljangid120).
