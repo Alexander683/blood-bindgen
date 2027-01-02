@@ -129,7 +129,7 @@ REGIONS = [
         for name in CODE_TAGS
     ),
     (r"<!--", r"-->", comment),
-    (r"""(?i:<a[ \t]+name[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s<>"']+)[ \t]*>[ \t]*</a>)""", "", cut),
+    (r"""(?i:<a[ \t]+(?:name|id)[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s<>"']+)[ \t]*>[ \t]*</a>)""", "", cut),
     (rf"{AT}internal\b", r"[@\\]endinternal\b|\Z", cut),
     (rf"{AT}endinternal\b", "", cut),
     (rf"{AT}f\$\s*[@\\]f\$", "", same),
