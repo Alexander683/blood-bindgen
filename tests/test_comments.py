@@ -1471,6 +1471,15 @@ def test_html_pre_edge_cases():
     ]
 
 
+def test_html_horizontal_rules():
+    assert doxygen.translated(["One.", "<hr>", "Two."]) == ["One.", "", "---", "", "Two."]
+    assert doxygen.translated(["One. <HR /> Two."]) == ["One.", "", "---", "", "Two."]
+    assert doxygen.translated(["One.", "", "<hr/>", "", "Two."]) == ["One.", "", "---", "", "Two."]
+    literal = ["`<hr>`", "```html", "<hr>", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", "<hr>", "@endcode"]) == ["```c", "<hr>", "```"]
+
+
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
     assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
@@ -1652,10 +1661,11 @@ def test_html_dash_entities():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
-def test_html_horizontal_rules():
-    assert doxygen.translated(["One.", "<hr>", "Two."]) == ["One.", "", "---", "", "Two."]
-    assert doxygen.translated(["One. <HR /> Two."]) == ["One.", "", "---", "", "Two."]
-    assert doxygen.translated(["One.", "", "<hr/>", "", "Two."]) == ["One.", "", "---", "", "Two."]
-    literal = ["`<hr>`", "```html", "<hr>", "```"]
+def test_doxygen_group_marks():
+    assert doxygen.translated(["@defgroup io Input", "@{", "Reads and writes.", "@}"]) == ["Reads and writes."]
+    assert doxygen.translated([r"  \{  ", "Body.", r"  \}  "]) == ["Body."]
+    assert doxygen.translated(["@{"]) == []
+    assert doxygen.translated(["Use @{ and @} for groups."]) == ["Use @{ and @} for groups."]
+    literal = ["`@{`", "`@}`", "```", "@{", "@}", "```"]
     assert doxygen.translated(literal) == literal
-    assert doxygen.translated(["@code", "<hr>", "@endcode"]) == ["```c", "<hr>", "```"]
+    assert doxygen.translated(["@code", "@{", "@}", "@endcode"]) == ["```c", "@{", "@}", "```"]
