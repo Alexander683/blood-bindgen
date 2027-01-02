@@ -25,6 +25,7 @@
 - Doc comments replace HTML `<img>` tags in prose with their `alt` text (leaving code spans, `@code` blocks, and fences unchanged).
 - Javadoc `{@summary text}` now keeps the summary text without its tag in doc comments.
 - Doxygen `@Deprecated` and `@Todo` commands in capitals are translated to `Deprecated:` and `Todo:` in doc comments (by @Sinchu-xD).
+- Doc comments render DocBook `<note>` and `<warning>` as `Note:` and `Warning:` outside code examples.
 
 ## 1.0.2 (released 2027-01-01)
 
