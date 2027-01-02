@@ -94,6 +94,8 @@ REGIONS = [
     (rf"{AT}endinternal\b", "", cut),
     (rf"{AT}f\$\s*[@\\]f\$", "", same),
     (rf"{AT}f\$", r"(?<![@\\])[@\\]f\$", span),
+    (rf"{AT}f\(\s*[@\\]f\)", "", same),
+    (rf"{AT}f\(", r"(?<![@\\])[@\\]f\)", span),
     (rf"{AT}f\[", r"[@\\]f\]", cut),
     (rf"{AT}f\{{[^}}\s]+\}}\{{", r"[@\\]f\}", cut),
     (rf"{AT}startuml\b", r"[@\\]enduml\b", cut),
