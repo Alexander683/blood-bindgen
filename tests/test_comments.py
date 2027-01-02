@@ -2226,3 +2226,12 @@ def test_mark_and_font_html_in_prose():
         assert line in doxygen.translated([start, line, end])
     for same in (f"`{line}`", "a <marker> b"):
         assert doxygen.translated([same]) == [same]
+
+def test_html_list_tags_with_attributes():
+    line = '<ul class="compact"><li id="a">First</li><li>Second</li></ul>'
+    assert doxygen.translated([line]) == ["- First", "- Second"]
+    ordered = '<OL start="2"><li value="5" data-x="a>b">Five</li></OL>'
+    assert doxygen.translated([ordered]) == ["- Five"]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    for start, end in [("@code", "@endcode"), ("```", "```")]:
+        assert line in doxygen.translated([start, line, end])

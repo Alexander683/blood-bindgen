@@ -32,6 +32,7 @@
 - Doc comments keep the text inside HTML `<mark>` and `<font>` without the formatting tags (by @mohitkatal).
 - DocBook `<constant>` and `<varname>` tags now render as inline code in doc comments (by @Elementhydrogen).
 - Doc comments now show DocBook `<envar>` and `<option>` values as inline code.
+- Doc comments now translate HTML `<ul>`, `<ol>` and `<li>` tags with attributes into Markdown bullets (by @gaurikadalge).
 
 ## 1.0.2 (released 2027-01-01)
 
