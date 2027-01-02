@@ -342,9 +342,9 @@ INLINE = [
     (r"\\(--|::|[%#&$\x22.=])", lambda m: ESCAPED_AMP if m[1] == "&" else m[1]),
     # Not around a code span, nor over a blank line.
     (
-        rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
-        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:abbr|big|center|data|dfn|font|mark|small|span|time){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z]+);",
+        rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
+        rf"|(?i:</?(?:abbr|aside|big|center|data|dfn|font|main|mark|small|span|time)"
+        rf"{HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z]+);",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else NAMED_ENTITIES.get(m["ent"], m[0]),
     ),
     (
