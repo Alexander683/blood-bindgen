@@ -452,6 +452,8 @@ NAMED_ENTITIES = {
     "darr": "↓",
     "sup2": "²",
     "sup3": "³",
+    "permil": "‰",
+    "prime": "′",
     "trade": "™",
     "sect": "§",
     "rarr": "->",
