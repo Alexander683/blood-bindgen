@@ -1644,3 +1644,25 @@ def test_javadoc_link():
     assert doxygen.translated([f"<code>{link}</code> and {link}"]) == [f"`{link}` and `io_close`"]
     malformed = "{@link } and {@link #} and {@link unfinished"
     assert doxygen.translated([malformed]) == [malformed]
+
+
+def test_retval_dash_separator():
+    line = "@retval 0 - on success"
+    assert doxygen.translated([line]) == ["Returns `0`: on success"]
+    assert doxygen.translated(["@retval -1 - on error", "@retval 0 -1", "@retval 0 -"]) == [
+        "Returns `-1`: on error",
+        "Returns `0`: -1",
+        "Returns `0`: -",
+    ]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_html_dash_entities():
+    line = "A &mdash; B &ndash; C"
+    assert doxygen.translated([line]) == ["A - B - C"]
+    assert doxygen.translated([f"<code>{line}</code>"]) == ["`A - B - C`"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
