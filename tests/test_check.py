@@ -2116,7 +2116,8 @@ def cpp_check(tmp_path, file, values):
     (tmp_path / file).write_text(CPP_CONSTANTS)
     text = "".join(f"const {name}: {kind} = {value}\n" for name, (kind, value) in values.items())
     (tmp_path / "x.blood").write_text(text + "".join(f"const {n}: i32 = 1\n" for n in CPP_UNKNOWN + CPP_IGNORED))
-    out = cli("check", file, "x.blood", "--std=c++20", cwd=tmp_path)[1]
+    extra = ["-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"] if sys.platform == "win32" else []
+    out = cli("check", file, "x.blood", "--std=c++20", *extra, cwd=tmp_path)[1]
     return {kind: sorted(e["constant"] for e in out[kind]) for kind in ("correct", "incorrect", "unchecked")}
 
 
