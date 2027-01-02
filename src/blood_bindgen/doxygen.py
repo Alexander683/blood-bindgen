@@ -303,6 +303,7 @@ DROPPED = set(
     ingroup
     inheaderfile
     inheritancegraph
+    inmodule
     interface
     latexinclude
     license
