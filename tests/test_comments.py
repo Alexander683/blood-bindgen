@@ -1660,3 +1660,11 @@ def test_doxygen_group_marks():
     literal = ["`@{`", "`@}`", "```", "@{", "@}", "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", "@{", "@}", "@endcode"]) == ["```c", "@{", "@}", "```"]
+
+
+def test_presentational_html_in_prose():
+    line = '<center>Opens</center> <small>the</small> <span class="x">file</span>.'
+    assert doxygen.translated([line]) == ["Opens the file."]
+    for start, end in [("@code", "@endcode"), ("```", "```")]:
+        assert line in doxygen.translated([start, line, end])
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
