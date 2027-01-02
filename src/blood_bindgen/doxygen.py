@@ -224,10 +224,10 @@ INLINE = [
     # Not around a code span, nor over a blank line.
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
-        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp|mdash|ndash);",
-        lambda m: f"`{entities(m[2])}`" if m[2] else entities(m[0], angle=False),
+        rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)"
+        rf"|(?i:</?(?:center|small|span){HTML_ATTRIBUTES}>)|&(?:quot|amp|mdash|ndash);",
+        lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else entities(m[0], angle=False),
     ),
-    (rf"(?i)</?(?:center|small|span){HTML_ATTRIBUTES}>", ""),
     (EMPHASIS, emphasis),
     (
         rf"(?i)<(?P<tag>del|s|strike)>((?:(?!{BLANK}|</?(?:del|s|strike)>)[^`{ASIDE}])+)</(?P=tag)>",

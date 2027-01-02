@@ -1667,4 +1667,7 @@ def test_presentational_html_in_prose():
     assert doxygen.translated([line]) == ["Opens the file."]
     for start, end in [("@code", "@endcode"), ("```", "```")]:
         assert line in doxygen.translated([start, line, end])
+    assert doxygen.translated(["<code>&lt;span&gt;</code>"]) == ["`<span>`"]
+    assert doxygen.translated(['<code><span class="x">file</span></code>']) == ['`<span class="x">file</span>`']
+    assert doxygen.translated(["<code>users' &lt;span&gt;</code>"]) == ["`users' <span>`"]
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
