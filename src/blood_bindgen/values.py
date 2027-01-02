@@ -1,5 +1,6 @@
 """Compare the constants of Blood files with the macros and enumerators of a C header."""
 
+import collections
 import math
 import pathlib
 import re
@@ -108,8 +109,10 @@ def number(c) -> int | float | bytes:
     return struct.unpack(size, c.value.to_bytes(struct.calcsize(size), "little"))[0]
 
 
-def constants(reader: Reader, ours: list[source.Constant]):
-    """(constant, kind, more of its entry) of each that has the name of a macro or an enumerator."""
+def constants(reader: Reader, ours: list[source.Constant], bound: set[int]):
+    """(constant, kind, more of its entry) of each that has the name of a macro or an enumerator.
+
+    `bound`: the Blood files that bind a function of the C file."""
     wanted, theirs = dict.fromkeys(c.name for c in ours), {}  # in the order of the files, so that runs agree
     cpp = "++" in reader.language
     cflags = [*reader.cflags, *(["-x", reader.language] if reader.language != "c" else [])]
@@ -147,6 +150,7 @@ def constants(reader: Reader, ours: list[source.Constant]):
     folder = header.parent.resolve()
     # A symlink to or from an include directory must not make its siblings local.
     local = header.parent.name != "include" and folder.name != "include"
+    names_of = collections.Counter(c.at[0] for c in ours if c.name in theirs)
     for c in ours:
         if c.name in rejected:
             yield c, "unchecked", {"why": rejected[c.name] if cpp else f"C: {rejected[c.name]}"}
@@ -161,14 +165,17 @@ def constants(reader: Reader, ours: list[source.Constant]):
             # In a namespace of C++ it may be another constant than the one that Blood means.
             inside = cpp and exprs[c.name].count("::") > 1
             # A name such as `BUFSIZ` may come from any header that this one includes, and a macro `MAX` in a source
-            # file is its own business. An enumerator of that file is not: a shim declares them for its callers.
+            # file is its own business. An enumerator of that file is not if a shim declares it for its callers: one or
+            # two names that a Blood file shares with it, and no function, say nothing.
             origin = pathlib.Path(file)
             same_folder = origin.parent.resolve() == folder
             same_file = same_folder and origin.name == header.name
             near = same_file or local and same_folder
             enumerator = theirs[c.name].kind == K.ENUM_CONSTANT_DECL and same_file
-            shared = enumerator or header.suffix.lower() not in SOURCES
-            sure = near and not inside and shared
+            related = c.at[0] in bound or names_of[c.at[0]] > 2
+            shared = enumerator and related or header.suffix.lower() not in SOURCES
+            alike = isinstance(c.value, (str, bytes)) == (theirs_is.kind == "string")
+            sure = near and not inside and shared and alike
             if sure and not close(c, theirs_is):
                 yield c, "incorrect", {"differences": [differ]}
             else:

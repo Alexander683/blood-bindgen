@@ -35,6 +35,8 @@ UNION = "C , union"  # as source reads `@repr(C, union)`
 CONVENTIONS = re.compile(r"\b(ms_abi|vectorcall|regcall|swiftcall|swiftasynccall|preserve_(most|all|none))\b")
 # `noexcept` changes no call.
 THROWS = re.compile(r" (noexcept|throw\(\))")
+# How folders and files say their system, as in `macos/sys.blood`. Not `mac` or `win`, which mean other things too.
+SYSTEMS = {"linux": "linux", "macos": "macos", "darwin": "macos", "windows": "windows", "win32": "windows"}
 PADDING = re.compile(r"_*(pad|padding|reserved|unused|spare)[_\d]*", re.I)
 ADDRESS = source.Struct("Address", "C", [("bits", Type("u64"))])  # the helper that stands for any pointer
 
@@ -121,6 +123,26 @@ def copied(t) -> bool:
 def functions(cursor) -> list:
     """Every global function, also in a namespace or `extern "C"`, and also one that `__asm__` renames."""
     return [c for c in comments.walk(cursor.get_children(), comments.SCOPES) if comments.kind(c) == K.FUNCTION_DECL]
+
+
+def apart(header: str, file: str) -> str:
+    """Why a Blood file and the C file are for different systems, if their paths say so, or ""."""
+    paths = [os.path.realpath(path) for path in (file, header)]
+    root = os.path.commonpath([os.path.dirname(path) for path in paths])
+    words = (re.split(r"[\W_]+", os.path.relpath(path, root).lower()) for path in paths)
+    ours, theirs = ({SYSTEMS[w] for w in found if w in SYSTEMS} for found in words)
+    if not ours or not theirs or ours & theirs:
+        return ""
+    return f"this file is for {' and '.join(sorted(ours))}, and the C is for {' and '.join(sorted(theirs))}"
+
+
+def stands_in(f: source.Function, c) -> str:
+    """Why a definition that a macro writes, as in `NOTHING(SDL_Init)`, is not the function of Blood, or ""."""
+    if not (c.is_definition() and f.params) or c.type.kind != T.FUNCTIONPROTO or len(c.type.argument_types()):
+        return ""
+    with open(c.location.file.name, "rb") as text:
+        written = text.read()[c.extent.start.offset : c.extent.end.offset]
+    return "" if b"{" in written else "a macro defines it without parameters, so it stands in for another function"
 
 
 def plain(t) -> bool:
@@ -357,6 +379,12 @@ class Checker:
         if t.name not in (*SCALARS, *POINTERS, *self.structs, *self.enums, "()", "[]", "CStr", "Option", "fn"):
             raise Unknown(f"{text(t)} is not declared in the files given")
 
+    def record_like(self, t: Type):
+        """C has a union with a tag for an enum with payloads, which is not compared."""
+        self.declared(t)
+        if (e := self.enums.get(t.name)) and e.problem:
+            raise Unknown(f"{t.name}: {e.problem}")
+
     def enumerators(self, scalar: str, c, differ: Wrong) -> list[tuple[str, int]]:
         """(name, value) of each value of a C enum, if the Blood `scalar` holds them all."""
         decl = c.get_declaration()
@@ -558,7 +586,7 @@ class Checker:
             # an untyped pointer: Blood cannot read it without std.Unsafe
             self.notes.append(f"{text(b)} does not say that the pointer is to {c.spelling}")
         elif c.kind == T.RECORD:
-            self.declared(b)
+            self.record_like(b)
             if b.name not in self.structs:
                 raise Wrong(f"Blood points to {text(b)}, C to {c.spelling}")
             if self.placeholder(b.name):
@@ -617,7 +645,7 @@ class Checker:
                     raise Unknown(f"C passes {t.spelling}, const, and Blood may write to it")
                 self.lend(a.name, mode, record, pointee.get_canonical(), False, to_c=False)
             elif record.kind == T.RECORD:
-                self.declared(a)
+                self.record_like(a)
                 if self.handle(a.name):
                     self.not_a_handle_of(a.name, record, "passes")
                 if mode != "move" or a.name not in self.structs:
@@ -640,7 +668,7 @@ class Checker:
             if (c.kind == T.VOID) != nothing:
                 raise Wrong(f"Blood returns {text(b) if b else 'nothing'}, C returns {c.spelling}")
         elif c.kind == T.RECORD:
-            self.declared(b)
+            self.record_like(b)
             if self.handle(b.name):
                 self.not_a_handle_of(b.name, c, "returns")
             if b.name not in self.structs or self.handle(b.name):
@@ -1013,7 +1041,7 @@ class Checker:
                 if element not in UNTYPED:
                     raise Unknown(f"C takes {c.spelling}: nothing says it holds {text(element)}")
             elif pointee.kind == T.RECORD:
-                self.declared(element)
+                self.record_like(element)
                 if element.name in (*SCALARS, "[]"):  # a buffer that holds the struct, or an iovec
                     raise Unknown(f"C takes {c.spelling}, and {text(element)} elements do not say what it holds")
                 if element.name not in self.structs:
@@ -1367,12 +1395,18 @@ def check(header: str, files: list[str], include, define, before, pairs: list[st
     for f in functions:  # first, everything that each Blood struct stands for, so that order does not matter
         checker.function(f)
     checker.compared.clear()  # they were compared before all uses were known
+    bound = set()  # the files that bind a function of the C file itself, and not only of what it includes
     for f in functions:
         getter = f.by_attribute and not f.params and f.result and "CFn" in text(f.result)
         if getter and f.symbol in defined and f.symbol not in checker.functions:
             continue
         wrong, unknown = checker.function(f)
         kind, more = "correct", stated(checker.notes)
+        if c := checker.functions.get(f.symbol):
+            if c.location.file.name == reader.header:
+                bound.add(f.at[0])
+            if wrong and (why := apart(header, files[f.at[0]]) or stands_in(f, c)):
+                wrong, unknown = [], [f"{why}: {'; '.join(wrong)}"]
         if wrong:
             kind, more = "incorrect", {"differences": wrong}
         elif unknown:
@@ -1391,7 +1425,10 @@ def check(header: str, files: list[str], include, define, before, pairs: list[st
                 continue
             if not s.repr and s.name not in checker.uses:
                 continue  # an ordinary Blood struct
-        results[s.name] = checker.struct(s)
+        kind, entry = checker.struct(s)
+        if kind == "incorrect" and (why := apart(header, files[s.at[0]])):
+            kind, entry = "unchecked", {"why": f"{why}: {'; '.join(entry['differences'])}"}
+        results[s.name] = kind, entry
 
     def covered(name: str, seen: tuple = ()) -> bool:
         """Every struct that holds it was compared, directly or as part of its own holders."""
@@ -1410,7 +1447,7 @@ def check(header: str, files: list[str], include, define, before, pairs: list[st
         if name in checker.chosen_enums:
             kind, entry = checker.enum(e)
             report[kind].append({"enum": name, **place(e.at), **entry})
-    for c, kind, more in values.constants(reader, ours):
+    for c, kind, more in values.constants(reader, ours, bound):
         report[kind].append({"constant": c.name, **place(c.at), **more})
     if not (report["correct"] or report["incorrect"] or report["unchecked"]):
         raise Failure(
