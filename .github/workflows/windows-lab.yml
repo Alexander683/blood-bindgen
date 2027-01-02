@@ -40,7 +40,8 @@ jobs:
           with tempfile.TemporaryDirectory() as td:
               p = pathlib.Path(td) / "x.hpp"
               p.write_text(CPP_CONSTANTS, encoding="utf-8")
-              r = Reader(str(p), std="c++20")
+              r = Reader(str(p), [], [], [], [], std="c++20")
+              r.parse()
               cflags = [*r.cflags, "-x", r.language]
               macros = {c.spelling: c for c in r.top if c.kind.name == "MACRO_DEFINITION" and c.location.file}
               theirs, exprs, why = values.cpp_names(r, cflags, list(CPP_VALUES), macros)
