@@ -102,7 +102,7 @@ In GitHub Actions, this checks the bindings on each push, and marks what is wron
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: DiegoCraft26/blood-bindgen@v1.0.2
+- uses: DiegoCraft26/blood-bindgen@v1.0.3
   with:
     header: native/shim.h  # or the .c or .cpp file
     bindings: src
@@ -130,7 +130,7 @@ machines of GitHub have.
 
 ```yaml
 - repo: https://github.com/DiegoCraft26/blood-bindgen
-  rev: v1.0.2
+  rev: v1.0.3
   hooks:
     - id: blood-bindgen-check
       args: [native/shim.h, src, -I, native]
