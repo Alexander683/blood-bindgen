@@ -1552,6 +1552,16 @@ def test_sections_without_titles():
     assert doxygen.translated(["@code", "@section errors", "@endcode"]) == ["```c", "@section errors", "```"]
 
 
+def test_empty_named_anchors():
+    anchor = '<a name="open"></a>'
+    assert doxygen.translated([f"{anchor}Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["First", "<A NAME='read'></A>", "Next"]) == ["First", "Next"]
+    assert doxygen.translated(['<a href="file.html">Read</a>']) == ["[Read](file.html)"]
+    literal = [f"`{anchor}`", "```html", anchor, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", anchor, "@endcode"]) == ["```c", anchor, "```"]
+
+
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
     assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
