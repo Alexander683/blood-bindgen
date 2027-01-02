@@ -16,7 +16,7 @@ blood-bindgen check mylib.h src/                                       # check t
 blood-bindgen generate mylib.h --name mylib --lib mylib -o mylib       # or generate them
 ```
 
-It needs clang and Python 3.11 or newer, on Linux or macOS. [More about installing](#install).
+It needs clang and Python 3.11 or newer, on Linux, macOS or Windows. [More about installing](#install).
 
 ## Bugs that it found
 
@@ -76,7 +76,7 @@ This GitHub Action marks what is wrong on its line:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: DiegoCraft26/blood-bindgen@v1.0.1
+- uses: DiegoCraft26/blood-bindgen@v1.0.2
   with:
     header: native/shim.h  # or the .c or .cpp file
     bindings: src
@@ -139,9 +139,9 @@ The counts depend on the version of the library. The programs in [examples](http
 
 ## Before you choose
 
-- It needs Linux (x86-64 or arm64) or macOS (arm64), Python 3.11 or newer, clang, and Blood 0.0.21 to 0.0.30.
+- It needs Linux (x86-64 or arm64), macOS (arm64) or Windows (x86-64), Python 3.11 or newer, clang, and Blood 0.0.21 to 0.0.30.
   With another Blood version, `verify` still runs, and says so if it fails.
-- C++, Intel Macs and Windows are not supported. Only `check` reads C++, for its `extern "C"` functions.
+- C++ and Intel Macs are not supported. Only `check` reads C++, for its `extern "C"` functions.
 - The result is an ordinary Blood package. Its signatures follow C: you may need C memory, `calloc` and `std.Unsafe`.
 - `verify` checks layouts and calls. It does not check who frees a pointer, or how long C keeps it.
 - `generate` leaves out variadic functions without `--variadic`, `static inline` ones without `--wrap`, and more.
@@ -161,6 +161,15 @@ python3 -m venv ~/.venvs/blood-bindgen
 ~/.venvs/blood-bindgen/bin/pip install blood-bindgen
 export PATH="$HOME/.venvs/blood-bindgen/bin:$HOME/.blood/bin:$PATH"
 ```
+
+On Windows (x86-64):
+
+```powershell
+winget install LLVM.LLVM
+pip install blood-bindgen    # or: uvx blood-bindgen check mylib.h src/
+```
+
+For `verify` on Windows, also unpack `blood-0.0.30-windows-x86_64.zip` from Blood's releases and add it to `PATH`.
 
 ## Reference
 

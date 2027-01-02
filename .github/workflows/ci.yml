@@ -86,6 +86,31 @@ jobs:
       - run: pip install '.[test]'
       - run: pytest -rs -n auto
 
+  windows:
+    # Runs on pushes to main, daily schedule, and manual release validation (keeps PR concurrency low).
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      BLOOD_VERSION: "0.0.30"
+    steps:
+      - *checkout
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install pinned Blood, checked against SHA256SUMS
+        shell: bash
+        run: |
+          curl -fsSLO "https://github.com/anomalyco/blood/releases/download/v${BLOOD_VERSION}/blood-${BLOOD_VERSION}-windows-x86_64.zip"
+          curl -fsSLO "https://github.com/anomalyco/blood/releases/download/v${BLOOD_VERSION}/SHA256SUMS.txt"
+          sha256sum -c --ignore-missing SHA256SUMS.txt
+          mkdir -p "$USERPROFILE/blood"
+          7z x -y -o"$(cygpath -w "$USERPROFILE/blood")" "blood-${BLOOD_VERSION}-windows-x86_64.zip" > /dev/null
+          cd "$USERPROFILE/blood" && cd "$(dirname "$(find . -name blood.exe | head -1)")" && pwd -W >> "$GITHUB_PATH"
+      - run: blood --version
+      - run: pip install '.[test]'
+      - run: pytest -rs -n auto
+
   latest-blood:
     # Early warning only: it never runs on a push or a pull request, so it blocks nothing. A failure must turn the
     # run red, or GitHub notifies nobody.

@@ -9,7 +9,7 @@ clear, ask there.
 - **It is kept for you for 3 hours**, and for longer with a draft pull request. You can also send the pull request directly.
 - **Your pull request is looked at when it arrives**, usually within the hour. If it lacks something small, it is completed
   here, with your commits, and merged. Your name goes in the [changelog](CHANGELOG.md).
-- Please ask for at most **4 issues at a time**, so that there are some for others.
+- Please ask for at most **8 issues at a time**, so that there are some for others.
 - You do not need Blood installed: the CI has it. Many fixes need only Python and clang.
 
 ## Before you open it
