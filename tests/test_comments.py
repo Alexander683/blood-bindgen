@@ -1650,3 +1650,13 @@ def test_html_dash_entities():
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_empty_named_anchors():
+    anchor = '<a name="open"></a>'
+    assert doxygen.translated([f"{anchor}Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["First", "<A NAME='read'></A>", "Next"]) == ["First", "Next"]
+    assert doxygen.translated(['<a href="file.html">Read</a>']) == ["[Read](file.html)"]
+    literal = [f"`{anchor}`", "```html", anchor, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", anchor, "@endcode"]) == ["```c", anchor, "```"]
