@@ -243,6 +243,7 @@ INLINE = [
         r"\{@link[ \t]+(#?[\w$][\w.#$]*(?:\([^(){}\n]*\))?)(?:[ \t]+([^{}\n]*))?\}|" + SPAN,
         lambda m: target(m) if m[1] else m[0],
     ),
+    (r"\{@summary[ \t]+([^{}\n]+)\}|" + SPAN, lambda m: m[1].strip() or m[0] if m[1] is not None else m[0]),
     (EMPHASIS, emphasis),
     (
         rf"(?i)<(?P<tag>del|s|strike)>((?:(?!{BLANK}|</?(?:del|s|strike)>)[^`{ASIDE}])+)</(?P=tag)>",
