@@ -2280,3 +2280,10 @@ def test_doxygen_c_equals():
     assert doxygen.translated(["Keep `@c mode=fast` literal."]) == ["Keep `@c mode=fast` literal."]
     assert doxygen.clean(["@code", "@c mode=fast", "@endcode"]) == "```c\n@c mode=fast\n```"
     assert doxygen.translated(["```c", "@c mode=fast", "```"]) == ["```c", "@c mode=fast", "```"]
+
+def test_doxygen_c_hyphen():
+    assert doxygen.translated(["A @c NULL-terminated list."]) == ["A `NULL-terminated` list."]
+    assert doxygen.translated(["Pass @c foo-bar-baz."]) == ["Pass `foo-bar-baz`."]
+    assert doxygen.translated(["Keep `@c NULL-terminated` literal."]) == ["Keep `@c NULL-terminated` literal."]
+    assert doxygen.clean(["@code", "@c NULL-terminated", "@endcode"]) == "```c\n@c NULL-terminated\n```"
+    assert doxygen.translated(["```c", "@c NULL-terminated", "```"]) == ["```c", "@c NULL-terminated", "```"]
