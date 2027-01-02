@@ -199,15 +199,16 @@ DROPPED = set(
     addindex addtogroup anchor bibliography callergraph callgraph category cite class collaborationgraph
     concept cond copybrief copydetails copydoc def defgroup dir directorygraph docbookinclude dontinclude doxyconfig
     else elseif emoji endcond endif endparblock enum example extends field file fileinfo final fn function groupgraph
-    headerfile hidecallergraph hidecallgraph hidecollaborationgraph hidedirectorygraph hideenumvalues hidegroupgraph
-    hideincludedbygraph hideincludegraph hideinheritancegraph hideinitializer hideinlinesource hiderefby hiderefs
-    htmlinclude idlexcept if ifnot implements include includedbygraph includedoc includegraph includelineno ingroup
-    inheritancegraph inheaderfile interface latexinclude license line lineinfo mainpage maninclude memberof module
-    name namespace newpage noop nosubgrouping overload override package page parblock private privatesection property
-    protected protectedsection protocol public publicsection pure qualifier raisevalue raisewarning record refitem
-    related relatedalso relates relatesalso requirement rtfinclude satisfies sealed showdate showenumvalues
+    header headerfile hidecallergraph hidecallgraph hidecollaborationgraph hidedirectorygraph hideenumvalues
+    hidegroupgraph hideincludedbygraph hideincludegraph hideinheritancegraph hideinitializer hideinlinesource hiderefby
+    hiderefs htmlinclude idlexcept if ifnot implements include includedbygraph includedoc includegraph includelineno
+    ingroup inheritancegraph inheaderfile interface latexinclude license line lineinfo mainpage maninclude memberof
+    module name namespace newpage noop nosubgrouping overload override package page parblock private privatesection
+    property protected protectedsection protocol public publicsection pure qualifier raisevalue raisewarning record
+    refitem related relatedalso relates relatesalso requirement rtfinclude satisfies sealed showdate showenumvalues
     showinitializer showinlinesource showrefby showrefs skip skipline snippet snippetdoc snippetlineno static struct
-    subpage tableofcontents test typedef union until var verbinclude verifies vhdlflow weakgroup xmlinclude xrefitem
+    subpage tableofcontents test typedef union until updated var verbinclude verifies vhdlflow weakgroup xmlinclude
+    xrefitem
     """.split()
 )
 REF = r"""[@\\](?:ref|subpage)\s+((?:::|\#)?\w+(?:(?:::|\#|\.|->)\w+)*(?:\(\))?)(?:[ \t]+"([^"\n]+(?:\n[^"\n]+)?)")?"""
@@ -271,8 +272,10 @@ NAMED_ENTITIES = {
     "equiv": "≡",
     "rarr": "->",
     "larr": "<-",
+    "harr": "<->",
     "rArr": "=>",
     "lArr": "<=",
+    "hArr": "<=>",
     "copy": "©",
     "reg": "®",
     "lsquo": "'",
