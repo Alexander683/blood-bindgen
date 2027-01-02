@@ -466,6 +466,21 @@ def translated_prose(lines: list[str]) -> list[str]:
     text = "\n".join(x for x in found if x is not None).replace(CUT, "-#")
     for pattern, write in INLINE:
         text = re.sub(pattern, write, text, flags=re.S)
+
     # Leave a blank line before a rule so it cannot underline the preceding text as a heading.
-    text = re.sub(r"(?i)[ \t]*<hr[ \t]*/?>[ \t]*", "\n\n---\n\n", text)
+    def rule(m: re.Match) -> str:
+        if m["ticks"]:
+            return m[0]
+        p = m["quote"].strip() if m["quote"] else ""
+        before = text[text.rfind("\n", 0, m.start()) + 1 : m.start()].lstrip()
+        if not p and re.match(r">|[-*+](\s|$)|\d+[.)](\s|$)", before):
+            return m[0]
+        return f"{p}\n{p} ---\n{p}" if p else "\n\n---\n\n"
+
+    text = re.sub(
+        rf"{SPAN}|^(?P<quote>[ \t]*(?:>[ \t]*)+)[ \t]*<hr[ \t]*/?>[ \t]*$|[ \t]*<hr[ \t]*/?>[ \t]*",
+        rule,
+        text,
+        flags=re.S | re.M | re.I,
+    )
     return text.split("\n")

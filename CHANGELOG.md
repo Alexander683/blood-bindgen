@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HTML horizontal rules become Markdown dividers with surrounding blank lines (by @pxlxn).
 ## 1.0.2 (released 2027-01-01)
 
 - Official Windows (x86-64) support for `check`, `generate` and `verify`: LLP64 `long`/`off_t`/`wchar_t` sizes, Win64 ABI bool/struct rules, MSVC C++ constant evaluation, CRLF macro continuations, UTF-8 I/O, and `windows-2025` CI coverage (2,212 tests passing with Blood 0.0.30).
@@ -16,7 +17,6 @@
 - Javadoc links such as `{@link io_close}` now show the target as inline code or the supplied label in doc comments (by @rishikrrontala-bot).
 - Doxygen `@retval` drops the dash between a return value and its description, as in `@retval 0 - on success` (by @JoelObinnaEze).
 - Parameter names keep their array suffix in doc comments, including `out[]` and `out[4]` (by @pxlxn).
-- HTML horizontal rules become Markdown dividers with surrounding blank lines.
 - HTML `&mdash;` and `&ndash;` entities now render as `-` in doc comments (by @JoelObinnaEze).
 - A struct that ends in another one with a zero-length array is no longer lent as a copy, and `--wrap` leaves out the structs and
   unions that clang and GCC pass in different ways.

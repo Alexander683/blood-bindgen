@@ -1797,3 +1797,9 @@ def test_presentational_html_in_prose():
     assert doxygen.translated(['<code><span class="x">file</span></code>']) == ['`<span class="x">file</span>`']
     assert doxygen.translated(["<code>users' &lt;span&gt;</code>"]) == ["`users' <span>`"]
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+
+
+def test_html_horizontal_rules_do_not_split_code_or_quotes():
+    assert doxygen.translated(["<tt><hr></tt>"]) == ["`<hr>`"]
+    assert doxygen.translated(["<code>&lt;hr&gt;</code>"]) == ["`<hr>`"]
+    assert doxygen.translated(["> One.", "> <hr>", "> Two."]) == ["> One.", ">", "> ---", ">", "> Two."]
