@@ -1393,7 +1393,7 @@ def test_html_beside_other_marks(source, expected):
 
 def test_html_lists_with_optional_end_tags():
     assert doxygen.translated(["<ul>", "<li>one</li>", "<li>two", "</ul>"]) == ["- one", "- two"]
-    assert doxygen.translated(["<ol><li>one<li> two</li></ol>"]) == ["- one", "- two"]
+    assert doxygen.translated(["<ol><li>one<li> two</li></ol>"]) == ["1. one", "1. two"]
     assert doxygen.translated(["before<li>one</li>after"]) == ["before", "- one", "after"]
     literal = "<li>one</li>"
     assert doxygen.translated(["`<li>`", "```html", literal, "```"]) == ["`<li>`", "```html", literal, "```"]
@@ -1788,3 +1788,16 @@ def test_presentational_html_in_prose():
     assert doxygen.translated(['<code><span class="x">file</span></code>']) == ['`<span class="x">file</span>`']
     assert doxygen.translated(["<code>users' &lt;span&gt;</code>"]) == ["`users' <span>`"]
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+
+
+def test_html_ordered_lists():
+    line = "<ol><li>Open it.</li><li>Read it.</li></ol>"
+    assert doxygen.translated([line]) == ["1. Open it.", "1. Read it."]
+    assert doxygen.translated(["<OL>", "<LI>First</LI>", "<LI>Second</LI>", "</OL>"]) == [
+        "1. First",
+        "1. Second",
+    ]
+    assert doxygen.translated(["<ul><li>a<ol><li>b</li></ol></li><li>c</li></ul>"]) == ["- a", "1. b", "- c"]
+    literal = [f"`{line}`", "```html", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
