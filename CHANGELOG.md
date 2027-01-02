@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Doxygen `@arg` items render as Markdown list items in doc comments (by @jaxels1).
+- Doc comments now render `&nbsp;` as a space and `&hellip;` as three dots (by @TPOALOS).
 - Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
 - Doxygen headings without a title use the section name (by @pxlxn).
 - Empty HTML named anchors no longer appear in translated prose (by @pxlxn).
@@ -13,8 +14,8 @@
 - Javadoc `{@value ...}` tags now render as inline code spans in doc comments (by @Sinchu-xD).
 - Doxygen `@code {.cpp}` now opens a C++ code fence instead of including `{.cpp}` as a line of code (by @PARKBTC123).
 - Doc comments now render inline `@subpage` references like `@ref` in lists and prose (by @mmelika).
-
 - Javadoc `{@linkplain io_close close}` now shows its label as plain text in doc comments, and the target without code formatting when no label is given (by @gravion-ux).
+
 ## 1.0.2 (released 2027-01-01)
 
 - Official Windows (x86-64) support for `check`, `generate` and `verify`: LLP64 `long`/`off_t`/`wchar_t` sizes, Win64 ABI bool/struct rules, MSVC C++ constant evaluation, CRLF macro continuations, UTF-8 I/O, and `windows-2025` CI coverage (2,212 tests passing with Blood 0.0.30).

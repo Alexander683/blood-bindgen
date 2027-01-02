@@ -16,6 +16,8 @@ RULE = re.compile(r"[-=*#~_+/\\ ]{3,}")
 
 # They stand for what was cut, and for what was set aside. `printable` leaves neither in a comment.
 CUT, ASIDE = "\x01", "\x00"
+# An ampersand that a backslash escaped. `printable` leaves it out of a comment too, so it stands for one only.
+ESCAPED_AMP = "\x02"
 # The mark of a command. It is not inside a word, such as an email address, but it may follow a line break (`\\n`).
 AT = r"(?:(?<!\w)|(?<=[@\\]n))[@\\]"
 BLANK = r"\n[ \t]*\n"
@@ -208,6 +210,7 @@ def emphasis(m: re.Match) -> str:
     return f"{mark}{re.sub(EMPHASIS, emphasis, words)}{mark}"
 
 
+NAMED_ENTITIES = {"quot": '"', "amp": "&", "mdash": "-", "ndash": "-", "nbsp": " ", "hellip": "..."}
 NUMERIC_ENTITY = r"&#(?:[0-9]+|[xX][0-9a-fA-F]+);"
 
 
@@ -224,7 +227,7 @@ def numeric_entity(m: re.Match, *, angle: bool = False) -> str:
 
 
 def entities(text: str, *, angle: bool = True) -> str:
-    named = {"quot": '"', "amp": "&", "mdash": "-", "ndash": "-", **({"lt": "<", "gt": ">"} if angle else {})}
+    named = {**NAMED_ENTITIES, "lt": "<", "gt": ">"} if angle else NAMED_ENTITIES
     return re.sub(
         rf"&({'|'.join(named)});|{NUMERIC_ENTITY}",
         lambda m: named[m[1]] if m[1] else numeric_entity(m, angle=angle),
@@ -251,12 +254,12 @@ INLINE = [
         rf"|(?<![\\\w%])%(?P<plain>[A-Za-z_]\w*)",
         lambda m: m["plain"] or m[0],
     ),
-    (r"\\(--|::|[%#&$\x22.=])", r"\1"),
+    (r"\\(--|::|[%#&$\x22.=])", lambda m: ESCAPED_AMP if m[1] == "&" else m[1]),
     # Not around a code span, nor over a blank line.
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:center|small|span){HTML_ATTRIBUTES}>)|&(?:quot|amp|mdash|ndash);",
+        rf"|(?i:</?(?:center|small|span){HTML_ATTRIBUTES}>)|&(?:{'|'.join(NAMED_ENTITIES)});",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else entities(m[0], angle=False),
     ),
     (
@@ -490,4 +493,4 @@ def translated_prose(lines: list[str]) -> list[str]:
     text = "\n".join(x for x in found if x is not None).replace(CUT, "-#")
     for pattern, write in INLINE:
         text = re.sub(pattern, write, text, flags=re.S)
-    return text.split("\n")
+    return text.replace(ESCAPED_AMP, "&").split("\n")
