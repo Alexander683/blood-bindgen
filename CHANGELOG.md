@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen `@retval` descriptions on the following line now appear beside the return value (by @pravint2006).
 - Doc comments now render HTML `&deg;` and `&micro;` entities as `°` and `µ` in generated documentation (by @ChandanSha-bit).
 - Javadoc `{@systemProperty ...}` tags now render as inline code spans in doc comments (by @PolishLithuanianCommonwealth).
 - DocBook `<replaceable>` tags now render as inline code in doc comments (by @PolishLithuanianCommonwealth).

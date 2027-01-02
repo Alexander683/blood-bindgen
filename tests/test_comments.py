@@ -2507,3 +2507,26 @@ def test_html_blockquote_dl_and_docbook_para():
     assert doxygen.translated(["<para>", "It resets the port.", "</para>"]) == ["It resets the port."]
     literal = ["`<blockquote>x</blockquote>`", "`<dl><dt>A</dt><dd>B</dd></dl>`", "`<para>x</para>`"]
     assert doxygen.translated(literal) == literal
+
+
+def test_retval_next_line():
+    assert doxygen.translated(["@retval 0", "On success."]) == ["Returns `0`: On success."]
+    assert doxygen.translated([r"\retval -1:", "    On error.", "Check errno."]) == [
+        "Returns `-1`: On error.",
+        "Check errno.",
+    ]
+    assert doxygen.translated(["@retval NULL", "@retval 1", "", "More."]) == [
+        "Returns `NULL`",
+        "Returns `1`",
+        "",
+        "More.",
+    ]
+    literal = ["`@retval 0`", "```", "@retval 0", "On success.", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@retval 0", "@code", "@retval 1", "On error.", "@endcode"]) == [
+        "Returns `0`",
+        "```c",
+        "@retval 1",
+        "On error.",
+        "```",
+    ]
