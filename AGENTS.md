@@ -7,7 +7,8 @@
    "LINE"` for a doc comment, `blood-bindgen generate FILE.h` for a header.
 3. Write the test that fails, then the smallest fix. A value or type that cannot be computed for sure stays
    `unchecked` or left out: never guess.
-4. Add one line to `CHANGELOG.md` under `## Unreleased`: what a user will notice.
+4. Leave `CHANGELOG.md` as it is: your line, with your name, is added when the pull request is merged. So two pull
+   requests never collide there. Say in the description what a user will notice.
 5. Run `python tools/preflight.py` until it says `Ready`.
 6. One issue per pull request, with `Closes #N`. Do not add dependencies, new imports or changes under `.github/`
    unless the issue asks: a person has to read those by hand.
