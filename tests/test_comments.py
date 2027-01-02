@@ -1643,6 +1643,16 @@ def test_html_numeric_entities():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
+def test_return_dash_separator():
+    line = "@return - the size"
+    assert doxygen.translated([line]) == ["Returns: the size"]
+    assert doxygen.translated([r"\returns - the size", "@result: - the size"]) == ["Returns: the size"] * 2
+    assert doxygen.translated(["@return -1 on error", "@return -"]) == ["Returns: -1 on error", "Returns: -"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_retval_dash_separator():
     line = "@retval 0 - on success"
     assert doxygen.translated([line]) == ["Returns `0`: on success"]
