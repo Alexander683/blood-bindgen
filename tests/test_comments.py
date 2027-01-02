@@ -2347,6 +2347,9 @@ def test_mark_and_font_html_in_prose():
     line = '<mark>Important</mark> <font color="red">value</font>.'
     assert doxygen.translated([line]) == ["Important value."]
     assert doxygen.translated(["<FONT SIZE=2><b>Stop</b></FONT>"]) == ["**Stop**"]
+    assert doxygen.translated(["<div>Block text.</div>"]) == ["Block text."]
+    assert doxygen.translated(["super<wbr>long"]) == ["superlong"]
+    assert doxygen.translated(["`<div>raw</div>`"]) == ["`<div>raw</div>`"]
     assert doxygen.translated(["<bdi>user</bdi>"]) == ["user"]
     assert doxygen.translated(['<bdo dir="rtl">text</bdo>']) == ["text"]
     assert doxygen.translated(["`<bdi>raw</bdi>`"]) == ["`<bdi>raw</bdi>`"]
