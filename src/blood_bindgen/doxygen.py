@@ -255,6 +255,7 @@ DROPPED = set(
     groupgraph
     header
     headerfile
+    hidden
     hidecallergraph
     hidecallgraph
     hidecollaborationgraph
