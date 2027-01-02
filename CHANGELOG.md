@@ -6,6 +6,7 @@
 - Doxygen headings without a title use the section name (by @pxlxn).
 - Empty HTML named anchors no longer appear in translated prose (by @pxlxn).
 - Doxygen `@brief:` and `@short:` now keep just the summary text, as they do without the colon (by @TPOALOS).
+- Doxygen titles such as `@note` followed directly by an inline command like `@c` now keep a space after the title (by @nikhiljangid120).
 - Doxygen `%Word` link-suppression markers now drop the leading `%` in doc comments (by @JoelObinnaEze).
 ## 1.0.2 (released 2027-01-01)
 
