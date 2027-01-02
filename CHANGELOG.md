@@ -4,6 +4,7 @@
 
 ## 1.0.3 (released 2027-01-02)
 
+- Doc comments now render HTML `&rArr;` and `&lArr;` double arrow entities as `=>` and `<=` in generated documentation (by @ChandanSha-bit).
 - Doxygen `@arg` items render as Markdown list items in doc comments (by @jaxels1).
 - Doc comments now render `&nbsp;` as a space and `&hellip;` as three dots (by @TPOALOS).
 - Javadoc `{@index buffer size}` now reads as `buffer size` in generated documentation (by @Fl3xiGamer).
