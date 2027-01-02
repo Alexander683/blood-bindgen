@@ -8,7 +8,9 @@ clear, ask there.
 
 - **It is kept for you for 3 hours**, and for longer with a draft pull request. You can also send the pull request directly.
 - **Your pull request is looked at when it arrives**, usually within the hour. If it lacks something small, it is completed
-  here, with your commits, and merged. Your name goes in the [changelog](CHANGELOG.md).
+  here, with your commits, and merged. Your name goes in the [changelog](CHANGELOG.md): you do not have to edit it.
+- **Several ready pull requests go in together**, in one batch. GitHub shows yours as merged, with your commits. If it
+  says that yours conflicts with `main`, you can leave it: that is solved here.
 - Please ask for at most **8 issues at a time**, so that there are some for others.
 - You do not need Blood installed: the CI has it. Many fixes need only Python and clang.
 
@@ -18,8 +20,8 @@ clear, ask there.
 python tools/preflight.py
 ```
 
-It runs what the CI runs, and also says if your test passes without your change, if the `CHANGELOG.md` line is
-missing and what a person would have to read by hand. `--quick` runs only the tests that you changed.
+It runs what the CI runs, and also says if your test passes without your change and what a person would have to read by
+hand. `--quick` runs only the tests that you changed.
 
 To reproduce a case in one command:
 
