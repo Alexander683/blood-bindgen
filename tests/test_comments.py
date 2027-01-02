@@ -2885,3 +2885,11 @@ def test_doxygen_c_leading_tilde_destructor():
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
     assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_docbook_structfield_and_database_tags():
+    line = "Reads <structfield>len</structfield> from <database>main</database>."
+    assert doxygen.translated([line]) == ["Reads `len` from `main`."]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
