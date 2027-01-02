@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Empty HTML anchors such as `<a id="open"></a>` are now omitted from doc comments (by @priyanshuarc).
+
 ## 1.0.3 (released 2027-01-02)
 
 - Doxygen `@arg` items render as Markdown list items in doc comments (by @jaxels1).
