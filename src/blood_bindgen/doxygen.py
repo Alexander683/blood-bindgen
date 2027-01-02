@@ -367,8 +367,8 @@ INLINE = [
     (r"\{@summary[ \t]+([^{}\n]+)\}|" + SPAN, lambda m: m[1].strip() or m[0] if m[1] is not None else m[0]),
     (EMPHASIS, emphasis),
     (
-        rf"{SPAN}|(?i:<(?P<title>note|warning){HTML_ATTRIBUTES}>"
-        r"(?P<body>(?:(?!</?(?:note|warning)\b).)*)</(?P=title)\s*>)",
+        rf"{SPAN}|(?i:<(?P<title>caution|important|note|tip|warning){HTML_ATTRIBUTES}>"
+        r"(?P<body>(?:(?!</?(?:caution|important|note|tip|warning)\b).)*)</(?P=title)\s*>)",
         lambda m: f"{m['title'].capitalize()}: {m['body'].strip()}".rstrip() if m["title"] else m[0],
     ),
     (
