@@ -2498,3 +2498,18 @@ def test_html_blockquote_dl_and_docbook_para():
     assert doxygen.translated(["<para>", "It resets the port.", "</para>"]) == ["It resets the port."]
     literal = ["`<blockquote>x</blockquote>`", "`<dl><dt>A</dt><dd>B</dd></dl>`", "`<para>x</para>`"]
     assert doxygen.translated(literal) == literal
+
+
+def test_doxygen_param_pointer_arrow():
+    assert doxygen.translated(["@param ctx->fd The file descriptor."]) == ["`ctx->fd`: The file descriptor."]
+    assert doxygen.translated(["@param ctx->nested->id Identifier."]) == ["`ctx->nested->id`: Identifier."]
+    literal = [
+        "`@param ctx->fd The file descriptor.`",
+        "```c",
+        "@param ctx->fd The file descriptor.",
+        "```",
+    ]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "@param ctx->fd The file descriptor.", "@endcode"]) == (
+        "```c\n@param ctx->fd The file descriptor.\n```"
+    )
