@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Doxygen inline formulas with `@f(` and `@f)` (or `\f(` and `\f)`) now become Markdown code spans in doc comments (by @loaff123).
+- Doc comments now translate `\::` and `\|` in prose, keeping escaped pipes in Markdown table rows.
 - A struct that ends in another one with a zero-length array is no longer lent as a copy, and `--wrap` leaves out the structs and
   unions that clang and GCC pass in different ways.
 - `check` leaves `unchecked`, with the reason, what it cannot compare fairly: a constant that only shares its name with one of an

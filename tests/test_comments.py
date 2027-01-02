@@ -1273,10 +1273,27 @@ def test_each_command_has_one_meaning():
 
 def test_other_doxygen_escapes_in_prose():
     assert doxygen.translated([r"\&x \$HOME \"a\" \. \= \--"]) == ['&x $HOME "a" . = --']
-    # Markdown needs these escapes to avoid an HTML tag, a quote or a table cell.
-    assert doxygen.translated([r"\<T\> \|", r"\> text"]) == [r"\<T\> \|", r"\> text"]
+    # Markdown needs these escapes to avoid an HTML tag or a quote.
+    assert doxygen.translated([r"\<T\>", r"\> text"]) == [r"\<T\>", r"\> text"]
     assert doxygen.translated([r"`\&x`", "```c", r"\$HOME", "```"]) == [r"`\&x`", "```c", r"\$HOME", "```"]
     assert doxygen.clean(["@code", r"\&x", "@endcode"]) == "```c\n\\&x\n```"
+
+
+def test_scope_and_pipe_escapes_in_prose():
+    line = r"Use a\::b or x \| y."
+    assert doxygen.translated([line]) == ["Use a::b or x | y."]
+    assert doxygen.translated([r"\: \:: \| \|"]) == [r"\: :: | |"]
+    assert doxygen.translated([r"\\:: \\|"]) == [r"\\:: \\|"]
+    assert doxygen.translated(["`" + line + "`", "@code", line, "@endcode"]) == ["`" + line + "`", "```c", line, "```"]
+    fence = ["```", line, "```"]
+    assert doxygen.translated(fence) == fence
+
+
+def test_escaped_pipes_do_not_split_markdown_table_cells():
+    table = [r"Name | x \| y", "--- | ---", r"a | b \| c"]
+    prose = r"Use x | y and a \| b."
+    expected = "Use x | y and a | b."
+    assert doxygen.translated([prose, "", *table, "", prose]) == [expected, "", *table, "", expected]
 
 
 def test_doxygen_percent_and_hash_escapes():
