@@ -2316,6 +2316,10 @@ def test_mark_and_font_html_in_prose():
     assert doxygen.translated(["<bdi>user</bdi>"]) == ["user"]
     assert doxygen.translated(['<bdo dir="rtl">text</bdo>']) == ["text"]
     assert doxygen.translated(["`<bdi>raw</bdi>`"]) == ["`<bdi>raw</bdi>`"]
+    assert doxygen.translated(["<tip>Try this.</tip>"]) == ["Tip: Try this."]
+    assert doxygen.translated(["<important>Keep this.</important>"]) == ["Important: Keep this."]
+    assert doxygen.translated(["<caution>Watch out.</caution>"]) == ["Caution: Watch out."]
+    assert doxygen.translated(["`<tip>raw</tip>`"]) == ["`<tip>raw</tip>`"]
     # Code stays as it is, and so does a name that only starts like a tag.
     for start, end in [("@code", "@endcode"), ("```", "```")]:
         assert line in doxygen.translated([start, line, end])
