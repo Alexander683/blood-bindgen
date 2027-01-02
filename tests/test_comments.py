@@ -1140,6 +1140,18 @@ def test_translated_prose_drops_qualifier_raisevalue_vhdlflow():
     ]
 
 
+def test_headerdoc_metadata():
+    tags = ["@header io.h", "@updated 2026-01-01"]
+    text = "Opens the file."
+    assert doxygen.translated([*tags, text]) == [text]
+    code_spans = [f"`{tags[0]}` and `{tags[1]}`."]
+    assert doxygen.translated(code_spans) == code_spans
+    fenced = ["```", *tags, "```"]
+    assert doxygen.translated(fenced) == fenced
+    code_block = ["@code", *tags, "@endcode"]
+    assert doxygen.translated(code_block) == ["```c", *tags, "```"]
+
+
 def test_raisewarning_dropped_but_kept_in_code():
     warning = "@raisewarning The text of a warning."
     assert doxygen.translated(["Reads the file.", "", warning]) == ["Reads the file.", ""]
@@ -1735,6 +1747,23 @@ def test_html_math_entities():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
+def test_html_double_arrow_entities():
+    line = "A &rArr; B &lArr; C"
+    assert doxygen.translated([line]) == ["A => B <= C"]
+    assert doxygen.translated([f"<code>{line}</code>"]) == ["`A => B <= C`"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_html_bidirectional_arrow_entities():
+    line = "A &harr; B and C &hArr; D"
+    assert doxygen.translated([line]) == ["A <-> B and C <=> D"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
     assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
@@ -2078,6 +2107,15 @@ def test_presentational_html_in_prose():
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
 
 
+def test_time_and_data_tags_keep_only_their_text():
+    line = 'Updated <time datetime="2027-01-01">today</time> with <data value="4">four</data> items.'
+    assert doxygen.translated([line]) == ["Updated today with four items."]
+    for start, end in [("@code", "@endcode"), ("```", "```")]:
+        assert line in doxygen.translated([start, line, end])
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated([f"<code>{line}</code>"]) == [f"`{line}`"]
+
+
 def test_doxygen_c_array_index():
     assert doxygen.translated(["Reads @c argv[1] only."]) == ["Reads `argv[1]` only."]
     assert doxygen.translated(["Reads @c buf[i][0]."]) == ["Reads `buf[i][0]`."]
@@ -2275,6 +2313,16 @@ def test_mark_and_font_html_in_prose():
     line = '<mark>Important</mark> <font color="red">value</font>.'
     assert doxygen.translated([line]) == ["Important value."]
     assert doxygen.translated(["<FONT SIZE=2><b>Stop</b></FONT>"]) == ["**Stop**"]
+    assert doxygen.translated(["<bdi>user</bdi>"]) == ["user"]
+    assert doxygen.translated(['<bdo dir="rtl">text</bdo>']) == ["text"]
+    assert doxygen.translated(["`<bdi>raw</bdi>`"]) == ["`<bdi>raw</bdi>`"]
+    assert doxygen.translated(["<tip>Try this.</tip>"]) == ["Tip: Try this."]
+    assert doxygen.translated(["<important>Keep this.</important>"]) == ["Important: Keep this."]
+    assert doxygen.translated(["<caution>Watch out.</caution>"]) == ["Caution: Watch out."]
+    assert doxygen.translated(["`<tip>raw</tip>`"]) == ["`<tip>raw</tip>`"]
+    assert doxygen.translated(["<section>Opens the file.</section>"]) == ["Opens the file."]
+    assert doxygen.translated(["<article>Body text.</article>"]) == ["Body text."]
+    assert doxygen.translated(["`<section>raw</section>`"]) == ["`<section>raw</section>`"]
     # Code stays as it is, and so does a name that only starts like a tag.
     for start, end in [("@code", "@endcode"), ("```", "```")]:
         assert line in doxygen.translated([start, line, end])

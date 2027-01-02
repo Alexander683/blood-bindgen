@@ -1,7 +1,18 @@
 # Changelog
 
 ## Unreleased
+
 - Doc comments now render &laquo; and &raquo; as « and » (by @vraj537).
+
+
+- `translated()` now turns XML `<tip>`, `<important>` and `<caution>` callout tags into `Tip:`, `Important:` and `Caution:` text (by @nikhiljangid120).
+- Doc comments now render `&harr;` and `&hArr;` as `<->` and `<=>` outside code spans and blocks (by @77sorryz).
+- Doc comments now render HTML `&rArr;` and `&lArr;` double arrow entities as `=>` and `<=` in generated documentation (by @ChandanSha-bit).
+- Finish a pull request (by @nikhiljangid120).
+- Drop HeaderDoc `@header` and `@updated` metadata command lines when translating doc comments (by @Kswami3).
+## 1.0.3 (released 2027-01-02)
+
+
 - Doxygen `@arg` items render as Markdown list items in doc comments (by @jaxels1).
 - Doc comments now render `&nbsp;` as a space and `&hellip;` as three dots (by @TPOALOS).
 - Javadoc `{@index buffer size}` now reads as `buffer size` in generated documentation (by @Fl3xiGamer).
@@ -9,6 +20,7 @@
 - Doxygen commands are matched regardless of case, so capitalized `@Throws` and `@Exception` become `Throws:` like their lowercase forms.
 - Doxygen `@c` (and `@a`, `@p`) now keeps slash-separated words such as `dir/file` together (by @JoelObinnaEze).
 - Doxygen `@c` (and `@a`, `@p`) now accepts a leading `::`, as in `@c ::open` (by @JoelObinnaEze).
+- Doc comments keep only the text of HTML `<time>` and `<data>` tags, as they do for `<span>` and `<small>` (by @AmiNilay).
 - Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
 - Doxygen headings without a title use the section name (by @pxlxn).
 - Empty HTML named anchors no longer appear in translated prose (by @pxlxn).
@@ -43,7 +55,6 @@
 - HTML `<u>` and `<ins>` tags are stripped to plain text in doc comments (by @jaxels1).
 - HTML `&apos;` entity is decoded to `'` in doc comments (by @nikhiljangid120).
 - Doxygen `@c`, `@a` and `@p` now keep `=` and internal `-` inside code spans such as `mode=fast` and `NULL-terminated` (by @nikhiljangid120).
-
 - Qt `\inheaderfile` metadata is omitted from generated doc comments, while code examples are preserved.
 - Doc comments now render DocBook `<literal>`, `<function>`, `<parameter>`, `<type>`, `<filename>`, `<command>`, `<classname>`, `<structname>` and HTML `<var>` as inline code, `<emphasis>` and `<firstterm>` as italics, and `<para>` as paragraph breaks.
 - Doc comments now strip HTML `<dfn>`, `<big>` and `<abbr>` tags, translate `<blockquote>` to `>`, `<sup>`/`<sub>` to `^`/`_`, and `<dl>`/`<dt>`/`<dd>` to Markdown lists.
