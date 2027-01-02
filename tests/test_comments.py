@@ -1507,6 +1507,15 @@ def test_keyboard_and_sample_output():
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
 
 
+def test_docbook_returnvalue_and_errorcode():
+    text = "Returns <returnvalue>-1</returnvalue> with <errorcode>EINVAL</errorcode>."
+    assert doxygen.translated([text]) == ["Returns `-1` with `EINVAL`."]
+    literal = [f"`{text}`", "```xml", text, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
+    assert doxygen.translated(["<returnvalue>one two</returnvalue>"]) == ["`one two`"]
+
+
 def test_docbook_constant_and_varname():
     text = "Returns <constant>EOF</constant> in <varname>err</varname>."
     assert doxygen.translated([text]) == ["Returns `EOF` in `err`."]
@@ -2433,6 +2442,11 @@ def test_mark_and_font_html_in_prose():
     assert doxygen.translated(["<div>Block text.</div>"]) == ["Block text."]
     assert doxygen.translated(["super<wbr>long"]) == ["superlong"]
     assert doxygen.translated(["`<div>raw</div>`"]) == ["`<div>raw</div>`"]
+    assert doxygen.translated(["m&sup2; m&sup3;"]) == ["m² m³"]
+    assert doxygen.translated(["`&sup2;`"]) == ["`&sup2;`"]
+    assert doxygen.translated(["<nav>Menu</nav>"]) == ["Menu"]
+    assert doxygen.translated(["<address>Jaipur</address>"]) == ["Jaipur"]
+    assert doxygen.translated(["`<nav>raw</nav>`"]) == ["`<nav>raw</nav>`"]
     assert doxygen.translated(["<bdi>user</bdi>"]) == ["user"]
     assert doxygen.translated(['<bdo dir="rtl">text</bdo>']) == ["text"]
     assert doxygen.translated(["`<bdi>raw</bdi>`"]) == ["`<bdi>raw</bdi>`"]
@@ -2704,3 +2718,31 @@ def test_javadoc_hidden_tag():
     assert doxygen.translated(["`@hidden`"]) == ["`@hidden`"]
     assert doxygen.translated(["```", "@hidden", "```"]) == ["```", "@hidden", "```"]
     assert doxygen.translated(["@code", "@hidden", "@endcode"]) == ["```c", "@hidden", "```"]
+
+
+def test_html_middot_and_bull_entities():
+    line = "a &middot; b &bull; c"
+    assert doxygen.translated([line]) == ["a · b • c"]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_doxygen_c_leading_dot():
+    assert doxygen.translated(["Reads @c .env from cwd."]) == ["Reads `.env` from cwd."]
+    assert doxygen.translated(["Parses @p .json and @c .conf files."]) == ["Parses `.json` and `.conf` files."]
+    literal = [
+        "`Reads @c .env from cwd.`",
+        "```c",
+        "Reads @c .env from cwd.",
+        "```",
+    ]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "Reads @c .env from cwd.", "@endcode"]) == ("```c\nReads @c .env from cwd.\n```")
+
+
+def test_javadoc_inherit_doc_and_doc_root_tags():
+    assert doxygen.translated(["{@inheritDoc}See {@docRoot}/index.html."]) == ["See /index.html."]
+    for tag in ("{@inheritDoc}", "{@docRoot}"):
+        lines = [f"`{tag}`", "```", tag, "```", "@code", tag, "@endcode"]
+        assert doxygen.translated(lines) == [f"`{tag}`", "```", tag, "```", "```c", tag, "```"]

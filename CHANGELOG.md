@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Javadoc inheritDoc and docRoot tags are no longer copied verbatim into generated documentation.
+- C comments with DocBook returnvalue or errorcode tags now render their contents as inline code.
+- Doxygen `@c/@p/@a` keep leading dots such as .env in code spans (by @omkhade75).
+- Strip HTML `<nav>` and `<address>` layout tags (by @nikhiljangid120).
+- Doxygen comments now render the HTML superscript entities &sup2; and &sup3; as ² and ³, while code stays unchanged (by @nikhiljangid120).
+- Doc comments now render HTML `&middot;` and `&bull;` entities as `·` and `•` in generated documentation (by @Alexander683).
 - Doc comments now break lines at `<br>` tags with attributes, while code spans, fences and `@code` blocks stay unchanged (by @mydraa).
 - Drop QDoc `\inmodule` metadata commands from prose in doc comments (by @Kswami3).
 - Drop Javadoc `@hidden` metadata lines when translating doc comments (by @Alexander683).

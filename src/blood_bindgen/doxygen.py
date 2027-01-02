@@ -85,6 +85,8 @@ CODE_TAGS = (
     "samp",
     "constant",
     "varname",
+    "returnvalue",
+    "errorcode",
     "envar",
     "option",
     "var",
@@ -106,6 +108,7 @@ CODE_TAG = "|".join(CODE_TAGS)
 # Only their text stays. One per line, here and above: two people who add one each do not collide.
 PLAIN_TAGS = (
     "abbr",
+    "address",
     "article",
     "aside",
     "bdi",
@@ -122,6 +125,7 @@ PLAIN_TAGS = (
     "footer",
     "header",
     "mark",
+    "nav",
     "section",
     "small",
     "span",
@@ -425,6 +429,8 @@ NAMED_ENTITIES = {
     "hellip": "...",
     "laquo": "«",
     "raquo": "»",
+    "middot": "·",
+    "bull": "•",
     "times": "×",
     "divide": "÷",
     "plusmn": "±",
@@ -441,9 +447,10 @@ NAMED_ENTITIES = {
     "sum": "∑",
     "uarr": "↑",
     "darr": "↓",
+    "sup2": "²",
+    "sup3": "³",
     "trade": "™",
     "sect": "§",
-    "middot": "·",
     "rarr": "->",
     "larr": "<-",
     "harr": "<->",
@@ -475,7 +482,7 @@ def numeric_entity(m: re.Match, *, angle: bool = False) -> str:
 def entities(text: str, *, angle: bool = True) -> str:
     named = {**NAMED_ENTITIES, "lt": "<", "gt": ">"} if angle else NAMED_ENTITIES
     return re.sub(
-        rf"&([A-Za-z]+);|{NUMERIC_ENTITY}",
+        rf"&([A-Za-z0-9]+);|{NUMERIC_ENTITY}",
         lambda m: named.get(m[1], m[0]) if m[1] else numeric_entity(m, angle=angle),
         text,
     )
@@ -501,7 +508,7 @@ INLINE = [
     ),
     (
         r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'"
-        r"|(?:[-#]|\*{1,2}|::|&(?!lt;|gt;|amp;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;))?\w+(?:(?:::|\.|->|/|=|-)\w+|\[\w*\])*(?:\(\))?)",
+        r"|(?:[-#.]|\*{1,2}|::|&(?!lt;|gt;|amp;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;))?\w+(?:(?:::|\.|->|/|=|-)\w+|\[\w*\])*(?:\(\))?)",
         r"`\1`",
     ),
     (r"(?<!\w)[@\\]b (\w+(?:-\w+)*)", r"**\1**"),
@@ -525,7 +532,7 @@ INLINE = [
     (
         rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:{PLAIN_TAG}){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z]+);",
+        rf"|(?i:</?(?:{PLAIN_TAG}){HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z0-9]+);",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else NAMED_ENTITIES.get(m["ent"], m[0]),
     ),
     (
@@ -538,6 +545,7 @@ INLINE = [
     ),
     (r"\{@index[ \t]+([^\s{}`][^{}\n`]*)\}|" + SPAN, lambda m: m[1].rstrip() if m[1] else m[0]),
     (r"\{@summary[ \t]+([^{}\n]+)\}|" + SPAN, lambda m: m[1].strip() or m[0] if m[1] is not None else m[0]),
+    (r"\{@(?:inheritDoc|docRoot)\}|" + SPAN, lambda m: m[0] if m["ticks"] else ""),
     (EMPHASIS, emphasis),
     (
         rf"{SPAN}|(?i:<(?P<title>caution|important|note|tip|warning){HTML_ATTRIBUTES}>"
