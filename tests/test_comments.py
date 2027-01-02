@@ -1456,6 +1456,16 @@ def test_docbook_constant_and_varname():
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
 
 
+def test_docbook_replaceable_tag():
+    line = "Pass <replaceable>count</replaceable> bytes."
+    assert doxygen.translated([line]) == ["Pass `count` bytes."]
+    assert doxygen.translated(['<REPLACEABLE class="arg">len</replaceable>']) == ["`len`"]
+    assert doxygen.translated(["<replaceable>count</var>"]) == ["<replaceable>count</var>"]
+    literal = [f"`{line}`", "```xml", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
+
+
 def test_html_inline_code_tags():
     assert doxygen.translated(["Returns <tt>0</tt> on success."]) == ["Returns `0` on success."]
     assert doxygen.translated(["Use <code>foo()</code> and <c>bar</c>."]) == ["Use `foo()` and `bar`."]
