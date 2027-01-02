@@ -382,7 +382,10 @@ DROPPED = set(
     constant method
     """.split()
 )
-REF = r"""[@\\](?:ref|subpage)\s+((?:::|\#)?\w+(?:(?:::|\#|\.|->)\w+)*(?:\(\))?)(?:[ \t]+"([^"\n]+(?:\n[^"\n]+)?)")?"""
+REF = (
+    r"[@\\](?:ref|subpage)\s+((?:::|\#)?\w+(?:(?:::|\#|\.|->|-)\w+)*(?:\(\))?)"
+    r'(?:[ \t]+"([^"\n]+(?:\n[^"\n]+)?)")?'
+)
 LINK = r"[@\\]link\s+((?:(?![@\\]endlink\b)\S)+)\s+((?:(?![@\\](?:end)?link\b).)*?)[@\\]endlink(?!\w)"
 
 
@@ -543,6 +546,11 @@ INLINE = [
     (
         rf"{SPAN}|(?P<pre>[ \t]*)(?i:<img(?P<attrs>{HTML_ATTRIBUTES})>)(?P<post>[ \t]*)",
         lambda m: html_image(m) if m["attrs"] is not None else m[0],
+    ),
+    (
+        r"(?<!\w)\\l\{([^{}\n]+)\}(?:\{([^{}\n]*)\})?(?!\{)|"
+        rf"{SPAN}|(?is:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)+?</(?P=tag)\s*>)",
+        lambda m: m[0] if not m[1] or not (m[2] or "").strip() and ("`" in m[1] or ASIDE in m[1]) else target(m),
     ),
     (
         r"\{@link(plain)?[ \t]+(#?[\w$][\w.#$]*(?:\([^(){}\n]*\))?)(?:[ \t]+([^{}\n]*))?\}|" + SPAN,

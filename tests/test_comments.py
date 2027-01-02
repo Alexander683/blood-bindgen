@@ -2101,6 +2101,28 @@ def test_javadoc_index():
     assert doxygen.translated(malformed) == malformed
 
 
+def test_qdoc_inline_links():
+    line = r"See \l{io_close} or \l{io_open}{opening}."
+    assert doxygen.translated([line]) == ["See `io_close` or opening."]
+    assert doxygen.translated([r"Use \l{File::open()}{ opening a file } or \l{File::close()}."]) == [
+        "Use opening a file or `File::close()`."
+    ]
+    assert doxygen.translated([r"<code>\l{target}{label}</code> or \l{io_open}{open}"]) == [
+        r"`\l{target}{label}` or open"
+    ]
+    assert doxygen.translated([r"<tt>\l{sample}</tt> and \l{target}"]) == [r"`\l{sample}` and `target`"]
+    broken = [r"See \l{missing", r"See \l{target}{unfinished", r"See \l{}."]
+    assert doxygen.translated(broken) == broken
+    for bad in [r"See \l{a`b}.", r"See \l{a`b}{}.", r"See \l{a`b}{   }.", r"See \l{a`b`c}."]:
+        assert doxygen.translated([bad]) == [bad]
+    assert doxygen.translated([r"See \l{a`b}{opening}."]) == ["See opening."]
+    raw_code = r"<code>\l{target}{label} and \\n</code>"
+    assert doxygen.translated([raw_code]) == [raw_code]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_javadoc_link():
     link = "{@link io_close}"
     assert doxygen.translated([f"Close it with {link}."]) == ["Close it with `io_close`."]
@@ -2776,6 +2798,19 @@ def test_javadoc_inherit_doc_and_doc_root_tags():
 def test_html_permil_and_prime_entities():
     line = "Rate 5&permil; at 3&prime;."
     assert doxygen.translated([line]) == ["Rate 5‰ at 3′."]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_doxygen_subpage_hyphenated_page_id():
+    line = "See @subpage getting-started for setup."
+    assert doxygen.translated([line]) == ["See `getting-started` for setup."]
+    assert doxygen.translated([r"See \subpage multi-part-guide for details."]) == [
+        "See `multi-part-guide` for details."
+    ]
+    assert doxygen.translated(['See @subpage getting-started "Getting Started".']) == ["See Getting Started."]
+    assert doxygen.translated(["See @subpage intro - overview."]) == ["See `intro` - overview."]
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
     assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]

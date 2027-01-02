@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `comment` keeps hyphens in `@ref` and `@subpage` targets, so `@subpage getting-started` renders as a full page link instead of stopping at the hyphen (by @Alexander683).
+- Qt inline links in doc comments now show their label or, when omitted, the target as inline code (by @pravint2006).
 - `check` renders the HTML entities `&permil;` and `&prime;` as `‰` and `′` in doc comments, outside code spans and code blocks (by @Alexander683).
 - DocBook `<symbol>` and `<token>` tags now render as inline code in doc comments (by @PolishLithuanianCommonwealth).
 - Doxygen `@param` names with a struct field path such as `cfg.size` now render as parameter entries (by @Lucastrombini567).
