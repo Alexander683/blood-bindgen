@@ -346,7 +346,7 @@ INLINE = [
     (
         rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)\s*>)"
-        rf"|(?i:</?(?:abbr|bdi|bdo|big|center|data|dfn|font|mark|small|span|time)"
+        rf"|(?i:</?(?:abbr|bdi|bdo|big|center|data|dfn|font|footer|header|mark|small|span|time)"
         rf"{HTML_ATTRIBUTES}>)|&(?P<ent>[A-Za-z]+);",
         lambda m: f"`{entities(m[2])}`" if m[2] else "" if m[0][0] == "<" else NAMED_ENTITIES.get(m["ent"], m[0]),
     ),

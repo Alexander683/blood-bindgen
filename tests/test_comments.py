@@ -2425,6 +2425,15 @@ def test_docbook_and_html_inline_tags_and_entities():
     assert doxygen.translated(["&ldquo;hello&rdquo; and &lsquo;world&rsquo;"]) == ["\"hello\" and 'world'"]
 
 
+def test_html_header_and_footer_tags_stripped():
+    line = "<header>Overview</header> <footer>End of section</footer>"
+    assert doxygen.translated([line]) == ["Overview End of section"]
+    assert doxygen.translated(['<HEADER class="top">Intro</header> <footer id="f">Out</FOOTER>']) == ["Intro Out"]
+    literal = [f"`{line}`", "```html", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
+
+
 def test_html_blockquote_dl_and_docbook_para():
     assert doxygen.translated(["<blockquote>Never call it twice.</blockquote>"]) == ["> Never call it twice."]
     assert doxygen.translated(["<dl>", "<dt>Socket</dt>", "<dd>Reads from a socket.</dd>", "</dl>"]) == [
