@@ -2265,6 +2265,11 @@ def test_at_c_with_leading_colons():
     line = "Calls @c ::open first."
     assert doxygen.translated([line]) == ["Calls `::open` first."]
     assert doxygen.translated(["Calls @c ::ns::open."]) == ["Calls `::ns::open`."]
+
+def test_at_c_with_leading_hash():
+    line = "Uses @c #define lines."
+    assert doxygen.translated([line]) == ["Uses `#define` lines."]
+    assert doxygen.translated(["See @c #include."]) == ["See `#include`."]
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
