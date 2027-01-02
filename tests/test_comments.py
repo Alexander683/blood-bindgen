@@ -2048,6 +2048,11 @@ def test_qdoc_inline_links():
     assert doxygen.translated([r"<tt>\l{sample}</tt> and \l{target}"]) == [r"`\l{sample}` and `target`"]
     broken = [r"See \l{missing", r"See \l{target}{unfinished", r"See \l{}."]
     assert doxygen.translated(broken) == broken
+    for bad in [r"See \l{a`b}.", r"See \l{a`b}{}.", r"See \l{a`b}{   }.", r"See \l{a`b`c}."]:
+        assert doxygen.translated([bad]) == [bad]
+    assert doxygen.translated([r"See \l{a`b}{opening}."]) == ["See opening."]
+    raw_code = r"<code>\l{target}{label} and \\n</code>"
+    assert doxygen.translated([raw_code]) == [raw_code]
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
