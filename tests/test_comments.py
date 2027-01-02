@@ -1534,6 +1534,25 @@ def test_array_parameter_names():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
+def test_sections_without_titles():
+    assert doxygen.translated(["@section errors", "It fails."]) == ["## errors", "It fails."]
+    assert doxygen.translated([r"\subsection details"]) == ["### details"]
+    assert doxygen.translated(["@section io File access"]) == ["## File access"]
+    literal = ["`@section errors`", "```", "@section errors", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", "@section errors", "@endcode"]) == ["```c", "@section errors", "```"]
+
+
+def test_empty_named_anchors():
+    anchor = '<a name="open"></a>'
+    assert doxygen.translated([f"{anchor}Opens the file."]) == ["Opens the file."]
+    assert doxygen.translated(["First", "<A NAME='read'></A>", "Next"]) == ["First", "Next"]
+    assert doxygen.translated(['<a href="file.html">Read</a>']) == ["[Read](file.html)"]
+    literal = [f"`{anchor}`", "```html", anchor, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", anchor, "@endcode"]) == ["```c", anchor, "```"]
+
+
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
     assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
@@ -1788,6 +1807,14 @@ def test_presentational_html_in_prose():
     assert doxygen.translated(['<code><span class="x">file</span></code>']) == ['`<span class="x">file</span>`']
     assert doxygen.translated(["<code>users' &lt;span&gt;</code>"]) == ["`users' <span>`"]
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+
+
+def test_doxygen_c_array_index():
+    assert doxygen.translated(["Reads @c argv[1] only."]) == ["Reads `argv[1]` only."]
+    assert doxygen.translated(["Reads @c buf[i][0]."]) == ["Reads `buf[i][0]`."]
+    assert doxygen.translated(["Keep `@c argv[1]` literal."]) == ["Keep `@c argv[1]` literal."]
+    assert doxygen.clean(["@code", "@c argv[1]", "@endcode"]) == "```c\n@c argv[1]\n```"
+    assert doxygen.translated(["```c", "@c argv[1]", "```"]) == ["```c", "@c argv[1]", "```"]
 
 
 def test_at_c_with_leading_colons():
