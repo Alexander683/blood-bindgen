@@ -16,6 +16,8 @@ RULE = re.compile(r"[-=*#~_+/\\ ]{3,}")
 
 # They stand for what was cut, and for what was set aside. `printable` leaves neither in a comment.
 CUT, ASIDE = "\x01", "\x00"
+# An ampersand that a backslash escaped. `printable` leaves it out of a comment too, so it stands for one only.
+ESCAPED_AMP = "\x02"
 # The mark of a command. It is not inside a word, such as an email address, but it may follow a line break (`\\n`).
 AT = r"(?:(?<!\w)|(?<=[@\\]n))[@\\]"
 BLANK = r"\n[ \t]*\n"
@@ -232,7 +234,7 @@ INLINE = [
     (rf"\[([^\[\]]+)\]\({REF}\)", r"\1"),
     (rf"(?<!\w){LINK}", target),
     (rf"(?<!\w){REF}", target),
-    (r"\\(--|::|[%#&$\x22.=])", r"\1"),
+    (r"\\(--|::|[%#&$\x22.=])", lambda m: ESCAPED_AMP if m[1] == "&" else m[1]),
     # Not around a code span, nor over a blank line.
     (
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
@@ -467,4 +469,4 @@ def translated_prose(lines: list[str]) -> list[str]:
     text = "\n".join(x for x in found if x is not None).replace(CUT, "-#")
     for pattern, write in INLINE:
         text = re.sub(pattern, write, text, flags=re.S)
-    return text.split("\n")
+    return text.replace(ESCAPED_AMP, "&").split("\n")

@@ -1738,6 +1738,7 @@ def test_html_space_and_ellipsis_entities():
     assert doxygen.translated([f"<center><small><span>{line}</span></small></center>"]) == ["Wait here..."]
     assert doxygen.translated([f"<code>{line}</code>"]) == ["`Wait here...`"]
     assert doxygen.translated(["&amp;nbsp; &amp;hellip;"]) == ["&nbsp; &hellip;"]
+    assert doxygen.translated([r"\&nbsp; and \&hellip;"]) == ["&nbsp; and &hellip;"]
     literal = [f"`{line}`", "```", line, "```", "~~~", line, "~~~"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
