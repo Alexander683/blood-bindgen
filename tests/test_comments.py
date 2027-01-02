@@ -1561,11 +1561,21 @@ def test_html_emphasis(source, expected):
         ("@c std::size_t, @c -1.", "`std::size_t`, `-1`."),
         ("@p a::b::c.", "`a::b::c`."),
         ("@p x: the value", "`x`: the value"),
-        ("@c foo()", "`foo`()"),
+        ("@c foo()", "`foo()`"),
+        ("Calls @c close() when done.", "Calls `close()` when done."),
+        ("(see @c ns::close())", "(see `ns::close()`)"),
     ],
 )
 def test_code_span_takes_scope_and_sign(line, expected):
     assert doxygen.translated([line]) == [expected]
+
+
+def test_doxygen_c_keeps_empty_call_parentheses_outside_code_regions():
+    literal = ["`Calls @c close() when done.`", "```c", "Calls @c close() when done.", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "Calls @c close() when done.", "@endcode"]) == (
+        "```c\nCalls @c close() when done.\n```"
+    )
 
 
 def test_doxygen_doxyconfig_dropped():
@@ -2320,6 +2330,9 @@ def test_mark_and_font_html_in_prose():
     assert doxygen.translated(["<important>Keep this.</important>"]) == ["Important: Keep this."]
     assert doxygen.translated(["<caution>Watch out.</caution>"]) == ["Caution: Watch out."]
     assert doxygen.translated(["`<tip>raw</tip>`"]) == ["`<tip>raw</tip>`"]
+    assert doxygen.translated(["<section>Opens the file.</section>"]) == ["Opens the file."]
+    assert doxygen.translated(["<article>Body text.</article>"]) == ["Body text."]
+    assert doxygen.translated(["`<section>raw</section>`"]) == ["`<section>raw</section>`"]
     # Code stays as it is, and so does a name that only starts like a tag.
     for start, end in [("@code", "@endcode"), ("```", "```")]:
         assert line in doxygen.translated([start, line, end])
