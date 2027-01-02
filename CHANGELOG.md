@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Doxygen `\@` escapes in comments now become a literal `@` in generated docs for inline text (by @Alexander683).
 - Javadoc `@serial` and `@serialData` lines are no longer copied into generated doc comments (by @Alexander683).
 - doxygen turns DocBook `<methodname>` and `<interfacename>` tags into inline code (by @mydraa).
 - Javadoc `{@return ...}` tags now become `Returns: ...` in generated documentation.

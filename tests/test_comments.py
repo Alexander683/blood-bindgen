@@ -2858,3 +2858,15 @@ def test_javadoc_serial_and_serial_data_tags():
         assert doxygen.translated([f"`{tag}`"]) == [f"`{tag}`"]
         assert doxygen.translated(["```", tag, "```"]) == ["```", tag, "```"]
         assert doxygen.translated(["@code", tag, "@endcode"]) == ["```c", tag, "```"]
+
+
+def test_doxygen_escaped_at_sign():
+    line = r"Email user\@example.com for help."
+    assert doxygen.translated([line]) == ["Email user@example.com for help."]
+    assert doxygen.translated([r"Literal \@c foo and \@ref bar and {\@link baz}."]) == [
+        "Literal @c foo and @ref bar and {@link baz}."
+    ]
+    assert doxygen.translated([r"Keep \\@literal intact."]) == [r"Keep \\@literal intact."]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated(["```", line, "```"]) == ["```", line, "```"]
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
