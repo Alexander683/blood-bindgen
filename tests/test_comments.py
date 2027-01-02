@@ -2071,3 +2071,14 @@ def test_param_next_line_keeps_markdown_blocks():
     assert doxygen.translated(["@param n", "| FLAG_A"]) == ["`n`: | FLAG_A"]
     assert doxygen.translated(["@param n", "1.5 seconds."]) == ["`n`: 1.5 seconds."]
     assert doxygen.translated(["@param n", "-1 on error."]) == ["`n`: -1 on error."]
+
+def test_html_img_in_prose():
+    line = '<img src="states.png" alt="The states"> See above.'
+    assert doxygen.translated([line]) == ["The states See above."]
+    assert doxygen.translated(["<IMG src='a.png' alt='A &amp; B' /> Next."]) == ["A & B Next."]
+    assert doxygen.translated(['<img src="states.png"> See above.']) == ["See above."]
+    assert doxygen.translated(['Before <img src="states.png" alt=""> after.']) == ["Before after."]
+    for start, end in [("@code", "@endcode"), ("```", "```")]:
+        assert line in doxygen.translated([start, line, end])
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
+    assert doxygen.translated([f"<code>{line}</code>"]) == [f"`{line}`"]
