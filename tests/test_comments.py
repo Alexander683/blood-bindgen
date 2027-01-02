@@ -1458,6 +1458,15 @@ def test_docbook_environment_variables_and_options():
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
 
 
+def test_docbook_signal_and_property():
+    text = "Connect to <signal>changed</signal> on <property>title</property>."
+    assert doxygen.translated([text]) == ["Connect to `changed` on `title`."]
+    assert doxygen.translated(["<signal>changed</property>"]) == ["<signal>changed</property>"]
+    literal = [f"`{text}`", "```xml", text, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
+
+
 def test_keyboard_and_sample_output():
     text = "Press <kbd>q</kbd> to see <samp>done</samp>."
     assert doxygen.translated([text]) == ["Press `q` to see `done`."]
@@ -1474,6 +1483,19 @@ def test_docbook_constant_and_varname():
     assert doxygen.translated(["<CONSTANT>EOF</CONSTANT>"]) == ["`EOF`"]
     assert doxygen.translated(["<constant><!-- internal --></constant>"]) == ["`<!-- internal -->`"]
     assert doxygen.translated(["<constant>", "-# x", "</constant>"]) == ["`-# x`"]
+    literal = [f"`{text}`", "```xml", text, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
+
+
+def test_docbook_systemitem_and_uri():
+    text = "Connects to <systemitem>localhost</systemitem> at <uri>https://example.com</uri>."
+    assert doxygen.translated([text]) == ["Connects to `localhost` at `https://example.com`."]
+    assert doxygen.translated(["<systemitem>localhost</uri>"]) == ["<systemitem>localhost</uri>"]
+    assert doxygen.translated(["<SYSTEMITEM>localhost</SYSTEMITEM>"]) == ["`localhost`"]
+    assert doxygen.translated(["<URI>https://example.com</URI>"]) == ["`https://example.com`"]
+    assert doxygen.translated(["<systemitem><!-- internal --></systemitem>"]) == ["`<!-- internal -->`"]
+    assert doxygen.translated(["<systemitem>", "-# x", "</systemitem>"]) == ["`-# x`"]
     literal = [f"`{text}`", "```xml", text, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
@@ -1607,6 +1629,15 @@ def test_doxygen_doxyconfig_dropped():
     ]
     assert doxygen.translated(["```", "@doxyconfig PROJECT_NAME", "```"]) == ["```", "@doxyconfig PROJECT_NAME", "```"]
     assert doxygen.clean(["@code", "@doxyconfig PROJECT_NAME", "@endcode"]) == "```c\n@doxyconfig PROJECT_NAME\n```"
+
+
+def test_headerdoc_method_and_constant_dropped():
+    assert doxygen.translated(["@method io_read", "Reads bytes."]) == ["Reads bytes."]
+    assert doxygen.translated(["@constant kDefaultPort", "The default TCP port."]) == ["The default TCP port."]
+    assert doxygen.translated(["@method: the HTTP method"]) == ["@method: the HTTP method"]
+    literal = ["`@method io_read`", "`@constant kPort`", "```c", "@method io_read", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "@constant kPort", "@endcode"]) == "```c\n@constant kPort\n```"
 
 
 def test_html_strikethrough():
@@ -1793,6 +1824,15 @@ def test_html_double_arrow_entities():
 def test_html_bidirectional_arrow_entities():
     line = "A &harr; B and C &hArr; D"
     assert doxygen.translated([line]) == ["A <-> B and C <=> D"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_html_degree_and_micro_entities():
+    line = "90&deg; in 5&micro;s"
+    assert doxygen.translated([line]) == ["90° in 5µs"]
+    assert doxygen.translated([f"<code>{line}</code>"]) == ["`90° in 5µs`"]
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
@@ -2158,6 +2198,14 @@ def test_doxygen_c_array_index():
     assert doxygen.translated(["```c", "@c argv[1]", "```"]) == ["```c", "@c argv[1]", "```"]
 
 
+def test_javadoc_note_tags():
+    lines = ["@apiNote Thread safe.", "@implSpec Uses O(1) space.", "@implNote Calls mmap."]
+    assert doxygen.translated(lines) == ["Note: Thread safe.", "Note: Uses O(1) space.", "Note: Calls mmap."]
+    literal = [f"`{lines[0]}`", "```java", *lines, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", *lines, "@endcode"]) == ["```c", *lines, "```"]
+
+
 def test_doxygen_note_before_inline_command():
     assert doxygen.translated(["@note@c NULL is allowed."]) == ["Note: `NULL` is allowed."]
     assert doxygen.translated([r"\note\c NULL is allowed."]) == ["Note: `NULL` is allowed."]
@@ -2464,6 +2512,23 @@ def test_headerdoc_abstract_and_function():
     assert doxygen.translated(["`@abstract x`", "`@function io_open`"]) == ["`@abstract x`", "`@function io_open`"]
 
 
+def test_headerdoc_textblock_region():
+    assert doxygen.translated(["@textblock", "int x = 1;", "@/textblock"]) == [
+        "```",
+        "int x = 1;",
+        "```",
+    ]
+    assert doxygen.translated([r"\textblock", "a < b && c > d;", r"\/textblock"]) == [
+        "```",
+        "a < b && c > d;",
+        "```",
+    ]
+    literal = ["`@textblock int x = 1; @/textblock`", "```c", "@textblock", "@/textblock", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", "@textblock", "@/textblock", "@endcode"]) == ("```c\n@textblock\n@/textblock\n```")
+    assert doxygen.translated(["<code>@textblock</code>"]) == ["`@textblock`"]
+
+
 def test_docbook_and_html_inline_tags_and_entities():
     assert doxygen.translated(["Reads <var>n</var> bytes."]) == ["Reads `n` bytes."]
     assert doxygen.translated(["A <dfn>handle</dfn> is <big>not</big> a pointer."]) == ["A handle is not a pointer."]
@@ -2498,3 +2563,51 @@ def test_html_blockquote_dl_and_docbook_para():
     assert doxygen.translated(["<para>", "It resets the port.", "</para>"]) == ["It resets the port."]
     literal = ["`<blockquote>x</blockquote>`", "`<dl><dt>A</dt><dd>B</dd></dl>`", "`<para>x</para>`"]
     assert doxygen.translated(literal) == literal
+
+
+def test_retval_next_line():
+    assert doxygen.translated(["@retval 0", "On success."]) == ["Returns `0`: On success."]
+    assert doxygen.translated([r"\retval -1:", "    On error.", "Check errno."]) == [
+        "Returns `-1`: On error.",
+        "Check errno.",
+    ]
+    assert doxygen.translated(["@retval NULL", "@retval 1", "", "More."]) == [
+        "Returns `NULL`",
+        "Returns `1`",
+        "",
+        "More.",
+    ]
+    literal = ["`@retval 0`", "```", "@retval 0", "On success.", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@retval 0", "@code", "@retval 1", "On error.", "@endcode"]) == [
+        "Returns `0`",
+        "```c",
+        "@retval 1",
+        "On error.",
+        "```",
+    ]
+
+
+def test_docbook_quote_tag():
+    line = "Called <quote>safe mode</quote>."
+    assert doxygen.translated([line]) == ['Called "safe mode".']
+    assert doxygen.translated(['<QUOTE role="term"> raw </quote>']) == ['"raw"']
+    assert doxygen.translated(["<quote>safe</q>"]) == ["<quote>safe</q>"]
+    assert doxygen.translated(["<quote>a <q>b</q> c</quote>"]) == ['<quote>a "b" c</quote>']
+    assert doxygen.translated(["<quote>a</q> b</quote>"]) == ["<quote>a</q> b</quote>"]
+    literal = [f"`{line}`", "```xml", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", line, "@endcode"]) == f"```c\n{line}\n```"
+
+
+def test_docbook_keyboard_tags():
+    text = "Press <keycap>Enter</keycap> or <keysym>Esc</keysym>."
+    assert doxygen.translated([text]) == ["Press `Enter` or `Esc`."]
+    assert doxygen.translated(["<keycap>Esc</keysym>"]) == ["<keycap>Esc</keysym>"]
+    literal = [f"`{text}`", "```xml", text, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
+
+
+def test_doxygen_angle_quote_entities():
+    assert doxygen.translated(["See &laquo;options&raquo;."]) == ["See «options»."]

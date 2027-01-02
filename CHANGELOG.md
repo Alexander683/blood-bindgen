@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- DocBook `<systemitem>` and `<uri>` tags in doc comments now render as inline code (by @Lucastrombini567).
+- Doc comments now render &laquo; and &raquo; as « and » (by @vraj537).
+- `translated` now renders DocBook `<keycap>` and `<keysym>` tags as inline code (by @GudavalliAchyuth).
+- DocBook `<quote>` tags now wrap their text in double quotes in doc comments, like `<q>` (by @PolishLithuanianCommonwealth).
+- Apple HeaderDoc `@method` and `@constant` header lines are omitted from generated doc comments, like `@function` (by @PolishLithuanianCommonwealth).
+- Apple HeaderDoc `@textblock` / `@/textblock` regions now render as fenced code blocks in doc comments (by @PolishLithuanianCommonwealth).
+- Doc comments render DocBook `<signal>` and `<property>` names as inline code (by @priyanshuarc).
+- `translated` renders Javadoc `@apiNote`, `@implSpec` and `@implNote` tags as `Note:` lines (by @priyanshuarc).
+- Doxygen `@retval` descriptions on the following line now appear beside the return value (by @pravint2006).
+- Doc comments now render HTML `&deg;` and `&micro;` entities as `°` and `µ` in generated documentation (by @ChandanSha-bit).
 - Javadoc `{@systemProperty ...}` tags now render as inline code spans in doc comments (by @PolishLithuanianCommonwealth).
 - DocBook `<replaceable>` tags now render as inline code in doc comments (by @PolishLithuanianCommonwealth).
 - Doxygen comments now decode the HTML &middot; entity to · in prose, while code spans and code blocks stay unchanged (by @nikhiljangid120).

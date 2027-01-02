@@ -80,6 +80,8 @@ CODE_TAGS = (
     "code",
     "c",
     "kbd",
+    "keycap",
+    "keysym",
     "samp",
     "constant",
     "varname",
@@ -94,7 +96,11 @@ CODE_TAGS = (
     "command",
     "classname",
     "structname",
+    "systemitem",
+    "uri",
     "replaceable",
+    "signal",
+    "property",
 )
 CODE_TAG = "|".join(CODE_TAGS)
 # Only their text stays. One per line, here and above: two people who add one each do not collide.
@@ -142,10 +148,16 @@ REGIONS = [
         lambda m, _, aside: aside(m["jliteral"]),
     ),
     (rf"{AT}verbatim\b", r"[@\\]endverbatim\b|\Z", verbatim),
+    (rf"{AT}textblock\b", r"[@\\]/textblock\b|\Z", verbatim),
     (r"""<[pP][rR][eE](?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>""", r"</[pP][rR][eE]\s*>", pre),
     # Notes for the authors of the library.
     *(
-        (rf"(?i:<{name}{HTML_ATTRIBUTES}>)(?=(?:(?!(?i:</{name}\s*>)).)*<!--)", rf"(?i:</{name}\s*>)", span)
+        (
+            rf"(?i:<{name}{HTML_ATTRIBUTES}>)(?=(?:(?!(?i:</{name}\s*>)).)*"
+            rf"(?:<!--|{AT}textblock\b))",
+            rf"(?i:</{name}\s*>)",
+            span,
+        )
         for name in CODE_TAGS
     ),
     (r"<!--", r"-->", comment),
@@ -178,12 +190,13 @@ SAME_TITLE = """details note attention warning important tip caution deprecated 
     date copyright invariant bug todo"""
 TITLES = {
     "Returns": "return returns result",
-    "Note": "remark remarks",
+    "Note": "remark remarks apinote implspec implnote",
     "Precondition": "pre",
     "Postcondition": "post",
     "Throws": "throw throws raises exception",
     "See also": "see sa seealso",
 }
+RETVAL = r"\s+(?:#|::)?([^\s:]+):?"
 PARAM_PREFIX = r"(?:\s*(?:\[[\w, ]+\]|\{[\w, ]+\})\s*|\s+)"
 PARAM_DESCRIPTION = r":?\s+(?:-\s+)?(?=\S)"
 PARAM = PARAM_PREFIX + r"(?:\*(?=\w))?(\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.)" + PARAM_DESCRIPTION
@@ -192,8 +205,8 @@ HEADING = r"\s+(?:\S+\s+)?(\S.*?)\s*$"
 # (commands, what follows, what to write). Of two rows for a command, the first that matches counts.
 ITEMS = [  # each starts a line of its own, also after some text
     ("param tparam", PARAM, r"`\1`: "),
-    ("retval", r"\s+(?:#|::)?([^\s:]+):?$", r"Returns `\1`"),
-    ("retval", r"\s+(?:#|::)?([^\s:]+):?\s+(?:-\s+(?=\S))?", r"Returns `\1`: "),
+    ("retval", RETVAL + r"$", r"Returns `\1`"),
+    ("retval", RETVAL + r"\s+(?:-\s+(?=\S))?", r"Returns `\1`: "),
     ("li arg", r"\s+", "- "),
     *((names, r":?\s+-\s+(?=\S)", f"{title}: ") for title, names in TITLES.items()),
     *((name, r":?\s+-\s+(?=\S)", f"{name.capitalize()}: ") for name in SAME_TITLE.split()),
@@ -349,6 +362,7 @@ DROPPED = set(
     weakgroup
     xmlinclude
     xrefitem
+    constant method
     """.split()
 )
 REF = r"""[@\\](?:ref|subpage)\s+((?:::|\#)?\w+(?:(?:::|\#|\.|->)\w+)*(?:\(\))?)(?:[ \t]+"([^"\n]+(?:\n[^"\n]+)?)")?"""
@@ -399,10 +413,13 @@ NAMED_ENTITIES = {
     "ndash": "-",
     "nbsp": " ",
     "hellip": "...",
+    "laquo": "«",
+    "raquo": "»",
     "times": "×",
     "divide": "÷",
     "plusmn": "±",
     "minus": "−",
+    "deg": "°",
     "le": "≤",
     "ge": "≥",
     "ne": "≠",
@@ -514,8 +531,9 @@ INLINE = [
         lambda m: f"{m['title'].capitalize()}: {m['body'].strip()}".rstrip() if m["title"] else m[0],
     ),
     (
-        rf"(?i)<q>((?:(?!{BLANK}|</?q>)[^`{ASIDE}])+)</q>",
-        lambda m: f'"{m[1].strip()}"' if m[1].strip() else m[0],
+        rf"(?i)<(?P<qtag>q|quote){HTML_ATTRIBUTES}>"
+        rf"((?:(?!{BLANK}|</?(?:q|quote)(?=[ \t>]))[^`{ASIDE}])+)</(?P=qtag)\s*>",
+        lambda m: f'"{m[2].strip()}"' if m[2].strip() else m[0],
     ),
     (
         rf"(?i)<(?P<tag>del|s|strike){HTML_ATTRIBUTES}>"
@@ -807,7 +825,8 @@ INLINE_TAG = re.compile(
 
 
 BARE_PARAM = re.compile(
-    rf"\s*[@\\](?:t?param{PARAM_PREFIX}(?:\*(?=\w))?(?:\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.):?(?:\s+-)?|li|arg)\s*$"
+    rf"\s*[@\\](?:t?param{PARAM_PREFIX}(?:\*(?=\w))?(?:\w+(?:\[\d*\])?(?:,[ \t]*\w+)*|\.\.\.):?(?:\s+-)?"
+    rf"|(?i:retval){RETVAL}|li|arg)\s*$"
 )
 
 
@@ -817,7 +836,7 @@ def is_table(head: str, delim: str) -> bool:
 
 
 def join_params(parts: list[str]) -> list[str]:
-    """Join a bare `@param name` line with its description on the following line."""
+    """Join a bare parameter, return value or list command with its description on the following line."""
     out, i = [], 0
     while i < len(parts):
         part = parts[i]
