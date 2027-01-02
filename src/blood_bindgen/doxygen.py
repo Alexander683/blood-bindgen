@@ -158,7 +158,7 @@ SAME_TITLE = """details note attention warning important tip caution deprecated 
     date copyright invariant bug todo"""
 TITLES = {
     "Returns": "return returns result",
-    "Note": "remark remarks",
+    "Note": "remark remarks apinote implspec implnote",
     "Precondition": "pre",
     "Postcondition": "post",
     "Throws": "throw throws raises exception",
