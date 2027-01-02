@@ -1777,3 +1777,14 @@ def test_escaped_pipes_in_blockquoted_markdown_tables():
         "a | x | y",
     ]
     assert doxygen.translated([*table, r"Use a \| b."]) == [*table, "Use a | b."]
+
+
+def test_presentational_html_in_prose():
+    line = '<center>Opens</center> <small>the</small> <span class="x">file</span>.'
+    assert doxygen.translated([line]) == ["Opens the file."]
+    for start, end in [("@code", "@endcode"), ("```", "```")]:
+        assert line in doxygen.translated([start, line, end])
+    assert doxygen.translated(["<code>&lt;span&gt;</code>"]) == ["`<span>`"]
+    assert doxygen.translated(['<code><span class="x">file</span></code>']) == ['`<span class="x">file</span>`']
+    assert doxygen.translated(["<code>users' &lt;span&gt;</code>"]) == ["`users' <span>`"]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
