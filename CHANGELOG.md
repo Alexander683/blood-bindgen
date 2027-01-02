@@ -4,6 +4,7 @@
 
 - Doxygen comments now keep array indexes such as `argv[1]` inside `@c`, `@a` and `@p` code spans (by @nikhiljangid120).
 - Doxygen headings without a title use the section name (by @pxlxn).
+- Empty HTML named anchors no longer appear in translated prose (by @pxlxn).
 - Doxygen `@code {.cpp}` now opens a C++ code fence instead of including `{.cpp}` as a line of code (by @PARKBTC123).
 ## 1.0.2 (released 2027-01-01)
 
