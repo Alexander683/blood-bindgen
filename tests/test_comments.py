@@ -1471,6 +1471,16 @@ def test_html_pre_edge_cases():
     ]
 
 
+def test_array_parameter_names():
+    line = "@param out[] The results"
+    assert doxygen.translated([line]) == ["`out[]`: The results"]
+    assert doxygen.translated([r"\param[out] out[4] The results"]) == ["`out[4]`: The results"]
+    assert doxygen.translated(["@param out[4 Missing bracket"]) == ["@param out[4 Missing bracket"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
     assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
