@@ -508,7 +508,7 @@ def html_items(lines: list[str]) -> list[str]:
     out, ordered = [], []
 
     def item(m: re.Match) -> str:
-        closing, tag = m[1], m[2].lower()
+        closing, tag = m["close"], m[2].lower()
         if tag in ("ol", "ul"):
             if closing:
                 if ordered:
@@ -523,7 +523,7 @@ def html_items(lines: list[str]) -> list[str]:
             out.append(line)
             continue
         indent = line[: len(line) - len(line.lstrip())]
-        text = re.sub(rf"(?i)<(/?)(ul|ol|li)(?(1)|{attrs})>[ \t]*", item, line)
+        text = re.sub(rf"(?i)<(?P<close>/)?(ul|ol|li)(?(close)|{attrs})>[ \t]*", item, line)
         out.extend(indent + part.strip() for part in text.splitlines() if part.strip())
     return out
 

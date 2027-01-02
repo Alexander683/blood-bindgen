@@ -539,6 +539,8 @@ def test_inline_subpage_references(prefix):
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
+
+@pytest.mark.parametrize("prefix", ["@", "\\"])
 def test_headerdoc_discussion_keeps_description(prefix):
     assert doxygen.translated([f"{prefix}discussion It may block.", "Do not call from a signal handler."]) == [
         "It may block.",
@@ -1672,6 +1674,7 @@ def test_empty_named_anchors():
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", anchor, "@endcode"]) == ["```c", anchor, "```"]
 
+
 def test_html_horizontal_rules():
     assert doxygen.translated(["One.", "<hr>", "Two."]) == ["One.", "", "---", "", "Two."]
     assert doxygen.translated(["One. <HR /> Two."]) == ["One.", "", "---", "", "Two."]
@@ -1679,6 +1682,7 @@ def test_html_horizontal_rules():
     literal = ["`<hr>`", "```html", "<hr>", "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", "<hr>", "@endcode"]) == ["```c", "<hr>", "```"]
+
 
 def test_docbook_note_and_warning():
     assert doxygen.translated(["<note>It is not thread safe.</note>", "<warning>It may change.</warning>"]) == [
@@ -1701,6 +1705,7 @@ def test_docbook_titles_stay_literal_in_code(tag):
     assert doxygen.translated([f"`{literal}`", "```xml", literal, "```"]) == [f"`{literal}`", "```xml", literal, "```"]
     assert doxygen.translated([f"<code>{literal}</code>"]) == [f"`{literal}`"]
     assert doxygen.clean(["@code", literal, "@endcode"]) == f"```c\n{literal}\n```"
+
 
 def test_html_math_entities():
     line = "a &times; b &le; c &ge; d &ne; e &plusmn; f &divide; g"
@@ -1996,7 +2001,7 @@ def test_html_dash_entities():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
-def test_html_math_entities():
+def test_html_ge_and_asymp_entities():
     line = "Requires n &ge; 1 and x &asymp; 0."
     assert doxygen.translated([line]) == ["Requires n ≥ 1 and x ≈ 0."]
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
@@ -2120,6 +2125,9 @@ def test_javadoc_value_inline_tag():
         "```",
         "```c",
         "Defaults to {@value MAX_LEN}.",
+        "```",
+    ]
+
 
 def test_param_next_line():
     assert doxygen.translated(["@param n", "The size of the buffer."]) == ["`n`: The size of the buffer."]
@@ -2152,10 +2160,12 @@ def test_doxygen_arg_items():
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
+
 def test_html_horizontal_rules_do_not_split_code_or_quotes():
     assert doxygen.translated(["<tt><hr></tt>"]) == ["`<hr>`"]
     assert doxygen.translated(["<code>&lt;hr&gt;</code>"]) == ["`<hr>`"]
     assert doxygen.translated(["> One.", "> <hr>", "> Two."]) == ["> One.", ">", "> ---", ">", "> Two."]
+
 
 def test_html_ordered_lists():
     line = "<ol><li>Open it.</li><li>Read it.</li></ol>"
@@ -2168,6 +2178,7 @@ def test_html_ordered_lists():
     literal = [f"`{line}`", "```html", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
 
 def test_param_next_line_keeps_markdown_blocks():
     assert doxygen.translated(["@param n", "> Note"]) == ["@param n", "> Note"]
@@ -2189,6 +2200,7 @@ def test_param_next_line_keeps_markdown_blocks():
     assert doxygen.translated(["@param n", "1.5 seconds."]) == ["`n`: 1.5 seconds."]
     assert doxygen.translated(["@param n", "-1 on error."]) == ["`n`: -1 on error."]
 
+
 def test_html_img_in_prose():
     line = '<img src="states.png" alt="The states"> See above.'
     assert doxygen.translated([line]) == ["The states See above."]
@@ -2199,6 +2211,7 @@ def test_html_img_in_prose():
         assert line in doxygen.translated([start, line, end])
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
     assert doxygen.translated([f"<code>{line}</code>"]) == [f"`{line}`"]
+
 
 def test_capitalized_deprecated_and_todo_commands():
     assert doxygen.translated(["@Deprecated Use v2.", "@Todo Optimize."]) == [
@@ -2220,6 +2233,7 @@ def test_capitalized_deprecated_and_todo_commands():
         "```",
     ]
 
+
 def test_html_underline_and_ins():
     line = "It <u>must</u> be <ins>closed</ins>."
     assert doxygen.translated([line]) == ["It must be closed."]
@@ -2230,12 +2244,14 @@ def test_html_underline_and_ins():
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
+
 def test_html_apos_entity():
     assert doxygen.translated(["Write &quot; and &apos; here."]) == ["Write \" and ' here."]
     assert doxygen.translated(["<code>it&apos;s</code>"]) == ["`it's`"]
     assert doxygen.translated(["Keep `&apos;` literal."]) == ["Keep `&apos;` literal."]
     assert doxygen.clean(["@code", "it&apos;s", "@endcode"]) == "```c\nit&apos;s\n```"
     assert doxygen.translated(["```c", "it&apos;s", "```"]) == ["```c", "it&apos;s", "```"]
+
 
 def test_mark_and_font_html_in_prose():
     line = '<mark>Important</mark> <font color="red">value</font>.'
@@ -2247,24 +2263,28 @@ def test_mark_and_font_html_in_prose():
     for same in (f"`{line}`", "a <marker> b"):
         assert doxygen.translated([same]) == [same]
 
+
 def test_html_list_tags_with_attributes():
     line = '<ul class="compact"><li id="a">First</li><li>Second</li></ul>'
     assert doxygen.translated([line]) == ["- First", "- Second"]
     ordered = '<OL start="2"><li value="5" data-x="a>b">Five</li></OL>'
-    assert doxygen.translated([ordered]) == ["- Five"]
+    assert doxygen.translated([ordered]) == ["1. Five"]
     assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
     for start, end in [("@code", "@endcode"), ("```", "```")]:
         assert line in doxygen.translated([start, line, end])
+
 
 def test_at_c_with_slash():
     line = "Reads @c dir/file at the start."
     assert doxygen.translated([line]) == ["Reads `dir/file` at the start."]
     assert doxygen.translated(["See @c a/b/c.h, @c dir/file."]) == ["See `a/b/c.h`, `dir/file`."]
 
+
 def test_at_c_with_leading_colons():
     line = "Calls @c ::open first."
     assert doxygen.translated([line]) == ["Calls `::open` first."]
     assert doxygen.translated(["Calls @c ::ns::open."]) == ["Calls `::ns::open`."]
+
 
 def test_at_c_with_leading_hash():
     line = "Uses @c #define lines."
@@ -2274,6 +2294,7 @@ def test_at_c_with_leading_hash():
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
+
 def test_doxygen_c_equals():
     assert doxygen.translated(["Set @c mode=fast to skip it."]) == ["Set `mode=fast` to skip it."]
     assert doxygen.translated(["Pass @c flag=1."]) == ["Pass `flag=1`."]
@@ -2281,12 +2302,14 @@ def test_doxygen_c_equals():
     assert doxygen.clean(["@code", "@c mode=fast", "@endcode"]) == "```c\n@c mode=fast\n```"
     assert doxygen.translated(["```c", "@c mode=fast", "```"]) == ["```c", "@c mode=fast", "```"]
 
+
 def test_doxygen_c_hyphen():
     assert doxygen.translated(["A @c NULL-terminated list."]) == ["A `NULL-terminated` list."]
     assert doxygen.translated(["Pass @c foo-bar-baz."]) == ["Pass `foo-bar-baz`."]
     assert doxygen.translated(["Keep `@c NULL-terminated` literal."]) == ["Keep `@c NULL-terminated` literal."]
     assert doxygen.clean(["@code", "@c NULL-terminated", "@endcode"]) == "```c\n@c NULL-terminated\n```"
     assert doxygen.translated(["```c", "@c NULL-terminated", "```"]) == ["```c", "@c NULL-terminated", "```"]
+
 
 def test_p_with_address_of_operator():
     assert doxygen.translated(["Pass @p &cfg here."]) == ["Pass `&cfg` here."]
@@ -2301,3 +2324,8 @@ def test_p_with_address_of_operator():
         "Pass @p &cfg here.",
         "```",
     ]
+
+
+def test_doxygen_leading_ampersand_does_not_mangle_entities():
+    assert doxygen.translated(["Pass @p &lt;x&gt; here."]) == ["Pass @p &lt;x&gt; here."]
+    assert doxygen.translated(["Pass @p &amp;cfg here."]) == ["Pass @p &cfg here."]
