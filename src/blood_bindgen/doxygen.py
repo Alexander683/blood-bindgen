@@ -82,6 +82,11 @@ REGIONS = [
     (r"@@|\\\\", "", same),
     # Not `@code: a parameter`, nor the `{@code ...}` of Java.
     (rf"(?<!\{{){AT}code(?![\w:])(?:\{{\.?(?P<language>[\w+-]*)[^}}\n]*\}})?", r"[@\\]endcode\b|\Z", code),
+    (
+        r"\{@code[ \t]+(?P<jcode>(?:\{[^{}\n`]*\}|[^\s{}`])(?:[ \t]*(?:\{[^{}\n`]*\}|[^\s{}`]))*)[ \t]*\}",
+        "",
+        lambda m, _, aside: aside(f"`{m['jcode']}`"),
+    ),
     (rf"{AT}verbatim\b", r"[@\\]endverbatim\b|\Z", verbatim),
     (r"""<[pP][rR][eE](?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>""", r"</[pP][rR][eE]\s*>", pre),
     # Notes for the authors of the library.
@@ -125,7 +130,7 @@ TITLES = {
     "See also": "see sa seealso",
 }
 PARAM_PREFIX = r"(?:\s*\[[\w, ]+\]\s*|\s+)"
-PARAM_DESCRIPTION = r"\s+(?:-\s+)?(?=\S)"
+PARAM_DESCRIPTION = r":?\s+(?:-\s+)?(?=\S)"
 PARAM = PARAM_PREFIX + r"(?:\*(?=\w))?(\w+(?:\[\d*\])?(?:,\w+)*|\.\.\.)" + PARAM_DESCRIPTION
 TICKED_PARAM = re.compile(rf"{PARAM_PREFIX}({ASIDE}(\d+){ASIDE}){PARAM_DESCRIPTION}")
 HEADING = r"\s+\S+\s+(.+?)\s*$"
@@ -135,6 +140,7 @@ ITEMS = [  # each starts a line of its own, also after some text
     ("retval", r"\s+(?:#|::)?([^\s:]+):?$", r"Returns `\1`"),
     ("retval", r"\s+(?:#|::)?([^\s:]+):?\s+(?:-\s+(?=\S))?", r"Returns `\1`: "),
     ("li", r"\s+", "- "),
+    (TITLES["Returns"], r":?\s+-\s+(?=\S)", "Returns: "),
     *((names, ":?", f"{title}:") for title, names in TITLES.items()),
     *((name, ":?", f"{name.capitalize()}:") for name in SAME_TITLE.split()),
 ]
@@ -217,6 +223,11 @@ def entities(text: str, *, angle: bool = True) -> str:
 
 # (pattern, what to write), in this order. Code spans, formulas and escapes such as `@@` are already set aside.
 INLINE = [
+    (
+        rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)*?</(?P=tag)\s*>)"
+        r"|[ \t]+[@\\]anchor[ \t]+\w+(?:[.:-]\w+)*(?!\S)",
+        lambda m: m[0] if m[1] else "",
+    ),
     (r"(?<!\w)[@\\][acp] (\"[^\"\n]*\"|'[^'\n]*'|[-*]?\w+(?:(?:::|\.|->)\w+)*)", r"`\1`"),
     (r"(?<!\w)[@\\]b (\w+(?:-\w+)*)", r"**\1**"),
     (r"(?<!\w)[@\\](?:em|e|i) (\w+(?:-\w+)*)", r"*\1*"),
@@ -229,6 +240,10 @@ INLINE = [
         rf"(?i:<(?P<tag>tt|code|c|kbd|samp){HTML_ATTRIBUTES}>\s*"
         rf"((?:(?!{BLANK})[^`{ASIDE}])+?)\s*</(?P=tag)>)|&(?:quot|amp|mdash|ndash);",
         lambda m: f"`{entities(m[2])}`" if m[2] else entities(m[0], angle=False),
+    ),
+    (
+        r"\{@link[ \t]+(#?[\w$][\w.#$]*(?:\([^(){}\n]*\))?)(?:[ \t]+([^{}\n]*))?\}|" + SPAN,
+        lambda m: target(m) if m[1] else m[0],
     ),
     (EMPHASIS, emphasis),
     (
