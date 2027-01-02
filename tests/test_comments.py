@@ -1791,7 +1791,7 @@ def test_presentational_html_in_prose():
 
 
 def test_html_apos_entity():
-    assert doxygen.translated(["Write &quot; and &apos; here."]) == ['Write " and \' here.']
+    assert doxygen.translated(["Write &quot; and &apos; here."]) == ["Write \" and ' here."]
     assert doxygen.translated(["<code>it&apos;s</code>"]) == ["`it's`"]
     assert doxygen.translated(["Keep `&apos;` literal."]) == ["Keep `&apos;` literal."]
     assert doxygen.clean(["@code", "it&apos;s", "@endcode"]) == "```c\nit&apos;s\n```"
