@@ -105,6 +105,8 @@ CODE_TAGS = (
     "property",
     "symbol",
     "token",
+    "methodname",
+    "interfacename",
 )
 CODE_TAG = "|".join(CODE_TAGS)
 # Only their text stays. One per line, here and above: two people who add one each do not collide.

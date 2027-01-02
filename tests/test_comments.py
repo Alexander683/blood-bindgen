@@ -1498,6 +1498,19 @@ def test_docbook_signal_and_property():
     assert doxygen.translated(["@code", text, "@endcode"]) == ["```c", text, "```"]
 
 
+@pytest.mark.parametrize("tag", ["methodname", "interfacename"])
+def test_docbook_methodname_and_interfacename(tag):
+    text = f"Uses <{tag}>Widget</{tag}>."
+    assert doxygen.translated([text]) == ["Uses `Widget`."]
+    upper = tag.upper()
+    assert doxygen.translated([f'<{upper} role="a > b">x&amp;y</{upper}>']) == ["`x&y`"]
+    assert doxygen.translated([f"<{tag}>one two</{tag}>"]) == ["`one two`"]
+    assert doxygen.translated([f"<{tag}>x</function>"]) == [f"<{tag}>x</function>"]
+    literal = [f"`{text}`", "```xml", text, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.clean(["@code", text, "@endcode"]) == f"```c\n{text}\n```"
+
+
 def test_keyboard_and_sample_output():
     text = "Press <kbd>q</kbd> to see <samp>done</samp>."
     assert doxygen.translated([text]) == ["Press `q` to see `done`."]
