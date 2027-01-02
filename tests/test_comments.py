@@ -2273,3 +2273,10 @@ def test_at_c_with_leading_hash():
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+def test_doxygen_c_equals():
+    assert doxygen.translated(["Set @c mode=fast to skip it."]) == ["Set `mode=fast` to skip it."]
+    assert doxygen.translated(["Pass @c flag=1."]) == ["Pass `flag=1`."]
+    assert doxygen.translated(["Keep `@c mode=fast` literal."]) == ["Keep `@c mode=fast` literal."]
+    assert doxygen.clean(["@code", "@c mode=fast", "@endcode"]) == "```c\n@c mode=fast\n```"
+    assert doxygen.translated(["```c", "@c mode=fast", "```"]) == ["```c", "@c mode=fast", "```"]
