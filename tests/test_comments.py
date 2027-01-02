@@ -520,6 +520,29 @@ def test_section_headings():
     )
 
 
+@pytest.mark.parametrize("prefix", ["@", "\\"])
+def test_inline_anchor_is_hidden_outside_code(prefix):
+    line = f"Opens it. {prefix}anchor here Then reads."
+    html = f"foo {prefix}anchor bar"
+    bad = f"Opens it. {prefix}anchor foo--bar Then reads."
+    assert doxygen.translated([line]) == ["Opens it. Then reads."]
+    assert doxygen.translated([bad]) == [bad]
+    assert doxygen.translated([f"See {prefix}anchor part-1 `{line}`"]) == [f"See `{line}`"]
+    assert doxygen.translated([f"See <code>{html}</code>"]) == [f"See `{html}`"]
+    assert doxygen.translated([f'See <code class="x">{html}</code> {prefix}anchor gone']) == [f"See `{html}`"]
+    assert doxygen.translated([f"See <tt>{html}</tt>"]) == [f"See `{html}`"]
+    tick = f"<code>`x` {prefix}anchor bar</code>"
+    assert doxygen.translated([f"See {tick}"]) == [f"See {tick}"]
+    assert doxygen.translated(["@code", line, "@endcode", "```", line, "```"]) == [
+        "```c",
+        line,
+        "```",
+        "```",
+        line,
+        "```",
+    ]
+
+
 def test_anchor_and_headerfile_metadata_dropped():
     assert doxygen.translated(
         [
@@ -1252,7 +1275,7 @@ def test_doxygen_structural_and_conditional_directives(prefix):
         ("@image: the image\n@struct:\n@note N", "@image: the image\nNote: N"),
         ("@note: Careful.\n@returns: 0", "Note: Careful.\nReturns: 0"),
         # Java has a `{@code x}` that needs no `@endcode`.
-        ("An array of {@code n} boxes.\n@param n how many", "An array of {@code n} boxes.\n`n`: how many"),
+        ("An array of {@code n} boxes.\n@param n how many", "An array of `n` boxes.\n`n`: how many"),
         ("@brief\nOpens it.", "Opens it."),
         ("@code\nreturn x@endcode\n@note N", "```c\nreturn x\n```\nNote: N"),
         # A region may begin and end in the middle of a line.
@@ -1273,10 +1296,27 @@ def test_each_command_has_one_meaning():
 
 def test_other_doxygen_escapes_in_prose():
     assert doxygen.translated([r"\&x \$HOME \"a\" \. \= \--"]) == ['&x $HOME "a" . = --']
-    # Markdown needs these escapes to avoid an HTML tag, a quote or a table cell.
-    assert doxygen.translated([r"\<T\> \|", r"\> text"]) == [r"\<T\> \|", r"\> text"]
+    # Markdown needs these escapes to avoid an HTML tag or a quote.
+    assert doxygen.translated([r"\<T\>", r"\> text"]) == [r"\<T\>", r"\> text"]
     assert doxygen.translated([r"`\&x`", "```c", r"\$HOME", "```"]) == [r"`\&x`", "```c", r"\$HOME", "```"]
     assert doxygen.clean(["@code", r"\&x", "@endcode"]) == "```c\n\\&x\n```"
+
+
+def test_scope_and_pipe_escapes_in_prose():
+    line = r"Use a\::b or x \| y."
+    assert doxygen.translated([line]) == ["Use a::b or x | y."]
+    assert doxygen.translated([r"\: \:: \| \|"]) == [r"\: :: | |"]
+    assert doxygen.translated([r"\\:: \\|"]) == [r"\\:: \\|"]
+    assert doxygen.translated(["`" + line + "`", "@code", line, "@endcode"]) == ["`" + line + "`", "```c", line, "```"]
+    fence = ["```", line, "```"]
+    assert doxygen.translated(fence) == fence
+
+
+def test_escaped_pipes_do_not_split_markdown_table_cells():
+    table = [r"Name | x \| y", "--- | ---", r"a | b \| c"]
+    prose = r"Use x | y and a \| b."
+    expected = "Use x | y and a | b."
+    assert doxygen.translated([prose, "", *table, "", prose]) == [expected, "", *table, "", expected]
 
 
 def test_doxygen_percent_and_hash_escapes():
@@ -1285,6 +1325,19 @@ def test_doxygen_percent_and_hash_escapes():
     assert doxygen.translated(["```c", r"\%Foo \#define", "```"]) == ["```c", r"\%Foo \#define", "```"]
     assert doxygen.clean(["@code", r"\%Foo \#define", "@endcode"]) == "```c\n\\%Foo \\#define\n```"
     assert doxygen.translated([r"keep @@internal and \%Bar"]) == ["keep @@internal and %Bar"]
+
+
+def test_javadoc_code_tag():
+    assert doxygen.translated(["Returns {@code NULL} at the end."]) == ["Returns `NULL` at the end."]
+    assert doxygen.translated(["See {@code a} and {@code b}."]) == ["See `a` and `b`."]
+    assert doxygen.translated(["Keep `{@code NULL}` literal."]) == ["Keep `{@code NULL}` literal."]
+    assert doxygen.translated(["```c", "{@code NULL}", "```"]) == ["```c", "{@code NULL}", "```"]
+    assert doxygen.clean(["@code", "{@code NULL}", "@endcode"]) == "```c\n{@code NULL}\n```"
+    assert doxygen.translated(["{@code <b>x</b>} and {@code @ref foo}"]) == ["`<b>x</b>` and `@ref foo`"]
+    assert doxygen.translated(["{@code } and {@code} and {@code a`b}"]) == ["{@code } and {@code} and {@code a`b}"]
+    assert doxygen.translated(["{@code {a, b}}"]) == ["`{a, b}`"]
+    assert doxygen.translated(["{@code {@code x}}"]) == ["`{@code x}`"]
+    assert doxygen.translated(["{@code new int[]{1, 2}}"]) == ["`new int[]{1, 2}`"]
 
 
 def test_html_br_line_breaks():
@@ -1471,6 +1524,16 @@ def test_html_pre_edge_cases():
     ]
 
 
+def test_array_parameter_names():
+    line = "@param out[] The results"
+    assert doxygen.translated([line]) == ["`out[]`: The results"]
+    assert doxygen.translated([r"\param[out] out[4] The results"]) == ["`out[4]`: The results"]
+    assert doxygen.translated(["@param out[4 Missing bracket"]) == ["@param out[4 Missing bracket"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
 def test_html_paragraphs():
     assert doxygen.translated(["One.<p>Two.</p>"]) == ["One.", "", "Two."]
     assert doxygen.translated(["One.", "<p>Two.</p>"]) == ["One.", "", "Two."]
@@ -1630,6 +1693,32 @@ def test_html_numeric_entities():
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
 
 
+def test_return_dash_separator():
+    line = "@return - the size"
+    assert doxygen.translated([line]) == ["Returns: the size"]
+    assert doxygen.translated([r"\returns - the size", "@result: - the size"]) == ["Returns: the size"] * 2
+    assert doxygen.translated(["@return -1 on error", "@return -"]) == ["Returns: -1 on error", "Returns: -"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_javadoc_link():
+    link = "{@link io_close}"
+    assert doxygen.translated([f"Close it with {link}."]) == ["Close it with `io_close`."]
+    assert doxygen.translated(["See {@link IO#close() closing a handle} and {@link io_open}."]) == [
+        "See closing a handle and `io_open`."
+    ]
+    assert doxygen.translated([f"`{link}` and {link}"]) == [f"`{link}` and `io_close`"]
+    assert doxygen.clean(["@code", link, "@endcode"]) == f"```c\n{link}\n```"
+    for fence in ("```", "~~~"):
+        example = [fence + "text", link, fence]
+        assert doxygen.translated([*example, link]) == [*example, "`io_close`"]
+    assert doxygen.translated([f"<code>{link}</code> and {link}"]) == [f"`{link}` and `io_close`"]
+    malformed = "{@link } and {@link #} and {@link unfinished"
+    assert doxygen.translated([malformed]) == [malformed]
+
+
 def test_retval_dash_separator():
     line = "@retval 0 - on success"
     assert doxygen.translated([line]) == ["Returns `0`: on success"]
@@ -1650,3 +1739,52 @@ def test_html_dash_entities():
     literal = [f"`{line}`", "```", line, "```"]
     assert doxygen.translated(literal) == literal
     assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_doxygen_group_marks():
+    assert doxygen.translated(["@defgroup io Input", "@{", "Reads and writes.", "@}"]) == ["Reads and writes."]
+    assert doxygen.translated([r"  \{  ", "Body.", r"  \}  "]) == ["Body."]
+    assert doxygen.translated(["@{"]) == []
+    assert doxygen.translated(["Use @{ and @} for groups."]) == ["Use @{ and @} for groups."]
+    literal = ["`@{`", "`@}`", "```", "@{", "@}", "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", "@{", "@}", "@endcode"]) == ["```c", "@{", "@}", "```"]
+
+
+def test_param_colon():
+    line = "@param n: the size"
+    assert doxygen.translated([line]) == ["`n`: the size"]
+    assert doxygen.translated(
+        [r"\param[in] n: the size", "@param a,b: the sizes", "@param ...: extra", "@tparam T: the type"]
+    ) == ["`n`: the size", "`a,b`: the sizes", "`...`: extra", "`T`: the type"]
+    assert doxygen.translated(["Sizes it. @param n: the size"]) == ["Sizes it.", "`n`: the size"]
+    literal = [f"`{line}`", "```", line, "```"]
+    assert doxygen.translated(literal) == literal
+    assert doxygen.translated(["@code", line, "@endcode"]) == ["```c", line, "```"]
+
+
+def test_escaped_pipes_in_blockquoted_markdown_tables():
+    table = ["> Name | Value", "> --- | ---", r"> a | x \| y"]
+    prose = r"> Use a \| b."
+    assert doxygen.translated([prose, ">", *table, ">", prose]) == ["> Use a | b.", ">", *table, ">", "> Use a | b."]
+    nested = ["> > Name | Value", ">> --- | ---", r"> > a | x \| y"]
+    assert doxygen.translated([*nested, r"> Use a \| b."]) == [*nested, "> Use a | b."]
+    plain = ["Name | Value", "--- | ---", r"a | x \| y"]
+    assert doxygen.translated([*table, *plain]) == [*table, *plain]
+    assert doxygen.translated(["> Name | Value", "--- | ---", r"a | x \| y"]) == [
+        "> Name | Value",
+        "--- | ---",
+        "a | x | y",
+    ]
+    assert doxygen.translated([*table, r"Use a \| b."]) == [*table, "Use a | b."]
+
+
+def test_presentational_html_in_prose():
+    line = '<center>Opens</center> <small>the</small> <span class="x">file</span>.'
+    assert doxygen.translated([line]) == ["Opens the file."]
+    for start, end in [("@code", "@endcode"), ("```", "```")]:
+        assert line in doxygen.translated([start, line, end])
+    assert doxygen.translated(["<code>&lt;span&gt;</code>"]) == ["`<span>`"]
+    assert doxygen.translated(['<code><span class="x">file</span></code>']) == ['`<span class="x">file</span>`']
+    assert doxygen.translated(["<code>users' &lt;span&gt;</code>"]) == ["`users' <span>`"]
+    assert doxygen.translated([f"`{line}`"]) == [f"`{line}`"]
