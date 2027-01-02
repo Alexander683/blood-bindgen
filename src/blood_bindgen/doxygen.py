@@ -367,8 +367,9 @@ INLINE = [
         lambda m: f"{m['title'].capitalize()}: {m['body'].strip()}".rstrip() if m["title"] else m[0],
     ),
     (
-        rf"(?i)<q>((?:(?!{BLANK}|</?q>)[^`{ASIDE}])+)</q>",
-        lambda m: f'"{m[1].strip()}"' if m[1].strip() else m[0],
+        rf"(?i)<(?P<qtag>q|quote){HTML_ATTRIBUTES}>"
+        rf"((?:(?!{BLANK}|</?(?P=qtag)(?=[ \t>]))[^`{ASIDE}])+)</(?P=qtag)\s*>",
+        lambda m: f'"{m[2].strip()}"' if m[2].strip() else m[0],
     ),
     (
         rf"(?i)<(?P<tag>del|s|strike){HTML_ATTRIBUTES}>"

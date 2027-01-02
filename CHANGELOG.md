@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- DocBook `<quote>` tags now wrap their text in double quotes in doc comments, like `<q>`.
 - Doc comments now render HTML `&rArr;` and `&lArr;` double arrow entities as `=>` and `<=` in generated documentation (by @ChandanSha-bit).
 - Finish a pull request (by @nikhiljangid120).
 ## 1.0.3 (released 2027-01-02)
