@@ -17,8 +17,8 @@ RULE = re.compile(r"[-=*#~_+/\\ ]{3,}")
 
 # They stand for what was cut, and for what was set aside. `printable` leaves neither in a comment.
 CUT, ASIDE = "\x01", "\x00"
-# An ampersand that a backslash escaped. `printable` leaves it out of a comment too, so it stands for one only.
-ESCAPED_AMP = "\x02"
+# An ampersand or at-sign that a backslash escaped. `printable` leaves them out too, so they stand for one only.
+ESCAPED_AMP, ESCAPED_AT = "\x02", "\x03"
 # The mark of a command. It is not inside a word, such as an email address, but it may follow a line break (`\\n`).
 AT = r"(?:(?<!\w)|(?<=[@\\]n))[@\\]"
 BLANK = r"\n[ \t]*\n"
@@ -509,6 +509,7 @@ def html_image(m: re.Match) -> str:
 
 # (pattern, what to write), in this order. Code spans, formulas and escapes such as `@@` are already set aside.
 INLINE = [
+    (r"\\@", ESCAPED_AT),
     (
         rf"(?i:<(?P<tag>{CODE_TAG}){HTML_ATTRIBUTES}>(?:(?!{BLANK}).)*?</(?P=tag)\s*>)"
         r"|[ \t]+[@\\]anchor[ \t]+\w+(?:[.:-]\w+)*(?!\S)",
@@ -930,4 +931,4 @@ def translated_prose(lines: list[str], literals=()) -> list[str]:
         text,
         flags=re.S | re.M | re.I,
     )
-    return text.replace(ESCAPED_AMP, "&").split("\n")
+    return text.replace(ESCAPED_AMP, "&").replace(ESCAPED_AT, "@").split("\n")
