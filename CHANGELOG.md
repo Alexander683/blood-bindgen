@@ -20,6 +20,7 @@
 - Javadoc `{@linkplain io_close close}` now shows its label as plain text in doc comments, and the target without code formatting when no label is given (by @gravion-ux).
 - Javadoc `{@literal x}` now shows `x` as plain text in doc comments (by @arry043).
 - HTML horizontal rules become Markdown dividers with surrounding blank lines (by @pxlxn).
+- HTML `<ol>` lists render as numbered Markdown items in doc comments (by @jaxels1).
 
 ## 1.0.2 (released 2027-01-01)
 
